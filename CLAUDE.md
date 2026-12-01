@@ -21,6 +21,8 @@ Full rule text and reasons: [docs/rules.md](docs/rules.md). Docs index: [docs/RE
 14. No domain facts in the engine or in options (names, words of a language, hazard rules, tuned thresholds): they are robot-profile or language-pack data; missing data = the feature does nothing.
 15. An option is a registered module (`OptionSpec`: keys, hooks, order), not `if self.cfg` branches in the loop; old code may not grow ([options](docs/options.md), `tools/lint_arch.py`).
 
+16. ROS types only under `connect/`; skills and the core use `robot_agent.contract.bus` ([bus](docs/bus.md), lint-enforced).
+
 ## Test
 
 `make test` (pytest, < 30 s, no ROS / network) and `make lint-core` (robot names, layers, size, option wiring). Details: [docs/testing.md](docs/testing.md).
@@ -31,6 +33,7 @@ Full rule text and reasons: [docs/rules.md](docs/rules.md). Docs index: [docs/RE
 - [docs/testing.md](docs/testing.md): test commands, fakes, golden tests
 - [docs/contract.md](docs/contract.md): adapter, manifest, contract types
 - [docs/architecture.md](docs/architecture.md): layers, size limits, what is enforced; [docs/options.md](docs/options.md): the option interface
+- [docs/bus.md](docs/bus.md): the robot bus port, adapters, ROS release profiles
 - [docs/run_manager.md](docs/run_manager.md): runs, cancel / pause, intent router
 - [docs/dialog.md](docs/dialog.md): dialog, yes/no answers, typed refusals, understand sampling
 - [docs/planners.md](docs/planners.md): planner interface, plug-ins by module:Class / entry point
