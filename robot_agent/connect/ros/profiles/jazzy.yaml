@@ -1,0 +1,49 @@
+# ROS 2 Jazzy profile (Ubuntu 24.04, Python 3.12). Every value is ASSUMED until a jazzy container showed it
+# (kcare_sim `make verify-ros-contract` writes out/ros_contract/jazzy.json; only then are rows flipped to `verified`).
+schema: 1
+ros_distro: jazzy
+python: "3.12"
+ubuntu: "24.04"
+assumed: true
+verified_by: null
+message_types:
+  joint_state: sensor_msgs/msg/JointState
+  image: sensor_msgs/msg/Image
+  compressed_image: sensor_msgs/msg/CompressedImage
+  camera_info: sensor_msgs/msg/CameraInfo
+  float_array: std_msgs/msg/Float64MultiArray
+  string: std_msgs/msg/String
+  switch_controller: controller_manager_msgs/srv/SwitchController
+  compute_ik: moveit_msgs/srv/GetPositionIK
+qos:
+  camera: {depth: 1}
+  joint_state: {depth: 10}
+  command: {depth: 10}
+  string_latched: {depth: 1, reliability: reliable, durability: transient_local}
+controller_switch:
+  service_template: "/{group}/controller_manager/switch_controller"
+  strictness_names: {strict: STRICT, best_effort: BEST_EFFORT}
+  strictness_values: {strict: 2, best_effort: 1}
+  request_fields: {activate: activate_controllers, deactivate: deactivate_controllers, strictness: strictness,
+                   activate_asap: activate_asap, timeout: timeout}
+  response_ok_field: ok
+  default_wait_service_s: 3.0
+  default_timeout_s: 5.0
+camera:
+  raw_encodings: {rgb8: 3, bgr8: 3, rgba8: 4, bgra8: 4}
+  compressed_suffix: compressed
+calls:
+  compute_ik: {request_group_field: ik_request, success_code_path: "error_code.val", success_code: 1}
+known_differences:
+  - {id: python, humble: "3.10", jazzy: "3.12", note: "robot code must run on both", assumed: true}
+  - {id: ubuntu, humble: "22.04", jazzy: "24.04", note: "base image differs (uid 1000 user ubuntu exists on 24.04)", assumed: true}
+  - {id: numpy, humble: "1.26.x", jazzy: "1.26.x with python 3.12", note: "the 1.26.4 pin must have a cp312 wheel", assumed: true}
+  - {id: switch_response_message, humble: "ok only", jazzy: "ok and message", note: "the adapter reads only response_ok_field", assumed: true}
+  - {id: rmw, humble: rmw_fastrtps_cpp, jazzy: rmw_fastrtps_cpp, note: "default RMW", assumed: true}
+  - {id: pip, humble: "plain pip", jazzy: "--break-system-packages outside venvs", note: "a build fact, set in kcare_sim jazzy.env", assumed: true}
+provenance:
+  message_types: {status: assumed, source: "expected from ROS 2 Jazzy docs, not yet seen in a jazzy container"}
+  qos: {status: assumed, source: "expected from ROS 2 Jazzy docs, not yet seen in a jazzy container"}
+  controller_switch: {status: assumed, source: "expected from ROS 2 Jazzy docs, not yet seen in a jazzy container"}
+  camera: {status: assumed, source: "expected from ROS 2 Jazzy docs, not yet seen in a jazzy container"}
+  calls.compute_ik: {status: assumed, source: "expected from ROS 2 Jazzy docs, not yet seen in a jazzy container"}

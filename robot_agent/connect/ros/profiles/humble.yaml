@@ -1,0 +1,47 @@
+# ROS 2 Humble profile (Ubuntu 22.04, Python 3.10). One file = one release; adding a release = adding one file.
+# Provenance of every value is in `provenance`: sourced (read in code that runs on a robot) | assumed | verified.
+schema: 1
+ros_distro: humble
+python: "3.10"
+ubuntu: "22.04"
+assumed: false
+verified_by: null
+message_types:                 # type NAMES; the adapter resolves them with importlib, callers never see them
+  joint_state: sensor_msgs/msg/JointState
+  image: sensor_msgs/msg/Image
+  compressed_image: sensor_msgs/msg/CompressedImage
+  camera_info: sensor_msgs/msg/CameraInfo
+  float_array: std_msgs/msg/Float64MultiArray      # CommandChannelSpec.layout "float_array"
+  string: std_msgs/msg/String
+  switch_controller: controller_manager_msgs/srv/SwitchController
+  compute_ik: moveit_msgs/srv/GetPositionIK
+qos:                           # a depth = rclpy reliable keep_last (what the old code passed as a plain int)
+  camera: {depth: 1}
+  joint_state: {depth: 10}
+  command: {depth: 10}
+  string_latched: {depth: 1, reliability: reliable, durability: transient_local}
+controller_switch:
+  service_template: "/{group}/controller_manager/switch_controller"
+  strictness_names: {strict: STRICT, best_effort: BEST_EFFORT}   # names of the constants on SwitchController.Request
+  strictness_values: {strict: 2, best_effort: 1}                  # fallback only when the class lacks the constant
+  request_fields: {activate: activate_controllers, deactivate: deactivate_controllers, strictness: strictness,
+                   activate_asap: activate_asap, timeout: timeout}
+  response_ok_field: ok
+  default_wait_service_s: 3.0
+  default_timeout_s: 5.0
+camera:
+  raw_encodings: {rgb8: 3, bgr8: 3, rgba8: 4, bgra8: 4}           # channels; bgr* are flipped to RGB
+  compressed_suffix: compressed
+calls:
+  compute_ik: {request_group_field: ik_request, success_code_path: "error_code.val", success_code: 1}
+known_differences:
+  - {id: python, humble: "3.10", jazzy: "3.12", note: "robot code must run on both"}
+provenance:
+  message_types: {status: sourced, source: "kcare_robot/skills/_vla_io.py:63-64,78-82; align_shoes.py:94; connect/ros/configs.py"}
+  qos.camera: {status: sourced, source: "kcare_robot/skills/_vla_io.py:75 create_subscription(..., 1)"}
+  qos.joint_state: {status: sourced, source: "kcare_robot/skills/_vla_io.py:78 (10)"}
+  qos.command: {status: sourced, source: "kcare_robot/skills/_vla_io.py:80-81 create_publisher(..., 10)"}
+  qos.string_latched: {status: sourced, source: "robot_agent/core/teleop.py:37-39 (depth 1, TRANSIENT_LOCAL, RELIABLE)"}
+  controller_switch: {status: sourced, source: "kcare_robot/skills/_vla_io.py:82-84,129-143 (3.0 s wait, 5.0 s answer, STRICT, activate_asap)"}
+  camera: {status: sourced, source: "robot_agent/connect/ros/codecs.py _to_rgb; kcare_robot/skills/_vla_io.py _CHANNELS"}
+  calls.compute_ik: {status: sourced, source: "kcare_robot/skills/align_shoes.py:94-114 (error_code.val == 1)"}
