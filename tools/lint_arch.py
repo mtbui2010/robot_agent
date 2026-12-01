@@ -112,6 +112,8 @@ def check_layers(root: str, rules: dict) -> Dict[str, str]:
     allowed = rules["may_import"]
     forbidden = rules.get("forbidden_modules", [])
     only = rules.get("only_in", {})
+    ros_mods, ros_ok = set(rules.get("ros_modules", [])), tuple(rules.get("ros_allowed_in", []))
+    ros_allow = set(_ros_allowlist(root, rules))
     for rel, mod in files:
         mine = layer_of(mod, rules)
         for target, private in imports_of(root, rel, mod, known):
@@ -123,6 +125,9 @@ def check_layers(root: str, rules: dict) -> Dict[str, str]:
             if private and not target.startswith(mod.rsplit(".", 0)[0] + ".") and target != mod:
                 found[f"private: {rel} -> {target}.{private}"] = f"{mod} imports the private name {private} of {target}"
             top = target.split(".")[0]
+            if top in ros_mods and not rel.startswith(ros_ok) and rel not in ros_allow:
+                found[f"ros: {rel} -> {target}"] = (f"{target} is a ROS module: only {', '.join(ros_ok)} may import it "
+                                                    f"(use robot_agent.contract.bus)")
             for pat in forbidden:
                 if top == pat:
                     found[f"forbidden: {rel} -> {target}"] = f"{mod} imports {target} (not allowed in the package)"
@@ -130,6 +135,39 @@ def check_layers(root: str, rules: dict) -> Dict[str, str]:
                 if top == pat and not any(rel.startswith(a) for a in ok):
                     found[f"only_in: {rel} -> {target}"] = f"{pat} may be imported only in {ok}; {mod} imports it"
     return found
+
+
+def _ros_allowlist(root: str, rules: dict) -> Dict[str, str]:
+    """{path: justification} of the live lines of the ROS import allowlist (``path: reason``; # and blank lines skipped)."""
+    path = os.path.join(root, rules.get("ros_allowlist_file", ""))
+    if not rules.get("ros_allowlist_file") or not os.path.isfile(path):
+        return {}
+    out: Dict[str, str] = {}
+    for line in open(path, encoding="utf-8").read().splitlines():
+        if line.strip() and not line.lstrip().startswith("#"):
+            p, _, why = line.partition(":")
+            out[p.strip()] = why.strip()
+    return out
+
+
+def check_ros_allowlist(root: str, rules: dict) -> Dict[str, str]:
+    """Problems of the allowlist itself: more than the maximum, a short justification, a missing file, a file under the
+    allowed folder, a stale entry (it no longer imports a ROS module). Not baselined: an allowlist problem is always new."""
+    allow, bad = _ros_allowlist(root, rules), {}
+    if len(allow) > rules.get("ros_allowlist_max", 3):
+        bad["ros-allowlist: size"] = f"the ROS import allowlist has {len(allow)} entries, at most {rules['ros_allowlist_max']} allowed"
+    ros_mods, ok = set(rules.get("ros_modules", [])), tuple(rules.get("ros_allowed_in", []))
+    known = {m for _r, m in py_files(root)}
+    for p, why in allow.items():
+        if len(why) < 10:
+            bad[f"ros-allowlist: {p}"] = f"{p}: the justification must be at least 10 characters"
+        elif p.startswith(ok):
+            bad[f"ros-allowlist: {p}"] = f"{p} is under {', '.join(ok)}: connect/ needs no exception"
+        elif not os.path.isfile(os.path.join(root, p)):
+            bad[f"ros-allowlist: {p}"] = f"{p} does not exist (shrink the allowlist)"
+        elif not any(t.split(".")[0] in ros_mods for t, _ in imports_of(root, p, p[:-3].replace("/", "."), known)):
+            bad[f"ros-allowlist: {p}"] = f"{p} no longer imports a ROS module (shrink the allowlist)"
+    return bad
 
 
 def _same_family(mod: str, target: str) -> bool:
@@ -272,7 +310,8 @@ def run(root: str = ROOT, rules_path: str = RULES_FILE, baseline_path: str = BAS
     new.update(size_bad)
     new.update(wiring_bad)
     new.update(loop_bad)
-    stale = [f"layers: {k}" for k in base.get("layers", {}) if k not in layers]
+    new.update(check_ros_allowlist(root, rules))
+    stale =[f"layers: {k}" for k in base.get("layers", {}) if k not in layers]
     stale += [f"size: {k}" for k, v in base.get("size", {}).items() if k not in size_cur or size_cur[k] < v]
     w = wiring(root)
     stale += [f"wiring: {k} {base['wiring'][k]} -> {w[k]}" for k in ("cfg_keys", "cfg_branches")

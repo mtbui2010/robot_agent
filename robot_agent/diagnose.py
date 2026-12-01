@@ -69,13 +69,13 @@ def main() -> int:
         _fail(f'Python {ver}  (need >= 3.10)')
 
     # ── 2. rclpy ───────────────────────────────────────────────────────
-    try:
-        import rclpy  # noqa: F401
-        distro = os.environ.get('ROS_DISTRO', 'unknown')
-        _ok(f'rclpy importable  (ROS_DISTRO={distro})')
-    except Exception as e:
-        _fail(f'rclpy NOT importable: {type(e).__name__}: {e}')
-        _info('  Hint: source /opt/ros/humble/setup.bash')
+    from robot_agent.connect.ros.doctor import rclpy_status
+    importable, what = rclpy_status()
+    if importable:
+        _ok(f'rclpy importable  (ROS_DISTRO={what})')
+    else:
+        _fail(f'rclpy NOT importable: {what}')
+        _info('  Hint: source /opt/ros/<distro>/setup.bash (humble, jazzy, ...)')
 
     # ── 2b. ROS message packages ───────────────────────────────────────
     for mod, hint in (

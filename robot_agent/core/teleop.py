@@ -27,23 +27,17 @@ STALE_S = 3.0          # a state older than this means the function is not runni
 
 
 class RosTransport:
-    """Subscribe / publish String topics on the agent's rclpy node (rclpy imported only here)."""
+    """Subscribe / publish String topics on the agent's node; the ROS code lives in connect/ros/teleop_topics.py."""
 
     def __init__(self, node):
-        self._node = node
-        self._pubs: dict = {}
+        from ..connect.ros.teleop_topics import RosTransport as _Impl
+        self._impl = _Impl(node)
 
     def subscribe(self, topic: str, callback) -> None:
-        from rclpy.qos import QoSProfile, DurabilityPolicy, ReliabilityPolicy
-        from std_msgs.msg import String
-        qos = QoSProfile(depth=1, durability=DurabilityPolicy.TRANSIENT_LOCAL, reliability=ReliabilityPolicy.RELIABLE)
-        self._node.create_subscription(String, topic, lambda m: callback(m.data), qos)
+        self._impl.subscribe(topic, callback)
 
     def publish(self, topic: str, text: str) -> None:
-        from std_msgs.msg import String
-        if topic not in self._pubs:
-            self._pubs[topic] = self._node.create_publisher(String, topic, 10)
-        self._pubs[topic].publish(String(data=text))
+        self._impl.publish(topic, text)
 
 
 def _functions(cfg) -> list:

@@ -17,6 +17,13 @@
  },
  "no_cross": ["options"],
  "forbidden_modules": ["bench", "symbolic_robot", "tests", "pytest"],
+ "ros_modules": ["rclpy", "rclpy_message_converter", "std_msgs", "sensor_msgs", "geometry_msgs", "nav_msgs", "nav2_msgs",
+                 "control_msgs", "moveit_msgs", "controller_manager_msgs", "std_srvs", "builtin_interfaces", "action_msgs",
+                 "tf2_ros", "tf2_msgs", "cv_bridge", "rosidl_runtime_py", "rosinterfaces", "kaair_msgs", "max_interfaces",
+                 "sim_msgs"],
+ "ros_allowed_in": ["robot_agent/connect/"],
+ "ros_allowlist_file": "tools/ros_import_allowlist.txt",
+ "ros_allowlist_max": 3,
  "only_in": {"embodiplan": ["robot_agent/core/planning/backends/", "robot_agent/core/planning/action_model.py"]},
  "size": [
   {"path": "robot_agent/core", "max_function": 80, "max_file": 1200},

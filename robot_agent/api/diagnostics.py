@@ -54,10 +54,10 @@ def diagnostics_boot():
 
 def _ros2_status():
     try:
-        import rclpy
+        from ..connect.ros.lifecycle import ros_ok
         return {
             'ros_distro': os.environ.get('ROS_DISTRO', 'unset'),
-            'rclpy_ok':   bool(rclpy.ok()),
+            'rclpy_ok':   ros_ok(),
             'ros_node_running': current().dm._ros_node is not None,
         }
     except Exception as e:

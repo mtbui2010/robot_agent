@@ -142,9 +142,8 @@ def bootstrap(robot_pkg: str,
         # Default stays on, so real robots behave as before.
         if os.environ.get('ROBOT_AGENT_ROS', 'on').strip().lower() not in ('0', 'off', 'false', 'no'):
             try:
-                import rclpy
-                if not rclpy.ok():
-                    rclpy.init()
+                from .connect.ros.lifecycle import init_ros
+                init_ros()
             except ImportError:
                 print('ERROR: ROS2 not found. Source /opt/ros/*/setup.bash before running '
                       '(or set ROBOT_AGENT_ROS=off for a simulated robot).', file=sys.stderr)
@@ -248,9 +247,8 @@ def shutdown():
     except Exception:
         pass
     try:
-        import rclpy
-        if rclpy.ok():
-            rclpy.shutdown()
+        from .connect.ros.lifecycle import shutdown_ros
+        shutdown_ros()
     except Exception:
         pass
     _BOOTED = False

@@ -1,0 +1,2 @@
+# One line per exception: <repo-relative path>: <one-line justification, at least 10 characters>. At most 3 live lines.
+# Empty on purpose: every ROS import lives under robot_agent/connect/ (CLAUDE.md rule 16, tools/lint_arch.py).

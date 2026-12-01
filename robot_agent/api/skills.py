@@ -208,8 +208,8 @@ def execute_skill(name: str, params: dict = {}):
 def _ros_to_plain(obj):
     """ROS messages (anywhere in a dict / list) -> plain dicts, for JSON."""
     if hasattr(obj, 'get_fields_and_field_types'):
-        from rosidl_runtime_py.convert import message_to_ordereddict
-        return dict(message_to_ordereddict(obj))
+        from ..connect.ros.plain import message_to_plain
+        return message_to_plain(obj)
     if isinstance(obj, dict):
         return {k: _ros_to_plain(v) for k, v in obj.items()}
     if isinstance(obj, (list, tuple)):
