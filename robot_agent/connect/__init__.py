@@ -23,6 +23,14 @@ packages (rclpy, pyzmq, aiortc, openai) that a given deployment may not have.
 from .transport import BaseServer, BaseTransport, LLMBackend, TransportType  # noqa: F401
 
 
+def __getattr__(name: str):
+    """Lazy bus names: ``from robot_agent.connect import get_bus`` (the factory imports no ROS)."""
+    if name in ("get_bus", "set_bus", "reset_bus"):
+        from . import bus_factory
+        return getattr(bus_factory, name)
+    raise AttributeError(f"module {__name__!r} has no attribute {name!r}")
+
+
 def init_detect_client(detect_url: str):
     """Create a transport client from a URL string ``"type:host:port"``.
 
