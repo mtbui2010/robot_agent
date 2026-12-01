@@ -38,4 +38,16 @@ calls the old code issued (`tests/test_ros2_adapter_stub.py`).
 `connect/ros/profiles/<distro>.yaml`: message type names, QoS presets, controller-switch constants, known differences, and a
 `provenance` map (`sourced` / `assumed` / `verified`). `humble` is sourced from code that runs on a robot. `jazzy` is all
 `assumed` until a jazzy container showed it (kcare_sim `make verify-ros-contract`); rows are flipped only from that report.
-Adding a release = adding one file. An unknown `ROS_DISTRO` falls back to humble with one warning.
+Adding a release = adding one file. An unknown `ROS_DISTRO` falls back to humble with one warning;
+`ROBOT_AGENT_ROS_PROFILE_STRICT=1` turns that into a `BusConfigError`.
+
+### Adding a release (checklist)
+1. Copy `connect/ros/profiles/humble.yaml` to `<distro>.yaml`; set `ros_distro: <distro>`; keep every top-level key
+   (`ros_distro`, `message_types`, `qos`, `controller_switch`, `provenance`, known differences).
+2. Mark every row of `provenance` as `assumed` until a container of that release shows it.
+3. In kcare_sim add `sim/docker/ros/<distro>.env` (UBUNTU, PYTHON, apt packages, numpy pin, pip flags, user).
+4. Run kcare_sim `make verify-ros-contract` (message contract per release), then `make verify-ros-matrix` with
+   `MATRIX_DISTROS="humble <distro>"`; flip `provenance` rows to `verified` only from that report.
+5. Add the release to `tests/test_ros_profiles.py` if it has special keys.
+
+The `call_service` request may be a zero-argument callable: it is called only after the service is known to be there.

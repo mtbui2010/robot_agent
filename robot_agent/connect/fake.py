@@ -300,6 +300,8 @@ class FakeBus:
             if isinstance(s, Exception):
                 raise s
             return s
+        if callable(request):                       # built only once the service is there (as the ros2 adapter does)
+            request = request() if name in self._services else {}
         a = {"request": dict(request), "srv_type": srv_type, "wait_service_s": wait_service_s, "timeout_s": timeout_s}
         return self._do("service", "call", name, a, run, name)
 

@@ -64,3 +64,11 @@ def test_get_and_is_assumed():
 
 def test_profiles_are_packaged():
     assert "profiles/*.yaml" in (PROFILE_DIR.parents[3] / "pyproject.toml").read_text()
+
+
+def test_strict_mode_makes_an_unknown_distro_an_error(monkeypatch):
+    from robot_agent.contract.bus import BusConfigError
+    monkeypatch.setenv("ROBOT_AGENT_ROS_PROFILE_STRICT", "1")
+    with pytest.raises(BusConfigError, match="rolling"):
+        load_profile("rolling")
+    assert load_profile("humble").distro == "humble"

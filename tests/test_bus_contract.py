@@ -149,3 +149,16 @@ def test_log_replays_on_a_fresh_bus_and_diverges_loudly():
 def test_py310_syntax_of_new_files():
     for rel in NEW_FILES + ["tests/test_bus_contract.py"]:
         ast.parse((ROOT / rel).read_text(), feature_version=(3, 10))
+
+
+def test_a_callable_request_is_built_only_when_the_service_is_there():
+    built = []
+
+    def build():
+        built.append(1)
+        return {"x": 4}
+    bus = FakeBus(services={"/ik": lambda r: {"echo": r["x"]}})
+    assert bus.call_service("/ik", build, srv_type="a/srv/B") == {"echo": 4} and built == [1]
+    with pytest.raises(BusUnavailable):
+        bus.call_service("/none", build, srv_type="a/srv/B")
+    assert built == [1]

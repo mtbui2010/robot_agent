@@ -155,3 +155,18 @@ def test_new_files_parse_as_python_310():
     for rel in ['connect/ros/bus.py', 'connect/ros/imaging.py', 'connect/ros/lifecycle.py', 'connect/ros/profile.py',
                 'connect/fake_ros.py']:
         ast.parse((ROOT / 'robot_agent' / rel).read_text(), feature_version=(3, 10))
+
+
+def test_a_callable_request_is_not_built_while_the_service_is_absent(ros):
+    b = Ros2Bus.attached(__import__('rclpy').create_node('n'), profile=load_profile('humble'))
+    built = []
+
+    def build():
+        built.append(1)
+        return {}
+    with pytest.raises(BusUnavailable):
+        b.call_service('/compute_ik', build, srv_type='moveit_msgs/srv/GetPositionIK')
+    assert built == []
+    ros.answer_service('/compute_ik', lambda req: FakeRos.msg(error_code=FakeRos.msg(val=1), solution=FakeRos.msg(joint_state=FakeRos.msg(name=[], position=[]))))
+    b.call_service('/compute_ik', build, srv_type='moveit_msgs/srv/GetPositionIK', wait_service_s=3.0)
+    assert built == [1]

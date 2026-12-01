@@ -262,6 +262,8 @@ class Ros2Bus:
         cli = self._client(srv, name)
         if not cli.wait_for_service(timeout_sec=wait_service_s):
             raise BusUnavailable(f'service {name} not available', where=name)
+        if callable(request):                       # built only once the service is known to be there
+            request = request()
         req = srv.Request()
         try:
             from rosidl_runtime_py.set_message import set_message_fields

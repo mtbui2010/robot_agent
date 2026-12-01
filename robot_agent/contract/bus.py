@@ -9,7 +9,7 @@ Errors are exceptions that derive from `BusError` (a `RuntimeError`); the two no
 from __future__ import annotations
 
 from dataclasses import dataclass, field
-from typing import TYPE_CHECKING, Any, Callable, Mapping, Optional, Protocol, Sequence, Tuple, runtime_checkable
+from typing import TYPE_CHECKING, Any, Callable, Mapping, Optional, Protocol, Sequence, Tuple, Union, runtime_checkable
 
 if TYPE_CHECKING:  # numpy is only a type here: importing this module needs nothing
     import numpy as np
@@ -178,10 +178,12 @@ class RobotBus(Protocol):
     def controllers(self, group: ControllerGroupSpec) -> ControllerSwitch: ...
 
     # generic request / response; the heavy streams never use these
-    def call_service(self, name: str, request: Mapping[str, Any], *, srv_type: str,
+    def call_service(self, name: str, request: Union[Mapping[str, Any], Callable[[], Mapping[str, Any]]], *, srv_type: str,
                      wait_service_s: float = 1.0, timeout_s: float = 5.0) -> Mapping[str, Any]:
         """`srv_type` is a type NAME ('pkg/srv/Name'), resolved by the adapter through the profile. `request` and the answer
-        are nested plain dicts / lists / numbers / strings. BusUnavailable: the service did not appear within
+        are nested plain dicts / lists / numbers / strings; `request` may also be a zero-argument callable returning the
+        dict, called only once the service is known to be there (for a request that needs a read the caller must not
+        make when the service is absent). BusUnavailable: the service did not appear within
         `wait_service_s`; BusTimeout: no answer within `timeout_s`."""
 
     def send_action(self, name: str, goal: Mapping[str, Any], *, action_type: str, timeout_s: Optional[float] = None,
