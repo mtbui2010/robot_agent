@@ -85,7 +85,7 @@ Each point is a design choice found in the repos' files. It is not measured and 
 | 6 | The plan is checked before the robot moves | the gate in the hub ([Checks before motion](../concepts/checks-before-motion.md)) | Looked at: the gate, a failed step and a replan in the real output on [set-up A](run-the-system.md#a-fully-offline-with-the-hubs-fake-robot) |
 | 7 | AI servers run on your machine, with a fallback | `connect/pool.py` tries the next server and waits before retrying a failed one | To capture: a server card marked failed with the fallback in use |
 | 8 | Settings per site, in one place | a site override replaces a whole config group | To capture: two sites, one skill |
-| 9 | Hand control has a safety latch | switching teleop on from the dashboard needs `confirm: true`; no skill moves the arm while it is on (`docs/design.md` in the `robot_teleop` repo) | To capture: needs the robot or a stand-in node |
+| 9 | Hand control has a safety latch | switching teleop on from the dashboard needs `confirm: true`; no skill moves the arm while it is on (the latch is in `robot_agent/api/teleop.py:34-35`; the teleop node itself is described in `docs/design.md` of the `robot_teleop` repo) | To capture: needs the robot or a stand-in node |
 | 10 | A new controller is one small node | a device only has to publish `sensor_msgs/Joy` | To capture: `--raw` output of the keyboard device |
 | 11 | Many robots from one place | `robot_fleet` runs one process per robot | To capture: two or three symbolic robots in the fleet page |
 
