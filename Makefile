@@ -57,7 +57,7 @@ EXTRAS ?= all
 # The GRACE/SAGE planner checkout installed by `make install-dev`.
 EMBODIPLAN_DIR ?= $(abspath $(ROOT)/../embodiplan)
 
-.PHONY: install install-dev robot test test-smoke lint-core clean help build-openpi-train build-lerobot-train up-openpi-train up-lerobot-train down-openpi-train down-lerobot-train _require-train-dirs _require-py _require-import
+.PHONY: install install-dev robot test test-smoke lint-core ci clean helpbuild-openpi-train build-lerobot-train up-openpi-train up-lerobot-train down-openpi-train down-lerobot-train _require-train-dirs _require-py _require-import
 
 help:
 	@echo "robot_agent -- generic robot runtime (FastAPI + skills + connect layer)"
@@ -78,6 +78,7 @@ help:
 	@echo "  make test                             Unit + golden tests (pytest, no ROS / LLM / network)"
 	@echo "  make test-smoke                       Import smoke check of the installed package"
 	@echo "  make lint-core                        Fail on robot-specific names in core/interact/contract"
+	@echo "  make ci                               lint-core, then test (run before every commit; ~100 s)"
 	@echo "  make clean                            Remove __pycache__ and *.egg-info"
 	@echo ""
 	@echo "Training images (docker, see docs/training_images.md; ~10 GB each, 15-20 min):"
@@ -285,6 +286,12 @@ lint-core:
 	done; \
 	echo "  total          $$total"; \
 	if [ "$(LINT_STRICT)" = "1" ] && [ "$$total" -gt 0 ]; then exit 1; fi
+
+# The one command before a commit: lint-core (fast) then test (~100 s), each once, in this order.
+# Prerequisites run left to right in a serial make; .NOTPARALLEL keeps that order under -j.
+.NOTPARALLEL: ci
+ci: lint-core test
+	@echo "[robot_agent] ci passed: lint-core + test"
 
 test-smoke: _require-import
 	@$(ENV_PY) -c "\

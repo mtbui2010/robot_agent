@@ -25,7 +25,7 @@ Full rule text and reasons: [docs/rules.md](docs/rules.md). Docs index: [docs/RE
 
 ## Test
 
-`make test` (pytest, < 30 s, no ROS / network) and `make lint-core` (robot names, layers, size, option wiring). Details: [docs/testing.md](docs/testing.md).
+`make ci` = `make lint-core` (robot names, layers, size, option wiring) then `make test` (pytest, ~100 s); before a commit. Details: [docs/testing.md](docs/testing.md).
 
 ## Docs
 

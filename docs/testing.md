@@ -1,5 +1,6 @@
 # Testing robot_agent
 
+- `make ci`: `make lint-core` then `make test`, each once; the one command before a commit (checked by `tests/test_make_ci.py`).
 - `make test`: pytest from the source tree (`tests/conftest.py` puts this checkout
   first on `sys.path`), no install needed, under 30 s. `make test ARGS="-k name"`
   passes arguments; `make test PYTHON=<python with pytest>` picks the interpreter.
