@@ -274,7 +274,7 @@ class DeviceManager:
                         token=token,
                         timeout=config.get('timeout', 30.0),
                     )
-                    entry.client = client
+                    entry.client, entry.is_camera = client, bool(config.get('is_camera'))  # camera: reads `rgb`
                     entry.connected = client.server_connected
                 else:
                     from ..connect.http.server import HttpServer
