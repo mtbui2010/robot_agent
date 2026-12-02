@@ -47,7 +47,7 @@ def connects_servers():
 @router.post('/connects')
 def add_connect(req: AddConnectReq):
     cid, error = current().dm.add_connect(conn_type=req.type, name=req.name, config=req.config)
-    return {'id': cid, 'error': error}
+    return {'id': cid, 'error': error, 'warning': current().dm.save_warning(cid, error)}
 
 
 @router.delete('/connects/{cid:path}')
@@ -58,7 +58,7 @@ def remove_connect(cid: str):
 @router.put('/connects/{cid:path}')
 def update_connect(cid: str, req: UpdateConnectReq):
     new_id, error = current().dm.update_connect(cid=cid, name=req.name, config=req.config)
-    return {'id': new_id, 'error': error}
+    return {'id': new_id, 'error': error, 'warning': current().dm.save_warning(new_id, error)}
 
 
 @router.post('/connects/{cid:path}/set_active')

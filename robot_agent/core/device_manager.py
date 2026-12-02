@@ -204,11 +204,7 @@ class DeviceManager:
                 entry.connected = True
 
             elif conn_type == 'llm':
-                from ..connect.llm import init_llm_client
-                _INTERNAL_KEYS = {'agent_name', 'conn_name', 'conn_type'}
-                llm_cfg = {k: v for k, v in config.items() if k not in _INTERNAL_KEYS}
-                entry.client = init_llm_client(cfg=llm_cfg)
-                entry.connected = True
+                self._connect_llm(entry, config)
 
             elif conn_type == 'tcp':
                 host = config.get('host', 'localhost')
@@ -293,23 +289,7 @@ class DeviceManager:
                     entry.connected = True
 
             elif conn_type == 'visionserve':
-                # Inference client only — the server is the visionserve binary.
-                # from ..connect.visionserve.client import VisionServeClient
-                # client = VisionServeClient(
-                #     url=config.get('url', 'http://localhost:11435'),
-                #     model=config.get('model', 'rf-detr'),
-                #     timeout=config.get('timeout', 30.0),
-                # )
-                # entry.client = client
-                # entry.connected = client.server_connected
-                from visionserve import Client, VisionServeError
-                try: 
-                    client = Client(config.get('url', 'http://localhost:11435'))
-                    entry.client = client
-                    entry.connected = client.health()['status']=='ok'
-                except VisionServeError as e:
-                    print(e)
-
+                self._connect_visionserve(entry, config)
 
             elif conn_type == 'stt':
                 # Speech-to-text server (Whisper, OpenAI-compatible API) used by
@@ -362,6 +342,47 @@ class DeviceManager:
         self._invalidate_status()
         self._save()
         return agent_name, error
+
+    @staticmethod
+    def _connect_llm(entry: 'ConnectEntry', config: dict) -> None:
+        """Build the LLM client. A wrong configuration (ValueError) is refused; a server that is down or lacks its
+        model (Ollama 404) is saved anyway with `entry.error` set, and reported as a warning (save_warning)."""
+        from ..connect.llm import init_llm_client
+        internal = {'agent_name', 'conn_name', 'conn_type'}       # bookkeeping keys, not client settings
+        llm_cfg = {k: v for k, v in config.items() if k not in internal}
+        try:
+            entry.client = init_llm_client(cfg=llm_cfg)
+            entry.connected = True
+        except ValueError:
+            raise
+        except Exception as e:
+            entry.connected = False
+            entry.error = str(e)
+
+    @staticmethod
+    def _connect_visionserve(entry: 'ConnectEntry', config: dict) -> None:
+        """Inference client only (the server is the visionserve binary). A server that does not answer is saved
+        anyway with `entry.error` set, and reported as a warning (save_warning)."""
+        from visionserve import Client, VisionServeError
+        url = config.get('url', 'http://localhost:11435')
+        try:
+            entry.client = Client(url)
+            entry.connected = entry.client.health()['status'] == 'ok'
+        except VisionServeError as e:
+            print(e)
+            entry.error = str(e)
+        else:
+            if not entry.connected:
+                entry.error = f'visionserve at {url} is not healthy'
+
+    def save_warning(self, cid: str, error: str) -> str:
+        """What to tell the operator after a save that WAS made but whose server does not answer (down, model
+        not pulled): the entry's own error. '' when the save itself failed (`error` is then reported as an
+        error) or when the connection works."""
+        entry = self._connects.get(cid)
+        if error or entry is None or entry.connected:
+            return ''
+        return entry.error
 
     def remove_connect(self, cid: str) -> bool:
         with self._lock:
