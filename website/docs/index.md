@@ -27,6 +27,7 @@ The core is built to be independent of any one robot, model, language or benchma
 
 ## Start here
 
+0. [The map of the ten repos](start/map.md): one picture in four blocks, then smaller pictures for each question. Read this first if you are new.
 1. [Key ideas](start/key-ideas.md): seven ideas that explain the design, each with a place in the code.
 2. [Architecture](start/architecture.md): the layers, and one command followed from the dashboard to the robot and back.
    Then read [One core, many robots](concepts/generality.md): what is core, what is declared data, and how to check it.

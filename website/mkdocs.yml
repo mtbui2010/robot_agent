@@ -68,6 +68,7 @@ extra_javascript:
 nav:
   - Home: index.md
   - Start here:
+      - The map of the ten repos: start/map.md
       - Key ideas: start/key-ideas.md
       - Architecture: start/architecture.md
       - Run the whole system: start/run-the-system.md
