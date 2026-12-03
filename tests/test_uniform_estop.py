@@ -217,3 +217,18 @@ def test_the_app_serves_the_routes():
     assert {'/robot/estop', '/robot/estop/clear'} <= paths and robot_info.router is not None
     source = (__import__('pathlib').Path(estop_api.__file__).parent.parent / 'app_factory.py').read_text()
     assert 'estop.router' in source
+
+
+@pytest.mark.parametrize('origin', ['http://evil.example', 'http://localhost.evil.example', 'null'])
+def test_a_page_of_another_web_site_cannot_clear_the_stop(monkeypatch, client, origin):
+    pack = use(monkeypatch, Pack())
+    client.post('/robot/estop', headers={'Origin': origin})             # anybody may stop
+    reply = client.post('/robot/estop/clear', headers={'Origin': origin})
+    assert reply.status_code == 403 and estop.latched() and pack.calls == ['estop']
+
+
+@pytest.mark.parametrize('origin', ['http://localhost:3000', 'http://127.0.0.1:8001', 'https://[::1]:3000'])
+def test_a_page_of_this_machine_clears_the_stop(monkeypatch, client, origin):
+    use(monkeypatch, Pack())
+    estop.press()
+    assert client.post('/robot/estop/clear', headers={'Origin': origin}).json()['ok'] and not estop.latched()

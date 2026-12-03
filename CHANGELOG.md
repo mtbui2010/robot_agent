@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-03 (emergency stop clear is not open to other web sites)
+- `POST /robot/estop/clear` answers 403 to a non-loopback `Origin` (as robot_fleet does); stopping stays open to everyone. `tests/test_uniform_estop.py`.
+
 ## 2026-12-02 (AI server down is a warning)
 - `POST /connects` and `PUT /connects/{id}` also return `warning`: an `llm`, `visionserve` or `stt` connection whose server is down or lacks its model (Ollama 404) is now saved and reported as a warning, not refused. A wrong configuration (unknown backend, missing url) is still `error`. `DeviceManager.save_warning`, `tests/test_connect_warning.py`. Additive field, no contract change.
 

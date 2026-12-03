@@ -154,5 +154,9 @@ While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agen
 switch-on is 409, and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
 that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop.
 
+`POST /robot/estop/clear` with an `Origin` other than `localhost`, `127.0.0.1` or `[::1]` is 403, so a web page cannot
+release the latch (pressing the stop is open to every origin). A program sends no `Origin`. A dashboard opened under
+the machine's network address cannot clear: open it as `localhost`, or clear through robot_fleet.
+
 Limits: the latch is in the agent process (a restart starts unlatched; a robot service keeps its own latch, which a clear
 also reaches), and a command line (`cli.py`) is another process that this latch does not cover.
