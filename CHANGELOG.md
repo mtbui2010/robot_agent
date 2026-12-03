@@ -18,6 +18,16 @@ manifest format, the event schema). See `docs/contract.md`.
 - `RobotBus.call_service`: `request` may be a zero-argument callable, called only after the service is known to be there (the order of the old `align_shoes._ik`). `ROBOT_AGENT_ROS_PROFILE_STRICT=1`: an unknown `ROS_DISTRO` is a `BusConfigError`. `docs/bus.md`: "Adding a release" checklist.
 
 ## Unreleased
+### The understand step records only what the user said; the loop grounds it (2026-12-03)
+- The understand prompt no longer lists the site's places and tells the model only what the robot holds (not where it is or
+  what is open). It carries the general safety rules once. Input of the step: task, earlier answers, abilities, limits, holding.
+- Output schema: `from` / `to` are plain names of the places the person said; new optional `from_said` / `to_said` (their
+  words); new required `stop` and `prohibitions` (`said`, `english`, `action`, `object`, `place`).
+- Grounding on the site is the loop's job: a plain name is matched on the ENV, and none or several matches are asked
+  (`core/planning/said_places.py`); a number or last letter the site does not have is never taken as another place.
+- New always-on option `user_commands`: a stop cancels the run; a prohibition drops goals, blocks plan steps and is told to
+  the planner; `done` may carry `refusal: "prohibition"` and `prohibitions`. New hook `on_understood`.
+- A model trained on the earlier prompt format (places list) has to be checked or retrained before use.
 ### Fix: an action connection can report an ABORTED goal as a failure (2026-12-03)
 - 2026-12-03 New per-connection key `fail_on_abort` (default false) for `ros_action` client connections: `ActionClientAgent.result_callback` then answers an ABORTED goal with `{'isdone': False, 'msg': '<id>: goal aborted'}` and forgets the goal, instead of running `decode_func` on the empty result (a nav2 `NavigateToPose` decode that returns `isdone: True` turned a failed navigation into a success). `DeviceManager.add_connect` forwards the key. Without the key nothing changes (a gripper still aborts on a normal stall). Tests: `tests/test_action_fail_on_abort.py` (2 of 6 fail without the fix). Not run on a robot.
 ### An `http` client connection can be a camera (2026-12-02)

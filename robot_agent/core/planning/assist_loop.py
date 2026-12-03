@@ -60,7 +60,7 @@ from .phases import PHASE_MIXINS
 from .loop_config import ASSIST_OPTIONS  # noqa: F401  (moved with the config resolution; re-exported)
 from .phases.ground import USER_WORDS as _USER_WORDS   # moved with the grounding; the understand rounds use it too
 from .places import Memory, Places, strip_article as _strip_article, words  # noqa: F401  (moved; re-exported)
-from . import langdata
+from . import commands, langdata
 from . import (action_roles, dialog_agree, dialog_converge, dialog_ext, dialog_unstick, exec_integrity, goal_filter, goal_fix, language,
                role_models, speech)
 from ..pack import actions as action_data, goal_semantics, prompts as pack_prompts
@@ -95,10 +95,10 @@ UNDERSTAND_SCHEMA = {
             "said": {"type": "string"},
             "content": {"type": "string"},
             "from": {"type": "string"},
-            "to": {"type": "string"}},
-            "required": ["type", "object", "from", "to"]}},
+            "to": {"type": "string"}, "from_said": {"type": "string"}, "to_said": {"type": "string"}},
+            "required": ["type", "object", "from", "to"]}}, **commands.PROPERTIES,
     },
-    "required": ["status", "reason", "question", "goals"],
+    "required": ["status", "reason", "question", "goals", *commands.PROPERTIES],
 }
 
 UNDERSTAND_PROMPT = pack_prompts.text("understand")   # pack: packs/household/prompts/understand.en.txt, byte for byte
@@ -454,7 +454,7 @@ class AssistLoop(*PHASE_MIXINS, WhichOne, SearchHooks, StepLadder, ClosedLoop):
             txt += "\nRobot position: unknown (no fresh base pose): go to a place before acting there"
         if r.searched:
             txt += "\nAlready looked (object not there): " + ", ".join(r.searched)
-        return txt + self._search_obs(r)
+        return txt + self._search_obs(r) + self.options.query("obs_note", r, default="")
 
     def _ground_all(self, r, seq) -> list:
         return [self._ground_step(x, r.places, r.goals, r.task) for x in seq]

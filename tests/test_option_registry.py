@@ -216,7 +216,7 @@ def test_the_environment_turns_an_option_on_by_its_old_name_and_the_cfg_mirror_k
     loop = make_assist(FakeRobot(env, HOUSE), FakeLLM("{}"), ScriptedPlanner([]), hazard_rules="pack", **{"hazard.receivers": "yes"})
     assert loop.cfg["unapplied_change"] is True and loop.cfg["reach_delivery"] is False
     assert loop.cfg["hazard_rules"] == "pack" and loop.cfg["hazard_receiver"] is True
-    assert {o.spec.name for o in loop.options.active} == {"hazard", "unapplied_change"}
+    assert {o.spec.name for o in loop.options.active} == {"hazard", "unapplied_change", "user_commands"}
 
 
 def test_the_options_check_reports_unknown_names_in_a_manifest():

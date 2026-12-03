@@ -40,7 +40,8 @@ def test_simple_task_succeeds(make_assist, env, tmp_path):
     assert gate["problems"] == []
     # the understand prompt lists the ENV places and asks for JSON
     prompt, fmt = llm.calls[0]
-    assert "- dining table@kitchen" in prompt and fmt["required"] == ["status", "reason", "question", "goals"]
+    assert "dining table@kitchen" not in prompt and fmt["required"] == ["status", "reason", "question", "goals", "stop",
+                                                                      "prohibitions"]
     # one JSONL run log with a final snapshot
     logs = list((tmp_path / "runs").glob("*.jsonl"))
     assert len(logs) == 1

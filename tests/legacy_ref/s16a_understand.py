@@ -35,7 +35,7 @@ class RefUnderstand:
             # no object memory here: a 7B model refused / asked about every object it did not list
             # (the memory grounds `from` after this call instead)
             places=places.describe(), answers=memory.answers_text(),
-            robot=world.as_text() if hasattr(world, "as_text") else "",
+            robot=f"holding={getattr(world, 'holding', None) or '-'}",
             dialogue=("You already asked the user, and the answers below complete the task (a later answer corrects "
                       "an earlier one, and a \"no, ...\" corrects what the robot read back): take the object, source "
                       "and destination from them, and say \"clear\" unless something is still missing.\n"
@@ -66,7 +66,7 @@ class RefUnderstand:
         d["goals"] = goal_kinds.speaker_slots(d["goals"])     # "me" only as a destination (FROM_ME)
         if self.cfg.get("understand_verify_verdict"):
             self._verify_verdict(d)
-        return d
+        return self.options.transform("on_understood", d)
 
     # ── lab round 7: the model that reads the request ─────────────────────
     def _planner_model(self) -> str:
@@ -181,7 +181,7 @@ class RefUnderstand:
     # refused "open the microwave door" as "cannot open doors")
     _CANNOT = ("It cannot: throw, pour, cook, wash, climb, open windows or room doors, use tools, handle knives near "
                "people, or leave the house.")
-    _CAN_OPEN = " (Opening a place listed below, or its door, is fine.)"
+    _CAN_OPEN = " (Opening a place, or its door, is fine.)"
 
     def _cannot_line(self) -> str:
         """The prompt's "It cannot" line: the robot's i18n ``cannot_list`` (else the core's), with the manifest's
