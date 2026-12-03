@@ -28,11 +28,12 @@ class OriginGuard:
 
     ``answer_preflight``: for an app whose CORS refuses unknown pages, let the browser send the request anyway, so that the
     page can read the 403 with the make line (the request itself is still refused here). ``readable_path``: one GET that any
-    page may read (it only says whether that page is allowed).
+    page may read (it only says whether that page is allowed). ``where``: where the refusal says to run the make line.
     """
 
-    def __init__(self, app, entries, open_routes=(), answer_preflight: bool = False, readable_path: str = ''):
-        self.app, self.entries = app, entries
+    def __init__(self, app, entries, open_routes=(), answer_preflight: bool = False, readable_path: str = '',
+                 where: str = 'On the robot computer'):
+        self.app, self.entries, self.where = app, entries, where
         self.open_routes = [(method, re.compile(pattern)) for method, pattern in open_routes]
         self.answer_preflight, self.readable_path = answer_preflight, readable_path
 
@@ -41,7 +42,8 @@ class OriginGuard:
 
     def _refusal(self, scope):
         client = scope.get('client') or ('', 0)
-        return refusal(_values(scope, b'origin'), _values(scope, b'host'), client[0], self.entries())
+        origins, hosts = _values(scope, b'origin'), _values(scope, b'host')
+        return refusal(origins, hosts, client[0], self.entries(), self.where)
 
     async def __call__(self, scope, receive, send):
         if scope['type'] not in ('http', 'websocket'):

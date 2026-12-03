@@ -35,7 +35,7 @@ _ORIGIN = re.compile(r'(?P<scheme>https?)://(?P<authority>[^/?#]*)', re.IGNORECA
 _DEFAULT_PORTS = {'http': 80, 'https': 443}  # a browser leaves these out of Origin
 _HOST_LINE = re.compile(r'host\s*=\s*(.*)', re.IGNORECASE)
 
-HEADER = """# Who the robot API listens to and which dashboards may control it (make api-list / api-add / api-delete / api-set).
+HEADER = """# Who the API listens to and which dashboards may control it (make api-list / api-add / api-delete / api-set).
 # host=127.0.0.1 (this machine) or host=0.0.0.0 (the local network; there is no login), used by the next `make run`.
 # Then one dashboard per line: http://host:port (or https://) | * (any web page).
 """
@@ -189,10 +189,11 @@ def add_command(origins: list) -> str:
     return 'make api-add URL=' + (f"'{url}'" if '[' in url else url)    # brackets are shell patterns
 
 
-def refusal(origins: list, hosts: list, client: str, entries):
-    """None when this caller may command the robot, else ``(reason, add_command)``. Stopping is never asked here."""
+def refusal(origins: list, hosts: list, client: str, entries, where: str = 'On the robot computer'):
+    """None when this caller may command, else ``(reason, add_command)``; ``where`` says where to run the command.
+    Stopping is never asked here."""
     if not is_local_address(client):
-        return (f'commands are accepted only from the robot computer and its local network, not from {client or "?"!s} '
+        return (f'commands are accepted only from this computer and its local network, not from {client or "?"!s} '
                 '(stopping stays allowed)', '')
     if page_allowed(origins, hosts, entries):
         return None
@@ -200,7 +201,7 @@ def refusal(origins: list, hosts: list, client: str, entries):
     if not command:
         return 'this page has no usable web address (Origin), so it may not control the robot (stopping stays allowed)', ''
     return (f'this dashboard ({origin_text(parse_origin(origins[0]))}) is not allowed to control the robot or clear the '
-            f'emergency stop. On the robot computer run: {command}', command)
+            f'emergency stop. {where} run: {command}', command)
 
 
 # ----- words for people -----------------------------------------------------------------------------------
@@ -210,7 +211,7 @@ def describe(entries) -> list:
     lines = ["*  = ANY web page may control the robot (WARNING: remove with make api-delete URL='*')"
              if entry == '*' else entry for entry in entries]
     lines = lines or ['(no dashboard is listed)']
-    return lines + ["plus: a dashboard opened under this robot's own IP address or machine name (any port)"]
+    return lines + ["plus: a dashboard opened under this machine's own IP address or name (any port)"]
 
 
 def _is_loopback_host(host: str) -> bool:
