@@ -34,6 +34,16 @@ pictures). Ask the owner again, and report free GPU memory, before that live run
 | 19 | Hand the owner the commands and clicks to check it, with pictures |
 | 20 | Use `kcare_robot`'s `find` and `pick` skills as the reference for T3 / T4 (read only) |
 
+## Findings for T3 / T4
+
+- T1: no depth anywhere today; add it in `aiworker_robot` only. MiR bearing needs the camera `fovy` from its model.
+- T2 helper: `robot_agent.core.server_configs.server_role(role, kind)` gives `None` (not declared), a `ServerRole`
+  (`role, kind, connection, model, pool, url`) or raises `ServerRoleError`; vision: `PoolProxy(r.pool).predict(model=r.model, ...)`.
+- A `SERVER_CONFIGS` entry with an empty model is an error: leave an undecided role out.
+- Detector default: `rfdetr-gdino-sam-etri`, the one `kcare_robot` configures (replaces "Grounding DINO family").
+- kcare result shape to keep: `{isdone, msg, ins: {asked name: entry}}`; aiworker `pick` needs `body` and `loc_3d`.
+- Object names go through the robot's own name table.
+
 ## Design
 
 - The core owns the mechanism; the robot owns the model choice. Server addresses stay in connections.
