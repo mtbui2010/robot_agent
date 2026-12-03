@@ -26,15 +26,21 @@ Eleven websites tell one story: which part of the body each repo is, and the two
 ## Work (one agent per row, branch `body-site` in each repo)
 | id | repos | state | result, not verified |
 |---|---|---|---|
-| S1 | robot_agent (hub page, map, home) | running | |
-| S2 | kcare_robot | running | |
-| S3 | aiworker_robot | running | |
-| S4 | robot_body | running | |
-| S5 | robotapp | running | |
-| S6 | embodiplan, visionserve | running | |
-| S7 | vlaserve, robot_teleop | running | |
-| S8 | robot_fleet, symbolic_robot | running | |
-| V | independent check of all sites | blocked by S1-S8 | |
+| S1 | robot_agent (hub page, map, home) | committed | GitHub links not opened online; map.md not looked at |
+| S2 | kcare_robot | committed | no sim or robot run; two old mermaid figures kept |
+| S3 | aiworker_robot | committed | describes code not yet on GitHub |
+| S4 | robot_body | committed | no real skill goes through the safety layer (page says so) |
+| S5 | robotapp | committed | dashboard not run; screenshots "to capture" |
+| S6 | embodiplan, visionserve | committed | tests not run |
+| S7 | vlaserve, robot_teleop | committed | VLA chain does not connect on main; teleop has no Pages workflow |
+| S8 | robot_fleet, symbolic_robot | committed | only the fit and home pages of symbolic_robot reviewed |
+| V | independent check of all sites | running | |
+
+## Found while writing (code, not fixed here)
+- `vlaserve` on main lacks what `vla_stack` / `pi0.5_act` use (openpi backend, `blend_steps`, `action_names`, `stop`).
+- Only `ROBOT_AGENT_PLANNER=sage`, with no planner in the request, still runs open-loop (`unified_agent.py`).
+- `robotapp` mentions a "Structured mode" switch that does not exist; `docs/src/assets/dashboard-full.png` shows an internal address.
+- No real robot skill goes through `robot_body`'s hardware safety layer.
 
 ## Out of scope
 Code, READMEs, `docs/` of other repos, real robots, containers, the `unify` branches.

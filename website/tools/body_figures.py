@@ -87,7 +87,7 @@ FIGURES = {
             "eyes": _node(4, 1.4, "Eyes", "cameras and\nsensors", "eyes"),
         },
         "edges": [["senses", "brain", "asks", ""], ["brain", "understanding", "consults", ""],
-                  ["brain", "nerves", "orders", ""], ["nerves", "skills", "calls", ""],
+                  ["brain", "nerves", "send", ""], ["nerves", "skills", "run", ""],
                   ["skills", "vla", "uses", ""], ["skills", "body", "sim", "dash"], ["body", "eyes", "has", ""]],
     },
     # Two ways to command: a person picks each step, or the brain runs the loop.
