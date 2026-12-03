@@ -95,6 +95,8 @@ class DeviceManager:
             from ..connect.ros.node import CustomNode
             self._ros_node = CustomNode(name=self._node_name, num_callbackgroup=4)
             self._ros_node.spin(run_thread=True)
+            from . import estop
+            estop.announce_on(self._ros_node)       # early: a controller must be matched before the first press
         return self._ros_node
 
     # ------------------------------------------------------------------

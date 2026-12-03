@@ -4,6 +4,7 @@ robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
 ## 2026-12-04 (safety: nothing enables a controller while the emergency stop is latched)
+- New: retained topic `/estop/state` (std_msgs/String `{"estopped": bool}`, reliable + transient_local, depth 1) on the agent's node, read by robot_teleop. `true` on every press, `false` only after an accepted clear, nothing at startup or without ROS (`core/estop_state.py`, `connect/ros/estop_state.py`, `tests/test_estop_state_topic.py`, [docs/safety.md](docs/safety.md)).
 - While latched, `TopicAgent.send` / `publish` refuse everything outside the stop path (estop hooks, cancel hooks), so a skill that is still running cannot publish motion (`connect/stop_gate.py`, `tests/test_estop_topic_gate.py`). `send` then answers `{isdone: false, code: "estop"}`. Cancel hooks and estop hooks may now call services of a cancelled node. Robot bus command channels are not gated (docs/safety.md).
 - **Fixed (critical):** `POST /recorder/start` switched teleop on while the latch was set. It is now 409 when a teleop function is configured; `TeleopBridge.command` refuses everything but `disable` / `speed` while latched, for every caller, and sends `disable` again when a press arrives during an `enable`.
 - `GET /agent/<name>/get` of a service / action client (it sends a request) is 409 while latched.

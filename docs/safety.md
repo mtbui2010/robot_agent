@@ -159,6 +159,14 @@ Every teleop command goes through `TeleopBridge.command`, which refuses anything
 The command publisher is created at the first listing; a `disable` sent before a reader is matched is repeated in the
 background for up to 10 s (`connect/ros/teleop_topics.py`). A teleop node that appears later than that does not get it.
 
+**`/estop/state`** (for controllers outside the agent, e.g. robot_teleop): std_msgs/String JSON `{"estopped": true | false}`,
+reliable + transient_local, depth 1, on the agent's node (same `ROS_DOMAIN_ID`). The publisher is made when that node
+starts; without ROS there is none. `true` on every press; `false` only after an accepted clear (so never from a pack that
+has an `estop` hook but no `estop_clear`: its controllers stay latched until restarted); nothing at startup. It is sent
+from its own thread, so it cannot hold up a stop. **An agent restarted while latched sends no `false`:** a controller that
+heard `true` stays latched until somebody presses clear on the new agent (or the controller is restarted). It is a message,
+not a safety circuit.
+
 A skill still running at the press publishes nothing through a topic agent (`TopicAgent.send` / `publish`,
 `connect/stop_gate.py`). The core cannot tell a stop message from a motion message, so only the stop path passes: the
 pack's `estop` / `estop_clear` hooks and the node's cancel hooks (threads of `run_parallel` included, other threads a hook
