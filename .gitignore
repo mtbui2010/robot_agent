@@ -1,3 +1,5 @@
+# this machine's trusted dashboards (make dashboard-add / -remove / -list; docs/safety.md)
+dashboards.local
 __pycache__/
 *.py[cod]
 *.egg-info/

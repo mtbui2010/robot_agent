@@ -154,20 +154,57 @@ While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agen
 switch-on is 409, and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
 that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop.
 
-Who may release the latch (`api/clear_origin.py`; pressing the stop is open to every origin):
-
-| `POST /robot/estop/clear` | answer |
-|---|---|
-| no `Origin` (a program, robot_fleet) | cleared |
-| `Origin` is loopback (`localhost`, `127.x`, `[::1]`) | cleared |
-| `Origin` names the same host as the request's `Host` (ports may differ) and that host is an IP address or this machine's name (`<name>`, `<name>.local`) | cleared |
-| anything else: another host, any other domain name even when `Origin` and `Host` agree (DNS rebinding), `null`, a malformed or repeated header | 403 |
-
-So a dashboard opened on another device can clear when the browser reaches it and the agent under one address, for example
-`http://192.168.1.5:3007` driving `http://192.168.1.5:8001`. `X-Forwarded-*` and `Forwarded` are not read; behind a proxy
-that rewrites `Host`, clearing from another device is refused. The dashboard asks the operator to have the robot in sight;
-the server cannot check that. Every web page served from the same address (any port) passes this rule, and so does any
-program on the network: it is a guard against other web sites, not authentication.
+Who may release the latch: the same callers as for any command, [Who may command](#who-may-command); pressing the stop is
+open to every origin and address. The dashboard asks the operator to have the robot in sight; the server cannot check that.
 
 Limits: the latch is in the agent process (a restart starts unlatched; a robot service keeps its own latch, which a clear
 also reaches), and a command line (`cli.py`) is another process that this latch does not cover.
+
+## Who may command
+
+One rule for every state-changing request (POST, PUT, PATCH, DELETE) and every websocket that can command, here and in
+robot_fleet, enforced in front of the routes (`api/origin_guard.py`, rule in `api/trusted_dashboards.py`). A route added
+later is guarded without further code. Reading (GET, HEAD, OPTIONS) is unchanged and open.
+
+1. **Address of the caller** (the TCP peer): loopback, private (RFC1918, IPv6 ULA) or link-local. Anything else is refused,
+   also for a program without `Origin`. `100.64.0.0/10` (some VPNs) and public IPv6 addresses are refused.
+2. **Page** (the `Origin` header):
+
+| `Origin` | answer |
+|---|---|
+| none (a program, robot_fleet) | allowed |
+| in the trusted list (exact scheme, host, port) | allowed |
+| its host equals the host of the request's `Host` (ports may differ) and is an IP address, `localhost` or this machine's name (`<name>`, `<name>.local`) | allowed |
+| anything else: another host, another domain name even when `Origin` and `Host` agree (DNS rebinding), `null`, a malformed or repeated header | 403 |
+
+A loopback `Origin` is no longer allowed by itself: `http://localhost:3000` calling `http://192.168.1.5:8001` is refused.
+
+**The list** is `dashboards.local` at the root of the robot_agent checkout (git-ignored; the agent in a container and `make`
+on the host read the same file; `ROBOT_DASHBOARDS_FILE` names another one). One entry per line, `#` comments:
+`http://host:port`, `https://host`, or `*` (any web page; warned about). Default: `http://localhost:3007` and
+`http://127.0.0.1:3007`. A missing file is the default; an unreadable or malformed one is the default plus a warning, never
+`*`. An existing file replaces the default. It is read on every request (no restart) and no HTTP route writes it.
+
+    make dashboard-list
+    make dashboard-add URL=http://192.168.1.20:3007/any/page     # cut to http://192.168.1.20:3007
+    make dashboard-remove URL=http://192.168.1.20:3007
+
+(in a robot repo or robot_fleet). A refused request answers 403 `{detail, command}`; `detail` holds the exact
+`make dashboard-add URL=<origin>` line and the page can read it. A refused websocket is closed before it opens;
+`GET /robot/dashboards` tells a page `{allowed, reason, command, dashboards}`.
+
+**Open to everyone** (any page, any address): `POST /robot/estop`, `POST /agent/cancel`, `POST /runs/{run_id}/cancel`, and
+the websockets that only send data, `/ws/events` and `/ws/camera/<id>` (a viewer may ask a camera for one picture).
+
+**Guarded**: every other POST / PUT / PATCH / DELETE (skills, buttons, connects, configs, locations, poses, teleop,
+recorder, recordings, map snapshot, runs pause / resume / inject, listen answers, `qa/end`, `/skill/<name>`,
+`/agent/<name>/send`, keys and settings, `/robot/estop/clear`) and the websocket `/ws/agent`.
+
+**Not covered**: GET routes (a GET that probes devices, `?fresh=1`, stays open); the standalone `connect/` servers and
+external-skill servers (not the agent); a robot repo's internal service, which stays on loopback with its own check.
+
+**What it is not**: authentication. There is no login. When the API listens on the network (`API_HOST=0.0.0.0`; the default
+of the robot repos is `127.0.0.1`), any program on the local network can command the robot, including routes that register
+skills and so run code on the robot computer. Behind a proxy or tunnel on the robot computer every caller looks local
+(`X-Forwarded-*` is not meant to be trusted: start uvicorn with `proxy_headers=False`).
+

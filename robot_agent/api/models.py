@@ -97,6 +97,14 @@ class EstopResult(EstopState):
     run_id: Optional[str] = None
 
 
+# --- who may command (api/dashboards.py) -------------------------------------
+class DashboardAccess(_Open):
+    allowed: bool                 # may the page (or program) that asks command this agent and clear its stop?
+    reason: str = ''              # why not, with the line below
+    command: str = ''             # the make line that would trust this page ('' when no line would help)
+    dashboards: list[str] = []    # the list in words; empty for a page that is not allowed
+
+
 # --- teleop ------------------------------------------------------------------
 class TeleopFunction(_Open):
     name: str

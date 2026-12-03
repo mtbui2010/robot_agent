@@ -3,6 +3,12 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-03 (trusted dashboards: who may command; security behaviour change)
+- Every state-changing request and the websocket `/ws/agent` now ask who calls (before, only the e-stop clear did): the caller's address must be loopback, private or link-local, and a browser `Origin` must be in the trusted list or be served from the address that is asked. Otherwise 403 with the `make dashboard-add URL=<origin>` line. Stop and cancel stay open to everyone; reading is unchanged. [docs/safety.md "Who may command"](docs/safety.md#who-may-command).
+- **Stricter:** a loopback `Origin` is no longer allowed whatever the `Host`; only `http://localhost:3007` and `http://127.0.0.1:3007` are trusted by default. A dashboard on another port, another machine, or a hosted one needs `make dashboard-add`.
+- The list is `dashboards.local` (git-ignored, hand-editable, no restart). `GET /robot/dashboards` (new). The default bind address of the robot repos stays loopback; opened to the network there is no login yet.
+- `api/trusted_dashboards.py`, `api/origin_guard.py`, `api/dashboards.py`; `tests/test_trusted_dashboards.py`, `tests/test_origin_guard.py`; `tests/test_clear_origin.py` and `tests/test_uniform_estop.py` updated for the stricter loopback rule.
+
 ## 2026-12-03 (emergency stop can be cleared from another device)
 - `POST /robot/estop/clear` also accepts a page whose `Origin` host equals the request's `Host`, when that host is an IP address or this machine's name (`<name>`, `<name>.local`): a dashboard opened on another device can clear. Other domain names stay 403 even when both headers agree (DNS rebinding); forwarded headers are not read; the stop stays open to everyone. `api/clear_origin.py` (the same rule as robot_fleet), `docs/safety.md`, `tests/test_clear_origin.py`.
 

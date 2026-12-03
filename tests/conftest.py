@@ -31,6 +31,18 @@ from fakes import FakeSkillRegistry, FakeState, load_env  # noqa: E402
 
 
 @pytest.fixture(autouse=True)
+def dashboard_file(tmp_path_factory, monkeypatch):
+    """The dashboard list of a test is its own (missing: the default), never this machine's file. FastAPI's TestClient
+    calls itself ``testclient``, which is no address: it counts as a caller on this machine."""
+    from robot_agent.api import trusted_dashboards
+    path = tmp_path_factory.mktemp('dashboards') / 'dashboards.local'
+    monkeypatch.setenv('ROBOT_DASHBOARDS_FILE', str(path))
+    local = trusted_dashboards.is_local_address
+    monkeypatch.setattr(trusted_dashboards, 'is_local_address', lambda host: host == 'testclient' or local(host))
+    return path
+
+
+@pytest.fixture(autouse=True)
 def _no_network(monkeypatch):
     """Any TCP connection is a bug in a unit test (kcare :8001, Isaac :5577, an LLM server)."""
     def refuse(*a, **k):

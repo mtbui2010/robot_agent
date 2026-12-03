@@ -227,8 +227,11 @@ def test_a_page_of_another_web_site_cannot_clear_the_stop(monkeypatch, client, o
     assert reply.status_code == 403 and estop.latched() and pack.calls == ['estop']
 
 
-@pytest.mark.parametrize('origin', ['http://localhost:3000', 'http://127.0.0.1:8001', 'https://[::1]:3000'])
-def test_a_page_of_this_machine_clears_the_stop(monkeypatch, client, origin):
+@pytest.mark.parametrize('origin, host', [('http://localhost:3007', None), ('http://127.0.0.1:3007', None),   # listed
+                                          ('http://127.0.0.1:8001', '127.0.0.1:8001'),                       # same host
+                                          ('https://[::1]:3000', '[::1]:8001')])
+def test_a_page_of_this_machine_clears_the_stop(monkeypatch, client, origin, host):
     use(monkeypatch, Pack())
     estop.press()
-    assert client.post('/robot/estop/clear', headers={'Origin': origin}).json()['ok'] and not estop.latched()
+    headers = {'Origin': origin, **({'Host': host} if host else {})}
+    assert client.post('/robot/estop/clear', headers=headers).json()['ok'] and not estop.latched()
