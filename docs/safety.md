@@ -151,8 +151,29 @@ Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, run_id?}` 
 | pressed again while a clear ran (the robot is stopped again) | false | `estop` | on |
 
 While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agent/<name>/send` the same, a teleop
-switch-on is 409, and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
+switch-on is 409 (also through `POST /recorder/start` with a configured teleop function; recording without one is allowed),
+`GET /agent/<name>/get` of a service or action client is 409 (it sends a request), and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
 that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop.
+
+Every teleop command goes through `TeleopBridge.command`, which refuses anything but `disable` and `speed` while latched.
+The command publisher is created at the first listing; a `disable` sent before a reader is matched is repeated in the
+background for up to 10 s (`connect/ros/teleop_topics.py`). A teleop node that appears later than that does not get it.
+
+**`/estop/state`** (for controllers outside the agent, e.g. robot_teleop): std_msgs/String JSON `{"estopped": true | false}`,
+reliable + transient_local, depth 1, on the agent's node (same `ROS_DOMAIN_ID`). The publisher is made when that node
+starts; without ROS there is none. `true` on every press; `false` only after an accepted clear (so never from a pack that
+has an `estop` hook but no `estop_clear`: its controllers stay latched until restarted); nothing at startup. It is sent
+from its own thread, so it cannot hold up a stop. **An agent restarted while latched sends no `false`:** a controller that
+heard `true` stays latched until somebody presses clear on the new agent (or the controller is restarted). It is a message,
+not a safety circuit.
+
+A skill still running at the press publishes nothing through a topic agent (`TopicAgent.send` / `publish`,
+`connect/stop_gate.py`). The core cannot tell a stop message from a motion message, so only the stop path passes: the
+pack's `estop` / `estop_clear` hooks and the node's cancel hooks (threads of `run_parallel` included, other threads a hook
+starts are not). A pack whose skills must publish to stop has to do that in one of these hooks.
+Not covered: robot bus command channels, controller switches, services and actions (`connect/ros/bus.py`), and raw
+publishers (`agent.raw`). A bus-driven skill may publish a hold at its current position to stop; refusing that could let a
+forward controller drive on to its last target.
 
 A run the stop ends says so: its `stopped` / `done` events carry `msg: "Stopped by the emergency stop"` and
 `code: "estop"` (also when the latch was cleared before the run ended). A user's cancel keeps

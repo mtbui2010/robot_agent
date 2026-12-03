@@ -4,16 +4,18 @@
     POST /recorder/prompt   {fields: {action, target_object, ...}, avoid?}  ->  {prompt}   a random sentence from the robot's templates (not `avoid`, the last one, when another exists)
     POST /recorder/start    {prompt, meta?}   starts remote control (the configured teleop function) and the recording
     POST /recorder/stop     {label: success | failure | discard}   stops remote control and saves (or throws away) the episode
-Reading never starts anything. A run in flight blocks start.
+Reading never starts anything. A run in flight blocks start, and so does a latched e-stop when a teleop function is configured.
 """
 from fastapi import APIRouter, HTTPException
 
-from ..core import prompts, run_control
+from ..core import estop, prompts, run_control
 from ..core import teleop as _teleop
 from ..core.recorder import bridge
 from . import models as M
 
 router = APIRouter()
+
+LATCHED = 'the emergency stop is latched: clear it first'
 
 
 def _cfg():
@@ -49,13 +51,15 @@ def start(body: M.RecorderStartIn):
     if run_control.manager().active() is not None:
         raise HTTPException(status_code=409, detail='a run is in flight: cancel it first')
     fn = st.get('teleop')
+    if fn and estop.latched():             # this start would switch teleop on; recording alone moves nothing
+        raise HTTPException(status_code=409, detail=LATCHED)
     row = next((f for f in _teleop.bridge().listing() if f['name'] == fn), None) if fn else None
     if fn and (row is None or not row['available']):
         raise HTTPException(status_code=409, detail=f'teleop "{fn}" is not running: start robot_teleop on the robot')
     if not bridge().send({'cmd': 'start', 'prompt': body.prompt.strip(), 'meta': body.meta or {}}):
         raise HTTPException(status_code=503, detail='ROS is not up on this agent')
-    if fn:
-        _teleop.bridge().command(fn, 'enable')
+    if fn and not _teleop.bridge().command(fn, 'enable') and estop.latched():     # pressed after the check
+        raise HTTPException(status_code=409, detail=f'{LATCHED} (the recording started, teleop stayed off)')
     return {'ok': True}
 
 

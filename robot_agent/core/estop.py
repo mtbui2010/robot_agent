@@ -1,7 +1,7 @@
 """The agent's software emergency stop: latched until a person clears it (docs/safety.md). It does not replace the hard button.
 
 :func:`press` latches, calls the robot pack's ``estop(node=...)`` hook and cancels the run and the ROS work in flight.
-While latched every skill, direct device send, teleop switch-on and new run is refused. :func:`clear` calls the pack's
+While latched every skill, direct device send or client-device read, teleop switch-on (by any path) and new run is refused. :func:`clear` calls the pack's
 ``estop_clear(node=...)`` hook and releases the latch only when the robot accepted. The latch lives in this process: a
 restarted agent starts unlatched (a robot service keeps its own latch, which :func:`clear` also reaches).
 
@@ -14,7 +14,9 @@ import logging
 import threading
 from typing import Callable, Optional
 
+from ..connect import stop_gate
 from ..contract import FailureCode, SkillResult
+from .estop_state import Announcer
 
 log = logging.getLogger('robot_agent.estop')
 
@@ -26,15 +28,40 @@ ENDED_WORDS = 'Stopped by the emergency stop'   # the same end when the emergenc
 _LOCK = threading.Lock()
 _LATCH = threading.Event()
 _PRESSES = [0]                 # counts presses, so that a clear can see one that arrived while it ran
+_ANNOUNCER = Announcer()       # the retained /estop/state; spoken under _LOCK so that its order is the latch's
 
 
 def latched() -> bool:
     return _LATCH.is_set()
 
 
+def presses() -> int:
+    """How often the stop was pressed: a caller compares it around a send to see a press that arrived meanwhile."""
+    return _PRESSES[0]
+
+
 def reset() -> None:
     """Drop the latch without asking the robot (tests, a new process)."""
     _LATCH.clear()
+
+
+stop_gate.watch(latched)       # the topic agents ask it before they publish
+
+
+def announce_on(node) -> None:
+    """The agent's ROS node came up (None: forget it): publish the latch there from now on. A fresh agent says nothing,
+    and never "not stopped"; one already latched says so. Never raises."""
+    publish = None
+    if node is not None:
+        try:
+            from ..connect.ros.estop_state import publisher
+            publish = publisher(node)
+        except Exception as e:                                      # noqa: BLE001 - the agent runs without it
+            log.error(f'emergency stop: no state publisher, outside controllers are not told: {e}')
+    with _LOCK:
+        _ANNOUNCER.use(publish)
+        if latched():
+            _ANNOUNCER.say(True)
 
 
 def refusal(what: str) -> dict:
@@ -73,7 +100,8 @@ def _start_hook(fn: Callable, node) -> Callable[[], SkillResult]:
 
     def work():
         try:
-            box.append(SkillResult.from_legacy(fn(node=node)))
+            with stop_gate.stop_path():                             # the hook's own commands go out
+                box.append(SkillResult.from_legacy(fn(node=node)))
         except Exception as e:                                      # noqa: BLE001 - a stop must never raise
             box.append(SkillResult.failure(FailureCode.HW_FAULT, f'{type(e).__name__}: {e}'))
     thread = threading.Thread(target=work, name='estop-hook', daemon=True)
@@ -101,6 +129,7 @@ def press(node=None) -> dict:
     with _LOCK:
         _LATCH.set()
         _PRESSES[0] += 1
+        _ANNOUNCER.say(True)
     stop = hook(STOP_HOOK)
     answer = _start_hook(stop, node) if stop is not None else None   # first: the robot must not wait for the cancel
     cancel = request_cancel(node)
@@ -124,7 +153,10 @@ def clear(node=None) -> dict:
         presses = _PRESSES[0]
     release = hook(CLEAR_HOOK)
     if release is None:
-        _LATCH.clear()
+        with _LOCK:
+            _LATCH.clear()
+            if hook(STOP_HOOK) is None:         # with a stop hook the robot has accepted nothing: say no "false"
+                _ANNOUNCER.say(False)
         if hook(STOP_HOOK) is None:
             return _answer(True, False, msg='cleared in the agent (this robot pack has no emergency-stop hook)')
         return _answer(False, False, FailureCode.UNSUPPORTED,
@@ -136,6 +168,7 @@ def clear(node=None) -> dict:
         pressed_again = _PRESSES[0] != presses
         if not pressed_again:
             _LATCH.clear()
+            _ANNOUNCER.say(False)
     if pressed_again:                              # the clear may have undone that press on the robot: stop it again
         press(node)
         return _answer(False, True, FailureCode.ESTOP, 'the emergency stop was pressed again while clearing')

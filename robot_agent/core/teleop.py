@@ -21,9 +21,12 @@ import logging
 import threading
 import time
 
+from . import estop
+
 log = logging.getLogger('robot_agent.teleop')
 
 STALE_S = 3.0          # a state older than this means the function is not running (it publishes ~2 Hz)
+LATCH_SAFE = ('disable', 'speed')      # cannot start motion; any other command is refused while e-stopped
 
 
 class RosTransport:
@@ -38,6 +41,12 @@ class RosTransport:
 
     def publish(self, topic: str, text: str) -> None:
         self._impl.publish(topic, text)
+
+    def advertise(self, topic: str) -> None:
+        self._impl.advertise(topic)
+
+    def publish_until_heard(self, topic: str, text: str) -> None:
+        self._impl.publish_until_heard(topic, text)
 
 
 def _functions(cfg) -> list:
@@ -76,6 +85,8 @@ class TeleopBridge:
         if fn['name'] not in self._subscribed:
             self._subscribed.add(fn['name'])
             tr.subscribe(fn['state_topic'], lambda text, n=fn['name']: self._on_state(n, text))
+            # create the command publisher now: a reader needs time to find it, an e-stop cannot wait
+            getattr(tr, 'advertise', lambda topic: None)(fn['command_topic'])
         return tr
 
     def _on_state(self, name: str, text: str) -> None:
@@ -101,23 +112,42 @@ class TeleopBridge:
         return out
 
     def command(self, name: str, cmd: str, value=None) -> bool:
-        """Publish a command to function ``name``; False when there is no such function or no ROS."""
+        """Publish a command to function ``name``. False when there is no such function or no ROS, and for a command that
+        could start motion while the emergency stop is latched: every path that enables a function comes through here."""
+        guarded, presses = cmd not in LATCH_SAFE, estop.presses()
+        if guarded and estop.latched():
+            return False
         fn = next((f for f in self.functions() if f['name'] == name), None)
         if fn is None:
             return False
         tr = self._ensure(fn)
         if tr is None:
             return False
-        tr.publish(fn['command_topic'], json.dumps({'cmd': cmd, **({} if value is None else {'value': value})}))
+        self._send(tr, fn['command_topic'], cmd, value)
+        # a press while this was being sent: its "disable" may have gone out first, so send another after ours
+        if guarded and (estop.latched() or estop.presses() != presses):
+            self._send(tr, fn['command_topic'], 'disable')
+            return False
         return True
 
+    @staticmethod
+    def _send(tr, topic: str, cmd: str, value=None) -> None:
+        # a "disable" must arrive even when nobody hears this publisher yet
+        send = getattr(tr, 'publish_until_heard', tr.publish) if cmd == 'disable' else tr.publish
+        send(topic, json.dumps({'cmd': cmd, **({} if value is None else {'value': value})}))
+
     def stop_all(self) -> None:
-        """Switch every function off (a run starts, or Cancel): best effort, never raises."""
+        """Switch every function off (a run starts, Cancel, the e-stop): best effort, never raises."""
         try:
-            for fn in self.functions():
-                self.command(fn['name'], 'disable')
+            functions = self.functions()
         except Exception as e:
             log.warning('teleop stop_all: %s', e)
+            return
+        for fn in functions:
+            try:                            # one failing function must not keep the others on
+                self.command(fn['name'], 'disable')
+            except Exception as e:
+                log.warning('teleop stop_all %s: %s', fn['name'], e)
 
     def is_active(self) -> bool:
         """Some function is hold / active (and its state is fresh)."""
