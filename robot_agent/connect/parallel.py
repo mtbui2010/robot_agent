@@ -8,6 +8,8 @@ import threading
 
 import numpy as np
 
+from . import stop_gate
+
 
 def run_parallel(funcs):
     """Run every callable in *funcs* in its own thread; return results in order.
@@ -26,7 +28,8 @@ def run_parallel(funcs):
         finally:
             release_context(ctx)
 
-    threads = [threading.Thread(target=wrapper, args=(i, func), daemon=True)
+    # inside a stop path (a pack's estop hook) the threads may send as the caller may
+    threads = [threading.Thread(target=stop_gate.carry(wrapper), args=(i, func), daemon=True)
                for i, func in enumerate(funcs)]
     for t in threads:
         t.start()

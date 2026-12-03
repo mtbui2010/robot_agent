@@ -195,13 +195,17 @@ class NodeAgent:
         return False
 
     def _node_cancelled(self) -> bool:
-        """True while the owning node is under a :meth:`CustomNode.cancel_all`.
+        """True while the owning node is under a :meth:`CustomNode.cancel_all`,
+        or the emergency stop is latched (``stop_gate``; a node made after the
+        press was never cancelled).
 
         Checked before sending so a skill that keeps issuing commands after one
         of them was cancelled cannot start a fresh motion.
         """
         if stop_gate.in_stop_path():        # a stop command must not be refused by the cancel it belongs to
             return False
+        if stop_gate.refuses():
+            return True
         node = getattr(self, 'node', None)
         return bool(node is not None and getattr(node, 'cancel_requested', False))
 
