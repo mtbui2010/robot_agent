@@ -1,16 +1,16 @@
 ---
 sources: [robot_agent:pyproject.toml, robot_agent:CHANGELOG.md, robot_agent:tests/test_action_model_agreement.py, robot_agent:robot_agent/api/events.py, kcare_robot:pyproject.toml, kcare_robot:Makefile, embodiplan:pyproject.toml, embodiplan:embodiplan/__init__.py, embodiplan:embodiplan/action_model.py, embodiplan:website/mkdocs.yml, robotapp:scripts/gen_types.sh, robotapp:scripts/dump_openapi.py, robotapp:docs/astro.config.mjs, kcare_sim:website/mkdocs.yml, kcare_sim:README.md, kcare_sim:symbolic/serve.py, symbolic_robot:pyproject.toml, symbolic_robot:symbolic_robot/server.py, symbolic_robot:Makefile]
-verified_at: {robot_agent: 3269923, kcare_robot: f4a8384c59d2, embodiplan: 76da520, robotapp: 4a810a3717ab, kcare_sim: c6e32368f1cf, symbolic_robot: 587664465e76}
+verified_at: {robot_agent: 3269923, kcare_robot: f4a8384c59d2, embodiplan: 76da520, robotapp: 4a810a3717ab, symbolic_robot: 587664465e76, robot_body: 7704fe7, aiworker_robot: d1fa280}
 ---
 # Repo map and versions
 
 !!! abstract "In this page"
-    - The six repos, what each is for, what it depends on, and the commit this site was checked against.
+    - The seven repos with a page here (`kcare_sim` is now the simulation part of `kcare_robot`), what each is for, what it depends on, and the commit this site was checked against.
     - The version pins between repos, with the file and line that declares each.
     - `robot_agent` is the hub. Robot packages, the dashboard and the simulators connect to it.
 
 !!! note "Some commits are not on GitHub yet"
-    The `robot_agent` pin `3269923` (`main` plus the merge of `live/no-ros`) was pushed to GitHub `main` on 2026-11-20, so its code links resolve. `kcare_sim` `c6e32368f1cf` is 7 commits ahead of its remote-tracking branch, so its links resolve after a push too. The other pins are the newest commits of their local remote-tracking branches; nothing was fetched, so these branches may be out of date. The commit ids below are the ones the links use; they do not change.
+    The `robot_agent` pin `3269923` (`main` plus the merge of `live/no-ros`) was pushed to GitHub `main` on 2026-11-20, so its code links resolve. `robot_body` and `aiworker_robot` have no GitHub remote yet (no pin; links point at `main`, not checked), and the simulation part of `kcare_robot` (`sim/`, formerly the repo `kcare_sim`) is on its local `main` only. The other pins are the newest commits of their local remote-tracking branches; nothing was fetched, so these branches may be out of date. The commit ids below are the ones the links use; they do not change.
 
 | Repo | Role | Depends on | Language | Docs | Checked against |
 |---|---|---|---|---|---|
@@ -18,7 +18,8 @@ verified_at: {robot_agent: 3269923, kcare_robot: f4a8384c59d2, embodiplan: 76da5
 | embodiplan | Planner library: the SAGE planner, baselines and the action model. | none of the other repos | Python | [site](https://mtbui2010.github.io/embodiplan/) | `76da520` |
 | kcare_robot | The robot package for one mobile manipulator: skills, manifest and site configs. Runs on the real robot. | robot_agent, visionserve (a local sibling), embodiplan (optional extra `planner`) | Python | [repo page](../repos/kcare-robot.md); `docs/` in the repo | `f4a8384c59d2` |
 | robotapp | Web dashboard for any `robot_agent` backend. | the HTTP and WebSocket API of robot_agent only | TypeScript (Next.js) | [site](https://mtbui2010.github.io/robotapp/) | `4a810a3717ab` |
-| kcare_sim | Physics (MuJoCo) house that uses the robot's ROS names; VLA drawer-opening training and tests. Its `symbolic/` folder is the older symbolic simulator. It also has an Isaac Lab mode that its README calls unverified. | kcare_robot (ROS names), robot_agent (symbolic mode only) | Python | [site](https://mtbui2010.github.io/kcare_sim/) | `c6e32368f1cf` |
+| aiworker_robot | The robot repo for the ROBOTIS AI Worker FFW-BG2: manifest, skills, MuJoCo sim (three workshop scenes), containers. Isaac is unverified. | robot_agent, robot_body (make and ports) | Python | [repo page](../repos/aiworker-robot.md); `docs/` in the repo | `d1fa280` (local main, no remote) |
+| robot_body | The shared body: RobotProfile, backend interface (MuJoCo, Isaac, symbolic, fake, real), safety clip, sim-service core, ports, `mk/robot.mk`. | none (never imports robot_agent) | Python | [repo page](../repos/robot-body.md); `docs/` in the repo | `7704fe7` (local main, no remote) |
 | symbolic_robot | The official symbolic simulator and planner benchmark: home and factory domains. | robot_agent (server and domain packs, in-process benchmark), embodiplan (benchmark planners) | Python | [repo page](../repos/symbolic-robot.md); `docs/` in the repo; site source in `website/` (publication not verified) | `587664465e76` |
 
 The `embodiplan` docs commit `f0aecfc` is newer than the code commit above; the code is the same at both (`git diff --stat 76da520 HEAD -- embodiplan pyproject.toml` is empty).
@@ -29,8 +30,9 @@ flowchart LR
   KR[kcare_robot<br/>robot package] --> RA
   KR -. optional planner extra .-> EP
   APP[robotapp<br/>dashboard] -- HTTP / WebSocket --> RA
-  KS[kcare_sim<br/>MuJoCo house] -. ROS names of the real robot .-> KR
-  KS -. symbolic mode .-> RA
+  AW[aiworker_robot<br/>robot package + MuJoCo sim] --> RA
+  KR --> RB[robot_body<br/>profile, backends, ports]
+  AW --> RB
   SR[symbolic_robot<br/>symbolic simulator] --> RA
   SR -. benchmark planners .-> EP
 ```
@@ -51,7 +53,7 @@ An arrow points from the repo that depends on another to the one it depends on. 
 | embodiplan | `ACTION_MODEL_VERSION = "1.0"` | [`embodiplan/action_model.py:29`](https://github.com/mtbui2010/embodiplan/blob/76da520/embodiplan/action_model.py#L29) |
 | robotapp | an OpenAPI snapshot of the `robot_agent` API, regenerated by a script | [`scripts/gen_types.sh`](https://github.com/mtbui2010/robotapp/blob/4a810a3717ab/scripts/gen_types.sh) |
 | robotapp | the `/ws/agent` events: no version pin; `EVENT_SCHEMA_VERSION = '1.0.0'` exists in `robot_agent` | [`api/events.py:26`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/api/events.py#L26) |
-| kcare_sim (`symbolic/`), symbolic_robot | a `robot_agent` that reads the switch `ROBOT_AGENT_ROS=off`; no version | [`symbolic/serve.py:56`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/symbolic/serve.py#L56), [`server.py:74`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/symbolic_robot/server.py#L74) |
+| symbolic_robot (and the older `sim/symbolic/` of kcare_robot) | a `robot_agent` that reads the switch `ROBOT_AGENT_ROS=off`; no version | [`server.py:74`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/symbolic_robot/server.py#L74) |
 
 What was verified in the files at these commits:
 

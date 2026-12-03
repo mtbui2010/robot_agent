@@ -1,6 +1,6 @@
 ---
 sources: [robot_agent:pyproject.toml, robot_agent:Makefile, robot_agent:robot_agent/runtime.py, robot_agent:robot_agent/app_factory.py, robot_agent:robot_agent/connect/llm/__init__.py, robot_agent:tests/fakes.py, kcare_robot:Makefile, kcare_robot:README.md, kcare_robot:CLAUDE.md, kcare_robot:kcare_robot/main.py, kcare_robot:pyproject.toml, robotapp:Makefile, robotapp:CLAUDE.md, robotapp:frontend/lib/api.ts, kcare_sim:README.md, kcare_sim:Makefile, kcare_sim:mk/mujoco.mk, kcare_sim:mk/issac.mk, kcare_sim:docs/mujoco_flow.md, kcare_sim:docs/issac_flow.md, kcare_sim:sim/scripts/setup_sim.sh, kcare_sim:sim/README.md, kcare_sim:sim/scripts/run_house.sh, kcare_sim:sim/scripts/sync_kcare_code.sh, kcare_sim:symbolic/serve.py, symbolic_robot:README.md, symbolic_robot:Makefile, symbolic_robot:symbolic_robot/server.py, embodiplan:pyproject.toml]
-verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, robotapp: 4a810a3717ab, kcare_sim: c6e32368f1cf, symbolic_robot: 587664465e76, embodiplan: 76da520}
+verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, robotapp: 4a810a3717ab, robot_body: 7704fe7, aiworker_robot: d1fa280, symbolic_robot: 587664465e76, embodiplan: 76da520}
 ---
 # Run the whole system
 
@@ -9,6 +9,7 @@ This page lists, for four set-ups, what each repo needs to start, in which order
 !!! abstract "In this page"
     - **A. Fully offline** runs the hub's loop on a fake robot with a scripted language model. No ROS, no GPU, no server. It is the only set-up run for this page, and its real output is shown.
     - **B. Symbolic simulator with the hub**, **C. Physics simulation** and **D. Real robot** are not run. B needs a hub that can start without ROS 2 (the switch `ROBOT_AGENT_ROS=off`, in the hub since `3269923`; see below). C needs a GPU, ROS 2, MuJoCo and docker. D needs the robot and ROS 2.
+    - **One rule for every robot repo (`make run`):** no `SIM=` means the real robot; the simulator needs `SIM=mujoco|issac|symbolic` or `make sim`; `ROS_DISTRO` alone never starts a sim. Ports: real robot 8200 (slot 0) or 8210 (slot 1); sim API 8201 / 8202 / 8203 for slot 0. See [the map](map.md#make-run).
     - Where the repos do not say what to do, this page says "not documented" and points at the file.
 
 !!! note "A hub that starts without ROS 2"
@@ -18,7 +19,7 @@ This page lists, for four set-ups, what each repo needs to start, in which order
 
 | | A. Offline fake robot | B. Symbolic simulator | C. Physics simulation | D. Real robot |
 |---|---|---|---|---|
-| Hub (`robot_agent`) | Python source tree only | Yes, `3269923` or later (it has the ROS switch) | Yes, a copy of it on the host (`KCARE_CODE` or the synced copy), used in a container | Yes, `main` |
+| Hub (`robot_agent`) | Python source tree only | Yes, `3269923` or later (it has the ROS switch) | Yes, from a sibling checkout, used in a container (how each robot repo gets it into the container: see section C) | Yes, `main` |
 | ROS 2 | No | No | Yes, Humble, in the container | Yes |
 | GPU | No | No | Yes (MuJoCo rendering with EGL; a vision server if you call `find`) | Not documented for the robot; the vision service is not documented |
 | MuJoCo | No | No | Yes | No |
@@ -41,11 +42,11 @@ flowchart TD
         B1["simulator server<br/>with the hub API<br/>ROBOT_AGENT_ROS=off"] --> B2["symbolic world<br/>in the same process"]
     end
     subgraph SC["C. Physics simulation, in a container"]
-        C1["kcare_robot hub API<br/>port 8001"] -- "ROS 2" --> C2["MuJoCo bridge<br/>and house"]
+        C1["robot repo API<br/>sim port, e.g. 8201"] -- "ROS 2" --> C2["MuJoCo sim<br/>in the container"]
         C3["VLA drawer node<br/>only with VLA=1"] --> C4["vla-serve<br/>port 11450"]
     end
     subgraph SD["D. Real robot"]
-        D1["kcare_robot hub API<br/>port 8001"] -- "ROS 2" --> D2["robot drivers"]
+        D1["kcare_robot hub API<br/>real port 8200"] -- "ROS 2" --> D2["robot drivers"]
         D1 --> D3["vision service<br/>how to start: not documented"]
     end
     UI["dashboard in a browser<br/>robotapp, port 3007"]
@@ -165,7 +166,7 @@ This is a scripted result on a fake robot. It says nothing about a real robot or
 
 Not run. It needs a hub with the ROS switch (see the note at the top): `3269923` or later. The simulator serves the hub's API.
 
-Two symbolic simulators exist. `symbolic_robot` is the official one (and the benchmark). The `symbolic/` folder in `kcare_sim` is the older copy that `symbolic_robot` replaces. Its README says its server is a headless backend for benchmark runs and not for live demos ([README](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/README.md#L3-L5)); it offers the hub's API (`/ws/agent`, `/skill/<name>`), so the dashboard can connect to it, but connecting the dashboard to it is not documented. The `kcare_sim` copy does document it: its `make run` message tells you to add the URL as a robot in the dashboard.
+Two symbolic simulators exist. `symbolic_robot` is the official one (and the benchmark). The `sim/symbolic/` folder of `kcare_robot` (the symbolic mode that came from the old `kcare_sim`) is the older copy that `symbolic_robot` replaces. The README of `symbolic_robot` says its server is a headless backend for benchmark runs and not for live demos ([README](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/README.md#L3-L5)); it offers the hub's API (`/ws/agent`, `/skill/<name>`), so the dashboard can connect to it, but connecting the dashboard to it is not documented.
 
 | Order | Piece | Needs | Command (from the repo) | How to check |
 |---|---|---|---|---|
@@ -174,44 +175,43 @@ Two symbolic simulators exist. `symbolic_robot` is the official one (and the ben
 | 3 | `symbolic_robot` | Python 3.10 or newer, `pip install -e .[server]` ([README](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/README.md#L33-L35)) | none; it is started in step 5 | `python -m symbolic_robot list` prints domains and profiles |
 | 4 | a language model server | Ollama; the server writes an `llm` entry for it into the site's `connections.json` before the hub boots ([`server.py:83-88`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/symbolic_robot/server.py#L83-L88)). The address defaults to the same machine ([`server.py:17`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/symbolic_robot/server.py#L17)) | start Ollama (not documented in this repo) | Not documented |
 | 5 | the simulator server | the above | `make run ROBOT=home PORT=8121` (`ROBOT=factory` for the factory domain, default port 8091) | The Makefile waits up to 90 seconds for `GET /agent/mobile_pose/get` and prints `up: ...`; `make status` and `make logs` also work ([`Makefile`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/Makefile#L54-L72)) |
-| 6 | the dashboard | Node (section D, step 6) | `make run-frontend` in `robotapp` | Add `http://<hub_host>:<port>` as a robot in the dashboard (documented for the `kcare_sim` copy; not documented for `symbolic_robot`) |
+| 6 | the dashboard | Node (section D, step 6) | `make run-frontend` in `robotapp` | Add `http://<hub_host>:<port>` as a robot in the dashboard (not documented for `symbolic_robot`) |
 
 To stop it, run `make terminate PORT=8121`. It stops only the instance this Makefile started, by its pid file.
 
-The older copy in `kcare_sim` is started with `make run SIM=symbolic PORT=8001` after `make install` (a conda environment with `pyyaml`, `pytest` and `numpy`). It needs `robot_agent` and the `kcare_robot` configs on disk, and a file `symbolic/env.local.mk` that sets `PY`, `ROBOT_AGENT_DIR` and `KCARE_ROBOT_DIR` ([README](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/README.md#L116-L121)). `make run` first checks the imports and says what is missing ([`Makefile:103`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/Makefile#L103)). It uses the same check URL and the same Ollama default.
+The older copy in `kcare_robot` is started with `make run SIM=symbolic` (API port 8203, slot 0, symbolic mode), after `make install SIM=symbolic` makes its python environment. It needs `robot_agent` and the `kcare_robot` configs on disk, and a file `sim/symbolic/env.local.mk` that sets `PY`, `ROBOT_AGENT_DIR` and `KCARE_ROBOT_DIR` (moved from `symbolic/env.local.mk`, per `docs/sim/MIGRATION.md` in `kcare_robot`). Real output, captured on 2026-12-03 from `make -n run SIM=symbolic` in `kcare_robot` (nothing was started): it installs the environment, checks that the python exists, stops a previous symbolic server only if it left a pid file, refuses if port 8203 is held by another process, then runs `python -m symbolic.serve --check`. This was **not run for real**.
 
 Safety: a symbolic simulator moves nothing. Still, the dashboard sends real commands to whatever URL is active; check the active robot's name before you press Run.
 
-## C. The physics simulation (`kcare_sim`)
+## C. The physics simulation (`make run SIM=mujoco`)
 
-Not run. Everything in this section is described from the committed files. It needs docker, the NVIDIA container runtime, ROS 2 Humble (inside the container), MuJoCo and a GPU for rendering. The container is built on the robot maker's base image, which is not in this repo. If the image is missing, `make build-mujoco` stops and says how to build it ([`mk/mujoco.mk:47-51`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/mk/mujoco.mk#L44-L48)). The unmodified `kcare_robot` software drives the simulated robot, because the simulator answers on the real robot's ROS 2 names. The container is where ROS runs; on the host nothing needs ROS. Its own docs are at <https://mtbui2010.github.io/kcare_sim/>.
+Not run. This section is written from the committed files and from `make -n` dry runs captured on 2026-12-03; no container was started (no docker on the machine that wrote this page). It needs docker, the NVIDIA container runtime, ROS 2 inside the container, MuJoCo and a GPU for rendering.
 
-The house starts with three commands from the repo root. The README and [`docs/mujoco_flow.md`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/docs/mujoco_flow.md) give them ([`README.md:46-56`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/README.md#L46-L56)). They were not run here.
+The old repo `kcare_sim` is gone: its house is now the simulation part (`sim/`) of `kcare_robot`, and `aiworker_robot` has its own MuJoCo sim. Both follow the same rules, from `robot_body`'s `mk/robot.mk` ([map, picture 3](map.md#make-run)):
 
-| Order | Command (repo root) | What it does, from the files | How to check |
-|---|---|---|---|
-| 1 | `make build-mujoco` | Builds the image `kcare-sim:humble` from the maker's base image, makes the data folder, creates the container `kcare_sim_<ROS_DISTRO>` (`kcare_sim_humble` by default) and, inside it, runs `sim/scripts/setup_sim.sh setup`. That script builds the ROS messages, the house scene and the kcare site. Each step skips what is already done and the first failing step stops the build ([`mk/mujoco.mk:38-79`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/mk/mujoco.mk#L35-L76)). | It ends with `[build-mujoco] ready: ...`; a missing item is listed as `MISSING` with the command that makes it ([`mujoco_flow.md:40`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/docs/mujoco_flow.md#L40)) |
-| 2 | `make run-sim` | Opens a shell in the container at `/sim`, with ROS 2 sourced. It needs a terminal and starts a stopped container ([`mk/mujoco.mk:81-85`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/mk/mujoco.mk#L78-L82)). | Not documented beyond the message it prints |
-| 3 | `make run SIM=mujoco` | Starts the house: it starts a stopped container, runs `setup_sim.sh check`, refuses if another process holds the API port, then runs `run_house.sh start` (the simulator bridge and the `kcare_robot` API on port 8001; `PORT=<n>` changes the port) and prints the URL and whether the VLA node is on or off ([`mk/mujoco.mk:87-98`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/mk/mujoco.mk#L84-L95)). Before this change the command only printed instructions. | `make status SIM=mujoco` (use the same `PORT`); the script waits for `sim ready`, then for the API and for joint states |
+| Command (from the robot repo root) | What it does |
+|---|---|
+| `make install SIM=mujoco` | makes the container for the ROS release and the python environment of that sim (`aiworker_robot`: container `aiworker_<distro>`, venvs `aiworker_venv`, `mujoco_venv` inside it) |
+| `make run SIM=mujoco` or `make sim` | stops our old sim on the API port (only ours), checks the container, starts the sim and the brain's API inside it |
+| `make status SIM=mujoco`, `make logs SIM=mujoco`, `make terminate SIM=mujoco` | the same four commands, for the sim |
+| `make run SIM=mujoco ROS_DISTRO=jazzy` | the Jazzy release; `ROS_DISTRO` alone never starts a sim |
 
-`make run SIM=mujoco ROS_DISTRO=jazzy` runs the Jazzy release in its own container; two releases can run at the same time (kcare_sim `docs/ros_matrix.md`). `make run SIM=mujoco VLA=1` also starts the VLA drawer node. It is **off by default**, and it needs `vla-serve` on port 11450 with a policy loaded. `make terminate SIM=mujoco` stops the house and leaves the container running. `make logs SIM=mujoco` shows the log tails ([`mk/mujoco.mk:100-112`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/mk/mujoco.mk#L100-L112)). `make build-container` is the old name: it only prints that it was renamed and fails ([`Makefile:80-82`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/Makefile#L80-L82)).
+Ports follow the slot formula: `kcare_robot` is slot 0 (sim API 8201 mujoco, 8202 issac, 8203 symbolic) and `aiworker_robot` is slot 1 (8211 mujoco, 8212 issac). Dashboard: add `http://<host>:<sim API port>` as a robot. The old port 8001 is no longer used by the scheme.
 
-Some things the build does not do by itself. The network is used only when you ask: `INSTALL_KCARE_VENV=1` runs pip for the venv that the `kcare_robot` API needs, and `FETCH_ASSETS=1` fetches the object scans (about 450 MB); without the scans the house has no objects ([`mujoco_flow.md:34-37`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/docs/mujoco_flow.md#L34-L37)). The robot software (`robot_agent`, `kcare_robot`, `embodiplan`) is not in the container; the local compose file mounts it from a host folder, or you copy it with the sync script described below ([`mujoco_flow.md:35`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/docs/mujoco_flow.md#L35)). The pip list for the venv is in [`setup_sim.sh:23-24`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/sim/scripts/setup_sim.sh#L23-L24) (fastapi, uvicorn, pydantic, msgpack, requests, ollama, openai, pyzmq, websockets, visionserve).
+Real dry-run output of `aiworker_robot` (`DOCKER=echo make -n run SIM=mujoco`, 2026-12-03), the last line of which starts the scene server and the API in the container:
 
-After the house is up:
+```text
+echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_humble bash scripts/run_scene.sh start
+```
 
-| Order | Piece | Needs | Command | How to check |
-|---|---|---|---|---|
-| 4 | a call to test | the model and vision servers if you call `find` | `POST :8001/skill/move {"inputs": "dining table@kitchen"}` ([`sim/README.md:124`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/sim/README.md#L124)) | The skill returns a result |
-| 5 | the dashboard | Node | as in D, step 6; add `http://<hub_host>:8001` | |
+What each robot repo adds:
 
-The two VLA nodes import a ROS action (`max_interfaces.action.OpenDrawer`). Earlier the repo did not have it and the nodes could not start. It is now rebuilt in `sim/ros/max_interfaces` from the fields the skills use and built by `make msgs`; the repo says it is **unverified against the real robot's package**. `setup_sim.sh` reports it as a note, never as `MISSING` ([`mujoco_flow.md:62-70`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/docs/mujoco_flow.md#L62-L70)). Not run here.
+- **kcare_robot** (`sim/`): the MuJoCo house with the robot's own ROS names, an Isaac mode and a symbolic mode. The two VLA drawer nodes start only when asked (`VLA=1` in the old flow; not re-checked after the merge) and need `vlaserve` on port 11450 with a policy loaded. See [kcare_robot, simulation part](../repos/kcare-robot.md#simulation-part).
+- **aiworker_robot**: a MuJoCo scene server (three workshop scenes) and the API, with four ROS camera topics. See [aiworker_robot](../repos/aiworker-robot.md). The first run builds the image, runs pip and downloads about 85 MB of robot model.
 
-**Isaac Lab (not run, unverified by its authors).** The repo also has an Isaac Lab mode in the same container, in its own venv. `make build-issac ISSAC_SPEC='isaaclab[isaacsim,all]==<version>'` prepares it and `make run SIM=issac` loads the robot's URDF on a ground plane without a window and writes a JSON file of joint data. The README says "Nothing of this has been run against a real Isaac Lab yet", so treat it as unverified ([`README.md:58-68`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/README.md#L58-L68), [`docs/issac_flow.md`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/docs/issac_flow.md)). It shares the GPU with the house: run one at a time.
+**Isaac Lab (not run, unverified by its authors).** `make run SIM=issac` exists in both repos. `aiworker_robot` says in `docs/isaac.md`: "Status: UNVERIFIED ... Nothing below has run". Treat it as unverified.
 
-Two things about the order. `run_house.sh start` runs the starts one after the other (the bridge, the VLA node only when `VLA=1`, then the `kcare_robot` API), so a missing `vla-serve` prints a message and the `kcare_robot` start still goes on. And the script's own comment says the container uses `ROS_DOMAIN_ID` 77, "nothing here can reach the real robot" ([`run_house.sh:12`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/sim/scripts/run_house.sh#L12)); this is the script's statement, not checked here.
-
-The code in `sim/kcare_code` is a copy made by the sync script, not your checkout. It is not tracked by git. After you change `robot_agent` or `kcare_robot` on the host, run the sync script and `run_house.sh restart-kcare` ([script header](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/sim/scripts/sync_kcare_code.sh#L2-L3)).
+The code of the hub, the robot package and the planner library reaches the container from sibling folders (`aiworker_code.pth` in `aiworker_robot`). How `kcare_robot` does it after the merge (the old synced copy `sim/kcare_code`) was not re-checked.
 
 ## D. The real robot
 
@@ -223,7 +223,7 @@ Not run, and not run on a real robot. The robot package here is `kcare_robot`. R
 | 2 | `embodiplan`, `robot_agent`, `visionserve` | Python; `numpy==1.26.4`; Python version equal to the one ROS was built for | `make install` in `kcare_robot` creates a conda env and installs the three from sibling folders or PyPI ([`Makefile:541-556`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/Makefile#L541-L556)); `make check-deps` checks they exist first | The install ends by importing every non-ROS dependency ([README](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/README.md#L159-L170)) |
 | 3 | the pre-flight check | ROS 2 sourced | `make doctor` | It checks ROS 2, `rosinterfaces` and that every skill imports ([`Makefile:676-677`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/Makefile#L676-L677)) |
 | 4 | a vision service and a language model server | `visionserve` is a dependency of `kcare_robot`; the `llm` entries are in the site's `connections.json` | Not documented in these repos how to start them | Not documented |
-| 5 | the hub with the robot package | the above | `make run` in `kcare_robot` starts `uvicorn kcare_robot.main:app --host 0.0.0.0 --port 8001 --reload` ([`Makefile:609-610`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/Makefile#L609-L610)) | `make smoke-live` lists the registered skills with `curl` against `http://localhost:8001/skills` ([`Makefile:685-687`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/Makefile#L685-L687)) |
+| 5 | the hub with the robot package | the above | `make run` in `kcare_robot` (no `SIM`, so the real robot; real port 8200 from the ports registry). At the pinned commit `d4f5577b342e` it started `uvicorn kcare_robot.main:app --host 0.0.0.0 --port 8001 --reload` ([`Makefile:609-610`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/Makefile#L609-L610)). In the local `main` (not pushed) a dry run `make -n run` (2026-12-03) calls `bash sim/scripts/kcare_container.sh real-run` with `PORT=8200`; that script was not read and not run. `aiworker_robot` has no real launcher: `make run` there is refused | `make smoke-live` lists the registered skills with `curl` against the API port, `http://localhost:8001/skills` at that commit ([`Makefile:685-687`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/Makefile#L685-L687)) |
 | 6 | the dashboard | Node and npm | `make install-frontend` then `make run-frontend` in `robotapp` (port 3007, [`Makefile:14-18`](https://github.com/mtbui2010/robotapp/blob/4a810a3717ab/Makefile#L14-L18)) | Open the dashboard and add the hub as a robot with its URL `http://<hub_host>:8001`. The dashboard keeps the list of robots in the browser ([`api.ts:11-61`](https://github.com/mtbui2010/robotapp/blob/4a810a3717ab/frontend/lib/api.ts#L11-L61)) |
 
 The hub itself has no entry point; the robot package starts it by calling `create_app` ([`app_factory.py:1-12`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/app_factory.py#L1-L12), [`kcare_robot/main.py:29`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/kcare_robot/main.py#L29)). Install the hub's own parts with `pip install -e .` or `make install` ([`Makefile:132-137`](https://github.com/mtbui2010/robot_agent/blob/3269923/Makefile#L132-L137)); `make install` does not install `embodiplan`, so install it first.
@@ -238,8 +238,8 @@ Safety, from the repos' own rules:
 
 | Question | Where it should be, and what is there |
 |---|---|
-| Which `robot_agent` revision do the simulators run against? | A hub with the `ROBOT_AGENT_ROS=off` switch: `3269923` or later. [`kcare_sim/symbolic/serve.py`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/symbolic/serve.py) and [`symbolic_robot/README.md`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/README.md#L35) only say "with the `ROBOT_AGENT_ROS=off` switch" and name no revision. What the MuJoCo set-up's synced copy contains was not compared. |
+| Which `robot_agent` revision do the simulators run against? | A hub with the `ROBOT_AGENT_ROS=off` switch: `3269923` or later. The old symbolic server (`sim/symbolic/serve.py` of `kcare_robot`) and [`symbolic_robot/README.md`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/README.md#L35) only say "with the `ROBOT_AGENT_ROS=off` switch" and name no revision. What the MuJoCo set-up's synced copy contains was not compared. |
 | In which order do the robot drivers, the vision service, the language model server and the hub start on the real robot? | Not in `kcare_robot/README.md` or its `Makefile`. They give `make doctor` then `make run` only. |
-| How to start Ollama for the symbolic set-up? | Not in `symbolic_robot` or `kcare_sim`. They only write the entry into `connections.json`. |
+| How to start Ollama for the symbolic set-up? | Not in `symbolic_robot` or the symbolic mode of `kcare_robot`. They only write the entry into `connections.json`. |
 
 See also [Architecture](architecture.md), [Robot, hardware and simulators](../contracts/robot-and-simulators.md) and [Repo map](repo-map.md).

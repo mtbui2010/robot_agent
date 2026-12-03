@@ -64,6 +64,26 @@ flowchart LR
 
 Only 10 of the 59 skills have a SkillSpec. The other skills (arm moves, lift, head, devices and so on) are called by those skills, by the dashboard or by plans a person writes. The planner does not see them.
 
+## Simulation part (`sim/`) {#simulation-part}
+
+The MuJoCo house simulator that used to be a repo of its own (`kcare_sim`) is now the **simulation part of `kcare_robot`**, in `sim/`. Its history was kept: every old commit is an ancestor of the merge commit ([`docs/sim/MIGRATION.md`](https://github.com/mtbui2010/kcare_robot/blob/main/docs/sim/MIGRATION.md) in the repo, written 2026-12-03). The moved files are on the local `main` of `kcare_robot`, which is ahead of its remote-tracking branch, so **the links to `sim/` files on this page resolve only after a push** (checked: the pinned commit `6706828` on GitHub has no `sim/` folder).
+
+What it is, from that file and the old site: a MuJoCo house with a physics model of the robot that serves the robot's own ROS 2 names, so the robot package runs unchanged; camera models; a scripted expert and a policy pipeline for VLA drawer opening; an Isaac Lab mode (unverified by its authors); and a symbolic mode in `sim/symbolic/` (the older symbolic simulator; the official one is [symbolic_robot](symbolic-robot.md)).
+
+| What moved | Now |
+|---|---|
+| `sim/` (scripts, config, docker, ros, mjcf, urdf) | `sim/` (same inside) |
+| `symbolic/` | `sim/symbolic/` |
+| `Makefile` of the sim | `mk/sim.mk`, `mk/symbolic.mk`, included by the root `Makefile` |
+| `docs/`, `website/` | `docs/sim/`, `website/sim/` |
+
+**Commands.** The root Makefile includes robot_body's `mk/robot.mk` ([map, picture 3](../start/map.md#make-run)): `make run` with no `SIM` is the **real robot**, the sim needs `SIM=symbolic|mujoco|issac` or `make sim` (default `symbolic`), and `ROS_DISTRO=jazzy` alone no longer starts a sim. Old to new: `make run` becomes `make run SIM=symbolic`; `make run ROS_DISTRO=jazzy` becomes `make run SIM=mujoco ROS_DISTRO=jazzy`. Ports: real 8200, sim 8201 (mujoco), 8202 (issac), 8203 (symbolic). Real output, captured on 2026-12-03 from local `main` (`make -n`, nothing was started): `make -n run SIM=symbolic` begins with `bash sim/install/install_env.sh symbolic` and checks port 8203 before it starts `python -m symbolic.serve`; `make -n run` (no `SIM`) calls `bash sim/scripts/kcare_container.sh real-run`, a real-robot launcher that exists in this repo. **Not run:** the container flows and the house.
+
+!!! note "A difference between two robot repos"
+    `aiworker_robot` refuses `make run` without `SIM` (no real launcher). In the local `main` of `kcare_robot` the same command dry-runs `kcare_container.sh real-run`. This page did not run it and did not read that script.
+
+The simulation's own site (`website/sim/`) describes the house, the data and training steps. Its deploy is an open decision in `MIGRATION.md` (one Pages site per repo).
+
 ## Skills by family
 
 The committed registry has 59 entries. They live in the Python files under `skills/` (30 files at the commit, counting `__init__.py` and the `_` helper modules). The tables group them in four families. Each line is checked against the function's code or docstring. The grouping is this page's, not the repo's.

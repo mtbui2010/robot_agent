@@ -128,7 +128,7 @@ Link base for the code links below: `https://github.com/mtbui2010/<repo>/blob/<s
 
 **Avoid.** Check the `skills_config.py` and `skills.json` of the revision you run before you follow the README.
 
-**Read more.** [`kcare_sim`](../repos/kcare-sim.md).
+**Read more.** [kcare_robot, simulation part (`sim/`, formerly the repo `kcare_sim`)](../repos/kcare-robot.md#simulation-part).
 
 ## Docs and setup
 
