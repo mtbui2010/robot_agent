@@ -148,9 +148,9 @@ Every robot repo answers to the same four commands: `make run`, `terminate`, `st
 
 ```text
 $ make -n run
-/media/cwroh-b/ws/workdir/robot_body/mk/robot.mk:43: *** real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<mujoco|issac> or make sim.  Stop.
+robot_body/mk/robot.mk:43: *** real robot: no launcher wired yet (needs robot_body HardwareBackend transport); use SIM=<mujoco|issac> or make sim.  Stop.
 $ make -n run SIM=bogus
-/media/cwroh-b/ws/workdir/robot_body/mk/robot.mk:35: *** unknown SIM=bogus: valid: mujoco issac.  Stop.
+robot_body/mk/robot.mk:35: *** unknown SIM=bogus: valid: mujoco issac.  Stop.
 ```
 
 Code: [`mk/robot.mk:23-49`](https://github.com/mtbui2010/robot_body/blob/main/mk/robot.mk#L23-L49)
