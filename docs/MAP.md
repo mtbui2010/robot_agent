@@ -1,0 +1,61 @@
+# MAP: AI server warm-up and `SERVER_CONFIGS` for aiworker and MiR
+
+## Goal (and how it is checked)
+
+1. The dashboard's warm-up button works on `aiworker_robot` and `mir_robot` (today: `Skill "warmup_servers" not registered`).
+2. Each robot declares its models in `SERVER_CONFIGS`; a model name is written in one place only.
+3. `find` uses the camera and visionserve when a detector is declared: 3D on aiworker (so `pick` still works), 2D on MiR.
+
+Check: repo tests with fake servers, then ONE live run on the running servers (warm-up button and `find` in each sim, with
+pictures). Ask the owner again, and report free GPU memory, before that live run.
+
+## Decisions (2026-12-04)
+
+| # | Decision |
+|---|---|
+| 1 | aiworker uses every AI server (VLM, voice, vision, VLA) |
+| 2 | MiR uses VLM, voice and vision (no VLA, it has no arm) |
+| 3 | This round: the common base plus one vision skill (`find`) per robot; VLA skills come later |
+| 4 | `find` follows the configuration: detector declared = vision, none = as today. A broken server is an error, never a silent fall back to sim truth |
+| 5 | aiworker `find` returns 3D, MiR `find` returns 2D (seen / box / direction) |
+| 6 | Develop with fake servers; one live run at the end, asked for again |
+| 7 | `kcare_robot` is out of scope; it keeps its own `warmup_servers`, which wins over the core one |
+
+## Design
+
+- The core owns the mechanism; the robot owns the model choice. Server addresses stay in connections.
+- `SERVER_CONFIGS` is a new config group (`KNOWN_CONFIGS`, a proxy with default `{}`); a robot gives its values in
+  `<pkg>.configs.tasks`, the operator's override wins as for every group.
+- Entry: `{'<role>': {'kind': 'visions' | 'vlas' | 'vlms', 'connection': '<id>', 'model': '<name>'}}`. Skills name the role, not the model.
+- VLMs and voices of the core come from the `vlms` / `voices` connections and are not repeated in `SERVER_CONFIGS`.
+- The core registers `warmup_servers` at every start (also over an old `skills.json`) unless the robot has that name.
+  Same name and result shape as today, so `robotapp` needs no change. It is not a plan step.
+
+## Defaults used (change any of them)
+
+- A chosen kind with nothing declared is reported as "skipped: no model declared", never as green (`pool.warm()` with an empty
+  vision list calls nothing and succeeds today).
+- Detector: an open-vocabulary one on visionserve (Grounding DINO family); the exact name is read from the server in T1.
+- The aiworker VLA entry stays empty until a policy exists; the VLA warm-up code is tested with a fake server only.
+
+## Open points
+
+None blocks the start. Not known yet: whether the dashboard shows a new config group by itself (T2); whether depth needs a
+change in `robot_body` or only in the aiworker sim service (T1); the VLA model name (later round).
+
+## Work
+
+| id | kind | blocked by | repo | status | what |
+|---|---|---|---|---|---|
+| T1 | research | - | read only | todo | depth + camera pose in the aiworker sim; detector name; where `find` can read pictures |
+| T2 | code | - | robot_agent | todo | `SERVER_CONFIGS`, warm-up module, core `warmup_servers`, docs, CHANGELOG |
+| T3 | code | T1, T2 | aiworker_robot (+ robot_body if T1 says so) | todo | depth, `configs/tasks.py`, vision `find` 3D, manifest |
+| T4 | code | T1, T2 | mir_robot | todo | `configs/tasks.py`, `find` 2D, skills table and manifest |
+| T5 | check | T2, T3, T4 | all | todo | verifier per repo, reviewer once for the core change, then the live run (ask first) |
+
+Merge order: robot_agent, then robot_body (if touched), then the robot repos. Merge and push are asked one repo at a time.
+Other sessions are working in these repos: each ticket uses its own worktree and rebases onto `main` before merge.
+
+## Out of scope
+
+kcare_robot; VLA skills and training; real robots; changing any shared server.
