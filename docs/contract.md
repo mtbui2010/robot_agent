@@ -5,7 +5,7 @@ robot crosses a single boundary, the contract in `robot_agent/contract/`:
 
 | Name | What it is |
 |---|---|
-| `FailureCode` | Why a skill failed, shared by every robot: `absent`, `perception_unavailable`, `unreachable`, `blocked`, `grasp_failed`, `dropped`, `hw_fault`, `estop`, `timeout`, `cancelled`, `software`, `unknown` |
+| `FailureCode` | Why a skill failed, shared by every robot: `absent`, `perception_unavailable`, `unreachable`, `blocked`, `grasp_failed`, `dropped`, `hw_fault`, `estop`, `timeout`, `cancelled`, `software`, `unknown`, `budget_exceeded`, `busy`, `unsupported` |
 | `SkillResult` | What a skill returns: `ok`, `code`, `msg`, `device`, `data` (evidence) |
 | `SkillSpec` / `VerifySpec` | One skill as the manifest declares it |
 | `Manifest` | The robot's `configs/manifest.yaml`: skills, capabilities, geometry, language |
@@ -161,6 +161,41 @@ Skills that still return `{'isdone': False, 'msg': ...}` go through
 | grasp_failed | retry (1) | replan | |
 | dropped | refind (1) | replan | reported |
 | unknown | verify (1) | replan | |
+| budget_exceeded | stop | stop | never retried; reported |
+| busy | wait_health (2) | stop | another command uses these parts; reported |
+| unsupported | stop | stop | never retried; this robot-backend pair cannot do it; reported |
+
+`busy` and `unsupported` are the two codes of the uniform robot API (`robot_body.unified`, whose `result.CODES` is the same
+list; `tests/test_uniform_codes.py` compares them when robot_body is importable). `NOT_RUN_CODES` (`estop`, `busy`,
+`unsupported`) mean the call was refused: a sensor that answers one of them read nothing, so it neither confirms nor
+contradicts a step and never empties a believed hand.
+
+### The runtime check of `errors`
+
+A code a skill **returns** (`code` of its result; never one guessed from the message) is compared with the `errors` its
+manifest entry lists (`core/skill_errors.py`, for every call through the skill registry). `$ROBOT_AGENT_SKILL_ERRORS`:
+
+| Value | An unlisted code |
+|---|---|
+| `warn` (default) | a warning in the log; the result is unchanged |
+| `strict` | the result becomes a `software` failure; the original is kept in `undeclared_code` |
+| `off` | nothing |
+
+Not checked: a skill that declares no `errors` or is not in the manifest, plan skills, a success, and `estop`, `cancelled`,
+`busy`, `unsupported` (the platform may answer any command with them).
+
+### Optional hooks of the adapter
+
+A robot pack adds these methods to its adapter (`configs/adapter.py`) when it can answer them:
+
+| Method | Returns | Used by |
+|---|---|---|
+| `estop(node=None)` | None, a bool or a result dict (`{ok, code, msg}`) | `POST /robot/estop` ([safety.md](safety.md)) |
+| `estop_clear(node=None)` | the same | `POST /robot/estop/clear` |
+| `body_capabilities(node=None)` | `{backend, provides[], unsupported[]}` (any subset) | `GET /robot/manifest` ([fleet_seams.md](fleet_seams.md)) |
+
+They must answer quickly: use a short timeout towards the robot service. A failure of a stop hook is raised or answered
+with `ok: false`, never hidden.
 
 An adapter overrides entries with
 `recovery_overrides = {code: RecoveryRule | {"action": ..., "retries": ..., "then": ...} | "action"}`.

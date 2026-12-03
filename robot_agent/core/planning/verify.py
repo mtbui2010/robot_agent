@@ -14,7 +14,7 @@ import math
 import re
 from typing import Any, Callable, Optional
 
-from robot_agent.contract import SkillResult
+from robot_agent.contract import NOT_RUN_CODES, SkillResult
 from robot_agent.contract.types import FailureCode
 from robot_agent.core.pack import predicates
 
@@ -23,7 +23,7 @@ from .base import WorldState  # noqa: F401  (contract: do not redefine WorldStat
 from .records import VerifyResult
 
 # a sensor call that failed with one of these gave no reading
-_SENSOR_BROKEN = {FailureCode.HW_FAULT, FailureCode.TIMEOUT, FailureCode.PERCEPTION_UNAVAILABLE, FailureCode.SOFTWARE}
+_SENSOR_BROKEN = {FailureCode.HW_FAULT, FailureCode.TIMEOUT, FailureCode.PERCEPTION_UNAVAILABLE, FailureCode.SOFTWARE} | NOT_RUN_CODES
 
 
 # --------------------------------------------------------------------------- #

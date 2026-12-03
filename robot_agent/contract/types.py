@@ -29,6 +29,8 @@ class FailureCode(str, Enum):
     SOFTWARE = "software"                               # a bug in the skill: retrying cannot help
     UNKNOWN = "unknown"                                 # legacy result with no usable reason
     BUDGET_EXCEEDED = "budget_exceeded"                 # the run used its LLM-call budget: not retried
+    BUSY = "busy"                                      # a running command uses these parts: not run
+    UNSUPPORTED = "unsupported"                        # this robot-backend pair cannot do it: not run
 
     @classmethod
     def parse(cls, value) -> "FailureCode":
@@ -52,6 +54,10 @@ class FailureCode(str, Enum):
             return cls.parse(value)
         except ValueError:
             return None
+
+
+# the call was refused, nothing was run: a sensor that answers one of these read nothing
+NOT_RUN_CODES = frozenset({FailureCode.ESTOP, FailureCode.BUSY, FailureCode.UNSUPPORTED})
 
 
 # keys a legacy result dict uses for status / reason; everything else is data

@@ -14,14 +14,14 @@ from __future__ import annotations
 
 from typing import Optional
 
-from robot_agent.contract import FailureCode, SkillResult
+from robot_agent.contract import NOT_RUN_CODES, FailureCode, SkillResult
 from robot_agent.core.options import NEXT, Key, Option, OptionSpec, register
 from robot_agent.core.planning import pack_data, persons
 
 FLAG = "drop_search"
 # a sensor call that failed for one of these reasons read nothing (contract semantics of the codes, not a robot fact)
 NO_READING = frozenset({FailureCode.HW_FAULT, FailureCode.PERCEPTION_UNAVAILABLE, FailureCode.TIMEOUT, FailureCode.SOFTWARE,
-                        FailureCode.ESTOP, FailureCode.CANCELLED})
+                        FailureCode.ESTOP, FailureCode.CANCELLED}) | NOT_RUN_CODES
 
 
 def reading(raw) -> Optional[bool]:

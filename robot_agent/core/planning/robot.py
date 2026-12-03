@@ -13,7 +13,7 @@ from __future__ import annotations
 import threading
 from typing import Any, Optional
 
-from robot_agent.contract import (FailureCode, Geometry, Messages, SkillResult, SkillSpec, Unbindable,
+from robot_agent.contract import (NOT_RUN_CODES, FailureCode, Geometry, Messages, SkillResult, SkillSpec, Unbindable,
                                   VerifySpec, classify_legacy_failure, load_adapter, policy_for)
 from ..pack import actions as action_data, constants as constant_data
 from . import action_model, concrete
@@ -235,7 +235,8 @@ class RobotView:
         skill = self.holding_sensor() if sense is not None and getattr(world, "holding", None) else None
         if skill is not None:
             try:
-                held = sense(skill).ok
+                read = sense(skill)
+                held = None if getattr(read, "code", None) in NOT_RUN_CODES else read.ok
             except Exception:
                 held = None
             if held is False:

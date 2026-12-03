@@ -9,7 +9,7 @@ def test_failure_code_values_are_the_shared_names():
     assert [c.value for c in FailureCode] == [
         "absent", "perception_unavailable", "unreachable", "blocked", "grasp_failed", "dropped",
         "hw_fault", "estop", "timeout", "cancelled", "software", "unknown",
-        "budget_exceeded"]
+        "budget_exceeded", "busy", "unsupported"]
     assert FailureCode.ABSENT == "absent"          # str enum: compares / serialises as text
 
 
