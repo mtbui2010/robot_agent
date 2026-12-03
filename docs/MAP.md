@@ -31,6 +31,13 @@ pictures). Ask the owner again, and report free GPU memory, before that live run
 - The core registers `warmup_servers` at every start (also over an old `skills.json`) unless the robot has that name.
   Same name and result shape as today, so `robotapp` needs no change. It is not a plan step.
 
+## Editing in the dashboard (read from the code, not run)
+
+- Global Configs lists a new proxied group, so `SERVER_CONFIGS` is editable without a `robotapp` change.
+- A saved edit is stored per location, wins over the robot's `configs/tasks.py`, and applies without a restart.
+- Robots that share a location share the group: give each robot its own location.
+- Nothing validates an entry on save: warm-up and `find` report a badly formed entry as an error.
+
 ## Defaults used (change any of them)
 
 - A chosen kind with nothing declared is reported as "skipped: no model declared", never as green (`pool.warm()` with an empty
@@ -40,15 +47,15 @@ pictures). Ask the owner again, and report free GPU memory, before that live run
 
 ## Open points
 
-None blocks the start. Not known yet: whether the dashboard shows a new config group by itself (T2); whether depth needs a
-change in `robot_body` or only in the aiworker sim service (T1); the VLA model name (later round).
+None blocks the start. Not known yet: whether depth needs a change in `robot_body` or only in the aiworker sim service (T1);
+the VLA model name (later round).
 
 ## Work
 
 | id | kind | blocked by | repo | status | what |
 |---|---|---|---|---|---|
 | T1 | research | - | read only | todo | depth + camera pose in the aiworker sim; detector name; where `find` can read pictures |
-| T2 | code | - | robot_agent | todo | `SERVER_CONFIGS`, warm-up module, core `warmup_servers`, docs, CHANGELOG |
+| T2 | code | - | robot_agent | todo | `SERVER_CONFIGS`, warm-up module, core `warmup_servers`, a test that the group is listed, docs, CHANGELOG |
 | T3 | code | T1, T2 | aiworker_robot (+ robot_body if T1 says so) | todo | depth, `configs/tasks.py`, vision `find` 3D, manifest |
 | T4 | code | T1, T2 | mir_robot | todo | `configs/tasks.py`, `find` 2D, skills table and manifest |
 | T5 | check | T2, T3, T4 | all | todo | verifier per repo, reviewer once for the core change, then the live run (ask first) |
