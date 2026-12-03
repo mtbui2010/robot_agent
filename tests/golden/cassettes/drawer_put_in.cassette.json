@@ -60,7 +60,7 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "879bbb75640b846c",
+    "prompt": "118a51b36d43ab33",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"in\", \"object\": \"orange\", \"from\": \"\", \"to\": \"kitchen drawer\"}]}"

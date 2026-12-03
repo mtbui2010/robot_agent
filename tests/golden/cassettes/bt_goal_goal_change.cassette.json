@@ -215,7 +215,7 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "a099f524b6bdbad3",
+    "prompt": "c11ec9c23e964865",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"gizmo\", \"from\": \"shelf@loft\", \"to\": \"bench@den\"}]}"

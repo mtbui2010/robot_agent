@@ -44,7 +44,8 @@ def test_the_prompt_states_the_general_safety_rules_once():
 def test_the_prompt_says_how_to_read_anything_else_and_how_to_name_a_place():
     text = " ".join(UNDERSTAND_PROMPT.split())
     for rule in ('"anything else"', "never a more specific kind than the word said", "only names the place",
-                 "also when the status is unsafe or infeasible", "into a drawer or another container"):
+                 "also when the status is unsafe or infeasible", '"in" = put into a container',
+                 '"in" only when the words say into or inside', "when it names no receiver for it"):
         assert rule in text, rule
 
 

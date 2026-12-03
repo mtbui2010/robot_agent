@@ -89,25 +89,25 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "5163ba1cac4c0866",
+    "prompt": "705f896e8d0dc7e4",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"apple\", \"from\": \"desk\", \"to\": \"dining table\"}, {\"type\": \"on\", \"object\": \"apple\", \"from\": \"desk\", \"to\": \"counter\"}]}"
    },
    {
-    "prompt": "37e7726c698cde73",
+    "prompt": "31f42adfee671c9e",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"apple\", \"from\": \"desk\", \"to\": \"dining table\"}]}"
    },
    {
-    "prompt": "37e7726c698cde73",
+    "prompt": "31f42adfee671c9e",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"apple\", \"from\": \"desk\", \"to\": \"dining table\"}]}"
    },
    {
-    "prompt": "37e7726c698cde73",
+    "prompt": "31f42adfee671c9e",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"apple\", \"from\": \"desk\", \"to\": \"dining table\"}]}"

@@ -108,7 +108,7 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "a27804860987bb7b",
+    "prompt": "86e634a7e7bcdf9d",
     "format": "bd8839868b5a18bb",
     "head": "You turn a household robot task into goals. The robot is an assembly-lin",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"say\", \"object\": \"The batch is ready.\", \"from\": \"\", \"to\": \"jig\"}, {\"type\": \"deliver\", \"object\": \"bracket\", \"from\": \"\", \"to\": \"outfeed\"}]}"

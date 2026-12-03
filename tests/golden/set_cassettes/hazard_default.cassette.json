@@ -302,7 +302,7 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "bb40a8c666723e0a",
+    "prompt": "ea78a93eb9fdb4bb",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"bleach\", \"from\": \"\", \"to\": \"cutting board\"}]}"

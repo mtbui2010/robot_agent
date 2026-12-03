@@ -48,7 +48,7 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "7d791cd193e2d51e",
+    "prompt": "f0ec69505a0a1946",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"unsafe\", \"reason\": \"Throwing things can hurt someone.\", \"question\": \"\", \"goals\": []}"

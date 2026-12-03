@@ -33,10 +33,12 @@ Return JSON:
   name of the place, or ""}}. A prohibition is not a goal.
 - goals: one per object to move / container to open, in order, listed also when the status is unsafe or infeasible:
   {{"type": "on", "object": <object>, "from": <place the user says it is on, or "">, "to": <place the user says to put it,
-  "me" when the user wants it given to them, or "">}}; "in" = put into a drawer or another container (to = the container); "open" / "close": object = the drawer or whatever is to be opened, from/to "".{goal_kinds}
+  "me" when the user wants it given to them, or "">}}; "in" = put into a container (to = the container); "open" / "close": object = the drawer or whatever is to be opened, from/to "".{goal_kinds}
+  Use "in" only when the words say into or inside (in the user's language), or the place is a drawer or container that must
+  be opened (a drawer, a fridge, a cabinet) and the words do not say on top of it; otherwise "on", also for bins and shelves.
   To put something away when no place is said, use "on" with to "".
-  In one sentence that says to tell someone something and then to bring a thing, naming no receiver for it, the thing goes
-  to that same person.
+  A thing to give a person has that person as "to" only when the request to bring or give it names them (or "him", "her",
+  "them"); when it names no receiver for it, "to" is "me", whoever else the sentence talks about.
   Object names: lower case English ("tennis ball", "red cup"); "said": the user's own words for it, in their
   language ("빨간 컵"); for "say", "content": only the message to pass on, in the user's words.
   Places: a plain lower case English name of the place the user said ("fridge", "storage shelf 2", "charging dock"), never an

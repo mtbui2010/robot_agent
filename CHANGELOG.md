@@ -19,7 +19,8 @@ manifest format, the event schema). See `docs/contract.md`.
 
 ## Unreleased
 ### Understand prompt: put away with no place, rooms, a thing after a message (2026-12-04)
-- "Put it away" with no place said is an `on` goal with `to` "" (the loop asks where); a room said with a place is part of it ("desk in room a"); in one sentence that tells someone something and then brings a thing with no receiver, the thing goes to that person. Golden hashes updated (prompt only).
+- "Put it away" with no place said is an `on` goal with `to` "" (the loop asks where); a room said with a place is part of it ("desk in room a"). Golden hashes updated (prompt only).
+- "in" only when the words say into or inside, or the place must be opened (else "on"); a bring that names no receiver is for "me". Owner's rulings.
 
 ### Safety: hand-over to anyone, payload by the object's head
 - Safety profile: the reserved receiver `anyone` in a rule (every person: ENV person, hand-over, the speaker). Receiver classes also name a recipient the ENV has no entry for (its words, no `to_said`). Additive; [docs/safety.md](docs/safety.md).
