@@ -159,6 +159,14 @@ Every teleop command goes through `TeleopBridge.command`, which refuses anything
 The command publisher is created at the first listing; a `disable` sent before a reader is matched is repeated in the
 background for up to 10 s (`connect/ros/teleop_topics.py`). A teleop node that appears later than that does not get it.
 
+A skill still running at the press publishes nothing through a topic agent (`TopicAgent.send` / `publish`,
+`connect/stop_gate.py`). The core cannot tell a stop message from a motion message, so only the stop path passes: the
+pack's `estop` / `estop_clear` hooks and the node's cancel hooks (threads of `run_parallel` included, other threads a hook
+starts are not). A pack whose skills must publish to stop has to do that in one of these hooks.
+Not covered: robot bus command channels, controller switches, services and actions (`connect/ros/bus.py`), and raw
+publishers (`agent.raw`). A bus-driven skill may publish a hold at its current position to stop; refusing that could let a
+forward controller drive on to its last target.
+
 A run the stop ends says so: its `stopped` / `done` events carry `msg: "Stopped by the emergency stop"` and
 `code: "estop"` (also when the latch was cleared before the run ended). A user's cancel keeps
 `"Cancelled by user"`. Run records written by a loop before the event leaves it keep the loop's own words.

@@ -14,6 +14,7 @@ import logging
 import threading
 from typing import Callable, Optional
 
+from ..connect import stop_gate
 from ..contract import FailureCode, SkillResult
 
 log = logging.getLogger('robot_agent.estop')
@@ -40,6 +41,9 @@ def presses() -> int:
 def reset() -> None:
     """Drop the latch without asking the robot (tests, a new process)."""
     _LATCH.clear()
+
+
+stop_gate.watch(latched)       # the topic agents ask it before they publish
 
 
 def refusal(what: str) -> dict:
@@ -78,7 +82,8 @@ def _start_hook(fn: Callable, node) -> Callable[[], SkillResult]:
 
     def work():
         try:
-            box.append(SkillResult.from_legacy(fn(node=node)))
+            with stop_gate.stop_path():                             # the hook's own commands go out
+                box.append(SkillResult.from_legacy(fn(node=node)))
         except Exception as e:                                      # noqa: BLE001 - a stop must never raise
             box.append(SkillResult.failure(FailureCode.HW_FAULT, f'{type(e).__name__}: {e}'))
     thread = threading.Thread(target=work, name='estop-hook', daemon=True)

@@ -28,6 +28,7 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
 
+from .. import stop_gate
 from ..helpers import Timer, data_info, printif, strftime, update_dict
 from ..serde import write_json
 from ..paths import log_dir as _log_dir
@@ -198,6 +199,8 @@ class NodeAgent:
         Checked before sending so a skill that keeps issuing commands after one
         of them was cancelled cannot start a fresh motion.
         """
+        if stop_gate.in_stop_path():        # a stop command must not be refused by the cancel it belongs to
+            return False
         node = getattr(self, 'node', None)
         return bool(node is not None and getattr(node, 'cancel_requested', False))
 
@@ -551,8 +554,12 @@ class TopicAgent(NodeAgent):
                 print(f'{"=" * 5}{self.id}: Process finished')
 
     def send(self, data, do_log_msg=False):
-        """Publish data to a topic."""
+        """Publish data to a topic. While the emergency stop is latched only the stop path publishes (``stop_gate``):
+        the answer then says the message was not sent."""
         assert self.encode_func is not None
+        if stop_gate.refuses():
+            print(f'{"=" * 5}{self.id}: not published, the emergency stop is latched')
+            return {'isdone': False, 'code': 'estop', 'msg': f'{self.id}: the emergency stop is latched; clear it first'}
         if self.do_log_msg:
             print(f'{"=" * 5}{self.id}: Data published')
             self.log_msg(data=data, msg_type='sent')
@@ -564,6 +571,8 @@ class TopicAgent(NodeAgent):
     def publish(self):
         """Publish data to a topic (used for periodic publishing)."""
         assert self.encode_func is not None
+        if stop_gate.refuses():
+            return
         msg = self.data_interface()
         msg = self.encode_func(None, msg)
 
@@ -982,7 +991,8 @@ class CustomNode(Node):
             t.join(timeout=3.0)
         for hook in list(self._cancel_hooks):
             try:
-                hook()
+                with stop_gate.stop_path():     # a hook publishes a stop: it passes the e-stop latch
+                    hook()
             except Exception as e:
                 errors[getattr(hook, '__name__', 'cancel_hook')] = str(e)
         print(f'===== cancel_all: {cancelled or "nothing in flight"}')
