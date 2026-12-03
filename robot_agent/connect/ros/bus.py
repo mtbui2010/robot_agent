@@ -17,6 +17,7 @@ from typing import Any, Callable, Dict, Mapping, Optional, Sequence
 from robot_agent.contract.bus import (ActionResult, BUS_API_VERSION, BusConfigError, BusRejected, BusTimeout,
                                       BusUnavailable, CameraFrame, CameraSpec, CommandChannelSpec, ControllerGroupSpec,
                                       JointState, JointStateSpec, SwitchRequest, Transform)
+from .. import stop_gate
 from . import imaging
 from .profile import Profile, load_profile
 
@@ -138,7 +139,9 @@ class _Command:
 
     def publish(self, values: Sequence[float]) -> None:
         self._bus._check_open()
-        self._pub.publish(self._type(data=[float(x) for x in values]))
+        msg = self._type(data=[float(x) for x in values])
+        with stop_gate.passing(self.spec.topic):
+            self._pub.publish(msg)
 
 
 class _Switch:
@@ -160,7 +163,9 @@ class _Switch:
         key = 'strict' if request.strict else 'best_effort'
         setattr(req, f['strictness'], getattr(self._srv.Request, cs['strictness_names'][key], cs['strictness_values'][key]))
         setattr(req, f['activate_asap'], request.activate_asap)
-        r = self._bus._wait(self._cli.call_async(req), request.timeout_s)
+        with stop_gate.passing(self._service, stops=not request.activate):    # a pure disable always goes out
+            future = self._cli.call_async(req)
+        r = self._bus._wait(future, request.timeout_s)
         if r is None or not getattr(r, cs['response_ok_field']):     # timeout and ok=False keep the old single message
             raise BusRejected(f'switch {self.group.name}: activate {list(request.activate)} / deactivate '
                               f'{list(request.deactivate)} failed', where=self.group.name)
@@ -270,7 +275,9 @@ class Ros2Bus:
             set_message_fields(req, dict(request))
         except ImportError:
             _assign(req, request)
-        r = self._wait(cli.call_async(req), timeout_s)
+        with stop_gate.passing(name, stops=stop_gate.is_cancel(name)):
+            future = cli.call_async(req)
+        r = self._wait(future, timeout_s)
         if r is None:
             raise BusTimeout(f'service {name} did not answer within {timeout_s} s', where=name)
         return _to_dict(r)
@@ -286,7 +293,9 @@ class Ros2Bus:
         g = typ.Goal()
         _assign(g, goal)
         fb = (lambda m: on_feedback(_to_dict(m.feedback))) if on_feedback else None
-        handle = self._wait(cli.send_goal_async(g, feedback_callback=fb), timeout_s or 10.0)
+        with stop_gate.passing(name):
+            sending = cli.send_goal_async(g, feedback_callback=fb)
+        handle = self._wait(sending, timeout_s or 10.0)
         if handle is None or not handle.accepted:
             return ActionResult('aborted', {}, 'goal rejected')
         res = self._wait(handle.get_result_async(), timeout_s if timeout_s is not None else 3600.0)

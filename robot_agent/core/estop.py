@@ -1,7 +1,8 @@
 """The agent's software emergency stop: latched until a person clears it (docs/safety.md). It does not replace the hard button.
 
-:func:`press` latches, calls the robot pack's ``estop(node=...)`` hook and cancels the run and the ROS work in flight.
-While latched every skill, direct device send or client-device read, teleop switch-on (by any path) and new run is refused. :func:`clear` calls the pack's
+:func:`press` latches, sends the stop commands the running skill declared (:func:`stop_command`), calls the robot pack's
+``estop(node=...)`` hook and cancels the run and the ROS work in flight. While latched every skill, robot bus send, direct
+device send or client-device read, teleop switch-on (by any path) and new run is refused. :func:`clear` calls the pack's
 ``estop_clear(node=...)`` hook and releases the latch only when the robot accepted. The latch lives in this process: a
 restarted agent starts unlatched (a robot service keeps its own latch, which :func:`clear` also reaches).
 
@@ -10,12 +11,14 @@ robot pack has no hook: only the agent stopped, and the robot may still be movin
 """
 from __future__ import annotations
 
+import contextlib
 import logging
 import threading
 from typing import Callable, Optional
 
 from ..connect import stop_gate
 from ..contract import FailureCode, SkillResult
+from . import stop_commands
 from .estop_state import Announcer
 
 log = logging.getLogger('robot_agent.estop')
@@ -28,6 +31,7 @@ ENDED_WORDS = 'Stopped by the emergency stop'   # the same end when the emergenc
 _LOCK = threading.Lock()
 _LATCH = threading.Event()
 _PRESSES = [0]                 # counts presses, so that a clear can see one that arrived while it ran
+_DECLARED: dict = {}           # token -> builder of a stop command not sent yet (under _LOCK)
 _ANNOUNCER = Announcer()       # the retained /estop/state; spoken under _LOCK so that its order is the latch's
 
 
@@ -43,6 +47,24 @@ def presses() -> int:
 def reset() -> None:
     """Drop the latch without asking the robot (tests, a new process)."""
     _LATCH.clear()
+    _DECLARED.clear()
+
+
+@contextlib.contextmanager
+def stop_command(build: stop_commands.Builder):
+    """While this block is open, a press calls ``build()`` once and publishes the ``(CommandChannelSpec, values)`` pairs
+    it returns, once, through ``get_bus()``. For a skill that drives a command channel itself and must say what stops it.
+
+    ``build`` reads and decides; it cannot send. A block opened while already latched sends nothing."""
+    token = object()
+    with _LOCK:
+        if not _LATCH.is_set():
+            _DECLARED[token] = build
+    try:
+        yield
+    finally:
+        with _LOCK:
+            _DECLARED.pop(token, None)
 
 
 stop_gate.watch(latched)       # the topic agents ask it before they publish
@@ -130,10 +152,17 @@ def press(node=None) -> dict:
         _LATCH.set()
         _PRESSES[0] += 1
         _ANNOUNCER.say(True)
+        declared = list(_DECLARED.values())
+        _DECLARED.clear()                           # once: no later press repeats a command
+    commanded = stop_commands.start(declared, HOOK_TIMEOUT_S)
+    stop_gate.settle()                              # sends already under way end before the hook's own
     stop = hook(STOP_HOOK)
     answer = _start_hook(stop, node) if stop is not None else None   # first: the robot must not wait for the cancel
     cancel = request_cancel(node)
     kept = {k: cancel[k] for k in ('cancelled', 'errors', 'run_id') if k in cancel}
+    unsent = commanded()
+    if unsent:
+        kept['errors'] = {**kept.get('errors', {}), 'stop_command': unsent}
     if answer is None:
         return _answer(False, False, FailureCode.UNSUPPORTED,
                        'this robot pack has no emergency-stop hook: the agent cancelled and refuses commands, '
@@ -142,6 +171,8 @@ def press(node=None) -> dict:
     if not robot.ok:
         log.error(f'emergency stop: the robot did not confirm: {robot.msg}')
         return _answer(False, True, robot.code, robot.msg, **kept)
+    if unsent:
+        return _answer(False, True, FailureCode.HW_FAULT, f'a declared stop command did not go out: {unsent}', **kept)
     if not cancel['ok']:
         return _answer(False, True, FailureCode.SOFTWARE, 'the robot stopped, but a cancel failed', **kept)
     return _answer(True, True, **kept)

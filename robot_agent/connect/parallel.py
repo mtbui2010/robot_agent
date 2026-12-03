@@ -4,7 +4,6 @@ Used by skills that fire several device commands at once (arm + lift + gripper)
 and by the plan executor for ``a::x && b::y`` parallel task groups.
 """
 
-import contextlib
 import threading
 
 import numpy as np
@@ -17,16 +16,13 @@ def run_parallel(funcs):
     so ``log_data`` / ``spoken`` inside a skill run here still reach the run.
     Only the state of ``robot_agent.skills`` is passed: the run binding (RunManager), the run record and the plan depth stay per thread."""
     from ..skills import apply_context, capture_context, release_context
-    from . import stop_gate
-    stopping = stop_gate.in_stop_path()    # a stop hook's parallel commands are part of the stop
     ctx = capture_context()                # taken here, in the calling thread
     results = [None] * len(funcs)
 
     def wrapper(i, func):
         apply_context(ctx)
         try:
-            with stop_gate.stop_path() if stopping else contextlib.nullcontext():
-                results[i] = func()
+            results[i] = func()
         finally:
             release_context(ctx)
 

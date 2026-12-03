@@ -38,6 +38,10 @@ class BusRejected(BusError):
     """The peer answered and said no (a controller switch with ok=False, an action that was aborted)."""
 
 
+class BusEstopped(BusRejected):
+    """Not sent: the agent's emergency stop is latched (docs/safety.md). Nothing left this process."""
+
+
 class BusConfigError(BusError, ValueError):
     """The caller named something the bus was not configured with (unknown camera / channel / group), or a bad spec."""
 
@@ -153,7 +157,8 @@ class JointCommand(Protocol):
     spec: CommandChannelSpec
 
     def publish(self, values: Sequence[float]) -> None:
-        """Send one vector, best effort, non-blocking; values are converted with float(), not validated."""
+        """Send one vector, best effort, non-blocking; values are converted with float(), not validated.
+        BusEstopped while the emergency stop is latched (as every send of the bus; reads are not affected)."""
 
 
 @runtime_checkable
