@@ -1,6 +1,6 @@
 ---
 sources: [robot_agent:pyproject.toml, robot_agent:CHANGELOG.md, robot_agent:tests/test_action_model_agreement.py, robot_agent:robot_agent/api/events.py, kcare_robot:pyproject.toml, kcare_robot:Makefile, embodiplan:pyproject.toml, embodiplan:embodiplan/__init__.py, embodiplan:embodiplan/action_model.py, embodiplan:website/mkdocs.yml, robotapp:scripts/gen_types.sh, robotapp:scripts/dump_openapi.py, robotapp:docs/astro.config.mjs, kcare_sim:website/mkdocs.yml, kcare_sim:README.md, kcare_sim:symbolic/serve.py, symbolic_robot:pyproject.toml, symbolic_robot:symbolic_robot/server.py, symbolic_robot:Makefile]
-verified_at: {robot_agent: 3269923, kcare_robot: f4a8384c59d2, embodiplan: 76da520, robotapp: 4a810a3717ab, symbolic_robot: 587664465e76, robot_body: 7704fe7, aiworker_robot: d1fa280}
+verified_at: {robot_agent: 3269923, kcare_robot: f4a8384c59d2, embodiplan: 76da520, robotapp: 4a810a3717ab, symbolic_robot: 587664465e76, robot_body: 7704fe7, aiworker_robot: 701c456 (local main - not yet on GitHub)}
 ---
 # Repo map and versions
 
@@ -10,7 +10,7 @@ verified_at: {robot_agent: 3269923, kcare_robot: f4a8384c59d2, embodiplan: 76da5
     - `robot_agent` is the hub. Robot packages, the dashboard and the simulators connect to it.
 
 !!! note "About the commit pins"
-    The `robot_agent` pin `3269923` (`main` plus the merge of `live/no-ros`) was pushed to GitHub `main` on 2026-11-20, so its code links resolve. `robot_body` and `aiworker_robot` have no pin on this page: their links point at `main`. The other pins are the newest commits of their local remote-tracking branches; nothing was fetched, so these branches may be out of date. The commit ids below are the ones the links use; they do not change.
+    The `robot_agent` pin `3269923` (`main` plus the merge of `live/no-ros`) was pushed to GitHub `main` on 2026-11-20, so its code links resolve. `robot_body` has no pin on this page: its links point at `main`. The `aiworker_robot` row describes its local `main` `701c456`, not yet on GitHub. The other pins are the newest commits of their local remote-tracking branches; nothing was fetched, so these branches may be out of date. The commit ids below are the ones the links use; they do not change.
 
 | Repo | Role | Depends on | Language | Docs | Checked against |
 |---|---|---|---|---|---|
@@ -18,7 +18,7 @@ verified_at: {robot_agent: 3269923, kcare_robot: f4a8384c59d2, embodiplan: 76da5
 | embodiplan | Planner library: the SAGE planner, baselines and the action model. | none of the other repos | Python | [site](https://mtbui2010.github.io/embodiplan/) | `76da520` |
 | kcare_robot | The robot package for one mobile manipulator: skills, manifest and site configs. Runs on the real robot. | robot_agent, visionserve (a local sibling), embodiplan (optional extra `planner`) | Python | [repo page](../repos/kcare-robot.md); `docs/` in the repo | `f4a8384c59d2` |
 | robotapp | Web dashboard for any `robot_agent` backend. | the HTTP and WebSocket API of robot_agent only | TypeScript (Next.js) | [site](https://mtbui2010.github.io/robotapp/) | `4a810a3717ab` |
-| aiworker_robot | The robot repo for the ROBOTIS AI Worker FFW-BG2: manifest, skills, MuJoCo sim (three workshop scenes), containers. Isaac is unverified. | robot_agent, robot_body (make and ports) | Python | [repo page](../repos/aiworker-robot.md); `docs/` in the repo | `d1fa280` |
+| aiworker_robot | The robot repo for the ROBOTIS AI Worker FFW-BG2: manifest, 16 skills (simulation only), MuJoCo sim (three workshop scenes), containers. Isaac is a view only. | robot_agent, robot_body (make and ports) | Python | [repo page](../repos/aiworker-robot.md); `docs/` in the repo | `701c456` (not yet on GitHub) |
 | robot_body | The shared body: RobotProfile, backend interface (MuJoCo, Isaac, symbolic, fake, real), safety clip, sim-service core, ports, `mk/robot.mk`. | none (never imports robot_agent) | Python | [repo page](../repos/robot-body.md); `docs/` in the repo | `7704fe7` |
 | symbolic_robot | The official symbolic simulator and planner benchmark: home and factory domains. | robot_agent (server and domain packs, in-process benchmark), embodiplan (benchmark planners) | Python | [repo page](../repos/symbolic-robot.md); `docs/` in the repo; site source in `website/` (publication not verified) | `587664465e76` |
 

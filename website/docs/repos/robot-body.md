@@ -76,7 +76,7 @@ See [the map, picture 3](../start/map.md#make-run). In short: a slot per robot (
 
 ## How a robot repo uses it
 
-A robot repo's Makefile sets `ROBOT`, `SIM_MODES`, the container and the commands, then includes `$(ROBOT_BODY_DIR)/mk/robot.mk`. In the files read for this page, `kcare_robot` and `aiworker_robot` both do this. Beyond the Makefile, use varies: `aiworker_robot` reads the ports registry, and `kcare_robot` routes the house joints through the service core only with `HOUSE_CORE=1` (default off). Whether every robot repo is fully wired is **not checked**.
+A robot repo's Makefile sets `ROBOT`, `SIM_MODES`, the container and the commands, then includes `$(ROBOT_BODY_DIR)/mk/robot.mk`. In the files read for this page, `kcare_robot` and `aiworker_robot` both do this. Beyond the Makefile, use varies: `aiworker_robot` reads the ports registry and its sim scene server moves the model through the body's HTTP door and motion manager (local `main`, not yet on GitHub), and `kcare_robot` routes the house joints through the service core only with `HOUSE_CORE=1` (default off). Whether every robot repo is fully wired is **not checked**.
 
 ## What it needs
 

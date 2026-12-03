@@ -2,7 +2,7 @@
 hide:
   - navigation
 sources: [robot_agent:robot_agent/api/agent.py, robot_agent:robot_agent/api/skills.py, robot_agent:robot_agent/core/unified_agent.py, robot_agent:robot_agent/core/planning/planner_names.py, robot_agent:robot_agent/core/planning/assist_loop.py, robot_agent:robot_agent/core/planning/loop.py, robot_agent:robot_agent/core/planning/phases/execute.py, robot_agent:robot_agent/core/tts.py, robot_agent:robot_agent/connect/stt/__init__.py, robot_agent:robot_agent/connect/pool.py, robot_agent:robot_agent/connect/ros/node.py, robot_agent:robot_agent/connect/bus_factory.py, robot_agent:robot_agent/api/recordings.py, robotapp:frontend/lib/api.ts, robotapp:frontend/lib/hriVoice.ts, robotapp:frontend/components/ButtonPanel.tsx, robotapp:frontend/components/MapPanel.tsx, kcare_robot:kcare_robot/configs/skills_config.py, kcare_robot:kcare_robot/skills/, kcare_robot:kcare_robot/configs/tasks.py, kcare_robot:sim/scripts/house_bridge.py, kcare_robot:sim/scripts/vla_pick_node.py, aiworker_robot:aiworker_robot/configs/skills_config.py, robot_body:robot_body/backend/hardware.py, robot_body:robot_body/backend/transport.py, robot_teleop:docs/raw_data.md, vlaserve:vlaserve/server.py, symbolic_robot:README.md, robot_fleet:robot_fleet/orchestrator.py]
-verified_at: {robot_agent: c38f6b3, robotapp: fb9501f, kcare_robot: 4d8c55c, aiworker_robot: 692cfbd, robot_body: 5e851f2, robot_teleop: dbbc448, vlaserve: 8e235ba, symbolic_robot: 5063ef8, robot_fleet: bbb9b80}
+verified_at: {robot_agent: c38f6b3, robotapp: fb9501f, kcare_robot: 4d8c55c, aiworker_robot: 701c456 (local main - not yet on GitHub), robot_body: 5e851f2, robot_teleop: dbbc448, vlaserve: 8e235ba, symbolic_robot: 5063ef8, robot_fleet: bbb9b80}
 ---
 # The robot as a body
 
@@ -113,10 +113,10 @@ A skill is one thing the robot knows how to do: move, find, pick, place, ask.
 - **Does.** A Python function, `def skill(node, **params) -> dict`. Each robot has its own set, in its own repo.
 - **In.** The parameters of one step, and the node with the device agents.
 - **Out.** A result such as `{'isdone': True, ...}`, or a failure with a message.
-- **Example.** The `kcare_robot` table maps the name `move` to the function `move` in `skills/mobile.py`. `aiworker_robot` has two skills today, `scene_info` and `look`: both read its simulator's scene, neither moves the robot.
+- **Example.** The `kcare_robot` table maps the name `move` to the function `move` in `skills/mobile.py`. `aiworker_robot` has 16 skills, among them `movej`, `movel`, `grip`, `lift`, `find`, `pick` and `place`. They work in its MuJoCo simulation only, and `find` reads the simulator's own positions, not the cameras. The moving ones need motion on: `make run SIM=mujoco` turns it on (`MOTION=0` turns it off). Read from `configs/skills_config.py`, `mk/mujoco.mk` and `docs/motion_sim.md` of its local `main`, **not yet on GitHub**; not run for this page.
 - **Shared pieces.** `robot_agent` holds what skills have in common: helper functions in `robot_agent/skills`, and declared data (words, rules, checks) in `robot_agent/packs`. The skill functions of the table come from the robot repo.
 
-Code: [`kcare_robot/configs/skills_config.py:6-40`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/kcare_robot/configs/skills_config.py#L6-L40), [`aiworker_robot/configs/skills_config.py:3-6`](https://github.com/mtbui2010/aiworker_robot/blob/692cfbd/aiworker_robot/configs/skills_config.py#L3-L6), how one is called [`core/skill_registry.py:218-227`](https://github.com/mtbui2010/robot_agent/blob/c38f6b3/robot_agent/core/skill_registry.py#L218-L227). More: [kcare_robot](../repos/kcare-robot.md), [aiworker_robot](../repos/aiworker-robot.md), [Add a skill](../guides/add-a-skill.md). In the map: [ROBOT REPOS](map.md#robot-repos).
+Code: [`kcare_robot/configs/skills_config.py:6-40`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/kcare_robot/configs/skills_config.py#L6-L40), `aiworker_robot/configs/skills_config.py` (not yet on GitHub), how one is called [`core/skill_registry.py:218-227`](https://github.com/mtbui2010/robot_agent/blob/c38f6b3/robot_agent/core/skill_registry.py#L218-L227). More: [kcare_robot](../repos/kcare-robot.md), [aiworker_robot](../repos/aiworker-robot.md), [Add a skill](../guides/add-a-skill.md). In the map: [ROBOT REPOS](map.md#robot-repos).
 
 ### VLA skill {#vla}
 
@@ -247,5 +247,5 @@ The body picture shows how the parts are meant to fit. These points are not true
 - **The autonomous mode does not pick VLA skills** in `kcare_robot`.
 - **Step by step has no plan check.** Nothing simulates your command before it runs. Each skill's own checks are what is left.
 - **The robot's backend voice needs the internet** (gTTS).
-- **Not every robot has a full set of skills.** `aiworker_robot` has two, and neither moves it.
+- **`aiworker_robot`'s skills move a simulation only.** It has no launcher for the real robot, its `find` is not vision, and its motion has no stop route and no collision check (local `main`, not yet on GitHub).
 - **Nothing on this page was run.** No real robot, no simulator, no model server. It is read from the code at the commits in each link.

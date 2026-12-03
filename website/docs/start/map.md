@@ -1,6 +1,6 @@
 ---
 sources: [robot_agent:README.md, robot_agent:CLAUDE.md, robot_agent:robot_agent/app_factory.py, robot_agent:robot_agent/runtime.py, robot_agent:robot_agent/connect/pool.py, robot_agent:robot_agent/core/teleop.py, robot_agent:robot_agent/api/teleop.py, robot_agent:robot_agent/core/planning/phases/gate.py, robot_body:CLAUDE.md, robot_body:docs/ports.md, robot_body:docs/makefile.md, robot_body:docs/hardware.md, robot_body:docs/service.md, robot_body:mk/robot.mk, aiworker_robot:docs/commands.md, kcare_robot:docs/sim/MIGRATION.md, robotapp:frontend/lib/api.ts, robot_fleet:robot_fleet/orchestrator.py, robot_teleop:README.md, vlaserve:vlaserve/cli.py]
-verified_at: {robot_agent: 047f973, kcare_robot: 6706828, robotapp: cfa0b3e, robot_fleet: 4c8807f, robot_teleop: dbbc448, vlaserve: 8e235ba, robot_body: main (no remote), aiworker_robot: main (no remote)}
+verified_at: {robot_agent: 047f973, kcare_robot: 6706828, robotapp: cfa0b3e, robot_fleet: 4c8807f, robot_teleop: dbbc448, vlaserve: 8e235ba, robot_body: main, aiworker_robot: main}
 ---
 # The map: how the repos fit together
 
@@ -82,7 +82,7 @@ In the body: the [Skills](body.md#skills), the [VLA skills](body.md#vla) and par
 A robot repo is the robot as software: its skills (`def skill(node, **params) -> dict`), its manifest, its adapter, its site configs, and, now, its simulation and its containers. It starts the brain with two lines. Three exist:
 
 - **kcare_robot**: the real KCare mobile manipulator, plus its simulation part (`sim/`: MuJoCo house, Isaac, symbolic). See [kcare_robot](../repos/kcare-robot.md).
-- **aiworker_robot**: the ROBOTIS AI Worker FFW-BG2: a MuJoCo sim with three workshop scenes and an API for the brain. Isaac is not checked. See [aiworker_robot](../repos/aiworker-robot.md).
+- **aiworker_robot**: the ROBOTIS AI Worker FFW-BG2: a MuJoCo sim with three workshop scenes, 16 skills for it and an API for the brain. Isaac is a view only. No real-robot launcher. See [aiworker_robot](../repos/aiworker-robot.md).
 - **symbolic_robot**: a fast symbolic world and planner benchmark. See [symbolic_robot](../repos/symbolic-robot.md).
 
 Real code, the whole of `kcare_robot/main.py` that matters ([`main.py:18-29`](https://github.com/mtbui2010/kcare_robot/blob/6706828465f2/kcare_robot/main.py#L18-L29)):
@@ -122,7 +122,7 @@ def tick(self, dt, publish=True):
 Code: [`robot_body/service/core.py:20-33`](https://github.com/mtbui2010/robot_body/blob/main/robot_body/service/core.py#L20-L33) and the real-robot clip [`backend/hardware.py:105-131`](https://github.com/mtbui2010/robot_body/blob/main/robot_body/backend/hardware.py#L105-L131).
 
 !!! warning "How far the robot repos use the body today (not checked end to end)"
-    In the files read for this page, the robot repos use `robot_body` for `mk/robot.mk` and the ports registry. `kcare_robot` routes the house joints through the body's service core only with `HOUSE_CORE=1`, which is off by default (`sim/scripts/house_bridge.py:80`, local main). No real `Transport` exists yet, so the real-robot path of `HardwareBackend` has no launcher. The links to `robot_body` and `aiworker_robot` on this page point at `main`, not at a pinned commit.
+    In the files read for this page, the robot repos use `robot_body` for `mk/robot.mk` and the ports registry. `kcare_robot` routes the house joints through the body's service core only with `HOUSE_CORE=1`, which is off by default (`sim/scripts/house_bridge.py:80`, local main). The scene server of `aiworker_robot` also moves its simulated robot through `robot_body` (local `main`, not yet on GitHub). No real `Transport` exists yet, so the real-robot path of `HardwareBackend` has no launcher. The links to `robot_body` on this page point at `main`, not at a pinned commit.
 
 ### WORLD {#world}
 
@@ -192,7 +192,7 @@ Code: [`robot_body/ports/owner.py:11-28`](https://github.com/mtbui2010/robot_bod
 
 #### 4. Ensure, then start {#mk-start}
 
-`ensure` checks the container is running (the robot repo brings it up, not the body). `start` runs the mode's command inside it with the marker and the ROS domain. The order is fixed, so `make -j` cannot start a sim before the port is cleared. A dry run of the real `aiworker_robot` recipe (`DOCKER=echo make -n run SIM=mujoco`, 2026-12-03) ends with:
+`ensure` checks the container is running (the robot repo brings it up, not the body). `start` runs the mode's command inside it with the marker and the ROS domain. The order is fixed, so `make -j` cannot start a sim before the port is cleared. A dry run of the real `aiworker_robot` recipe (`DOCKER=echo make -n run SIM=mujoco`, 2026-12-03) ends with the line below. It was captured before motion became the default; the current recipe also passes `MOTION=1` (read from `mk/mujoco.mk`, not re-run):
 
 ```text
 echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_humble bash scripts/run_scene.sh start
@@ -236,4 +236,4 @@ Captured on 2026-12-02 with headless Chrome. The page is a `robotapp` developmen
 - Pictures marked "to capture" in the table. Points 9 and 10 need the real robot or a stand-in node.
 - A level-1 picture for hand-recorded data with robot_teleop, one for the VLA path with vlaserve, and one for many robots with robot_fleet.
 - Whether every robot repo is fully wired to `robot_body` (see the warning in [BODY](#body)), and `make run` inside a container: not run.
-- The code links to `robot_body` and `aiworker_robot` point at `main`; their line numbers were not checked again.
+- The code links to `robot_body` point at `main`; their line numbers were not checked again.

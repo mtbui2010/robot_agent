@@ -22,7 +22,7 @@ import fixed_diagram as fd  # noqa: E402
 
 PAGE = HERE / "docs/start/map.md"
 GH = "https://github.com/mtbui2010/"
-# repo -> commit of origin/main on 2026-12-03 (what is really on GitHub); robot_body and aiworker_robot have no remote yet
+# repo -> commit of origin/main on 2026-12-03 (what is really on GitHub); robot_body and aiworker_robot links point at main
 REF = {"robot_agent": "047f9737cc21", "kcare_robot": "6706828465f2", "robotapp": "cfa0b3e610842",
        "robot_fleet": "4c8807f60faceadabda49ce884debe3e90aa20c5", "robot_teleop": "dbbc448ef97429240109a0d19382fe390246de8c",
        "vlaserve": "8e235ba33cbbb503d2deacc9f350f679d2a8f708", "visionserve": "ab61b5337e5d3836f9528e2223b2f5d3a7857339",
