@@ -193,12 +193,21 @@ def _record(state, phase: str, exc: Exception):
 
 def _load_skills(state, robot_pkg: str):
     sr = state.sr
-    if sr.load_saved():
-        return
+    saved = sr.load_saved()
+    robot_skills = None                       # the robot's SKILL_CONFIGS; None: could not be read
     try:
-        skills_mod = importlib.import_module(f'{robot_pkg}.configs.skills_config')
-        sr.load_from_skill_configs(skills_mod.SKILL_CONFIGS)
-        sr._save()
+        robot_skills = importlib.import_module(f'{robot_pkg}.configs.skills_config').SKILL_CONFIGS
+        if not saved:
+            sr.load_from_skill_configs(robot_skills)
+    except Exception as e:
+        if not saved:                         # with a skills.json the robot's skills are already there
+            _record(state, 'skills_load', e)
+            robot_skills = None
+    try:
+        changed = sr.add_core_skills(robot_skills or {})
+        # no skills.json and no SKILL_CONFIGS: do not save, or the next start never reads the robot's skills
+        if (saved and changed) or (not saved and robot_skills is not None):
+            sr._save()
     except Exception as e:
         _record(state, 'skills_load', e)
 

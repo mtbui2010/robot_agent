@@ -3,6 +3,11 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-04 (`SERVER_CONFIGS` and a core `warmup_servers`)
+- New config group `SERVER_CONFIGS` (default `{}`): the models a robot uses, by role (`{role: {kind, connection, model}}`); skills read it with `core.server_configs.server_role` ([docs/server_warmup.md](docs/server_warmup.md)).
+- New core skill `warmup_servers`, registered at every start for a robot that has no skill of that name: it warms the `vlms` / `voices` connections and every declared model. A chosen kind with nothing to load is `skipped: no model declared`, not ready.
+- **Behaviour change:** every robot's skill list (`GET /skills`, `skills.json`) gets `warmup_servers`; a start with an existing `skills.json` now also imports the robot's `SKILL_CONFIGS`, to see whether the robot declares one.
+
 ## 2026-12-04 (safety: pause is open like stop)
 - `POST /runs/{run_id}/pause` joins the routes open to every page and address (`api/dashboards.py`): it only holds a run between two steps. Resume, inject and `/ws/agent` stay guarded, so stopping by words needs a trusted page; the Stop and emergency-stop buttons do not ([docs/safety.md "Who may command"](docs/safety.md#who-may-command)).
 

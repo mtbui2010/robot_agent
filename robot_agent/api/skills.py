@@ -58,15 +58,16 @@ def reload_skills():
     # aliases given to code skills, which skills_config does not carry.
     with sr.lock:
         sr.refresh(force=True)
-        plans = sr.plan_skills()
+        kept = sr.plan_skills() + sr.core_entries()
         aliases = {s.name: list(s.aliases) for s in sr._skills.values() if s.aliases}
         sr._skills.clear()
         sr.load_from_skill_configs(SKILL_CONFIGS)
-        for p in plans:
+        for p in kept:
             sr._skills.setdefault(p.name, p)
         for name, al in aliases.items():
             if name in sr._skills:
                 sr._skills[name].aliases = al
+        sr.add_core_skills(SKILL_CONFIGS)     # the robot's own skill of a core name replaces the core one
         sr._save()
     return {'ok': True, 'count': len(sr.all())}
 

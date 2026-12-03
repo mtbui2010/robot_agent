@@ -31,6 +31,14 @@ class SkillDef:
 _ALIAS_BAD = set(':&!~%#$' + '{},=' + '\'"' + '\n\r\t()')     # %: a step prefix (not narrated)
 
 
+# Skills every robot has without declaring them: name -> (module, function, description). A robot's own
+# skill of that name wins (SkillRegistry.add_core_skills).
+CORE_SKILLS = {
+    'warmup_servers': ('robot_agent.core.warmup', 'warmup_servers',
+                       'Load the models on the AI servers (core)'),
+}
+
+
 def _norm(name) -> str:
     from ..env_names import normalize
     return normalize(name)
@@ -73,6 +81,39 @@ class SkillRegistry:
     def register_plan(self, name: str, plan: str, description: str = ''):
         self._skills[name] = SkillDef(name=name, type='plan', plan=plan,
                                       description=description)
+
+    def _is_core(self, skill: SkillDef) -> bool:
+        core = CORE_SKILLS.get(skill.name)
+        return core is not None and (skill.type, skill.module_path) == ('internal', core[0])
+
+    def core_entries(self) -> list:
+        """The registered skills that are the core's own."""
+        return [s for s in self._skills.values() if self._is_core(s)]
+
+    def _answers_elsewhere(self, name: str) -> bool:
+        """Does a skill under another name answer to ``name`` (an alias, or written otherwise)?"""
+        wanted = _norm(name)
+        return any(wanted in [_norm(n) for n in (s.name, *(s.aliases or []))]
+                   for s in self._skills.values() if s.name != name)
+
+    def add_core_skills(self, robot_skills: dict) -> bool:
+        """Register CORE_SKILLS in memory; ``robot_skills`` is the robot's SKILL_CONFIGS. Called at every
+        start, so an old skills.json gets them and a skill the robot declares later replaces the saved core
+        entry. A skill the robot or the operator already has under the name is kept. True when changed."""
+        with self.lock:
+            before = dict(self._skills)
+            for name, (module_path, func_name, description) in CORE_SKILLS.items():
+                saved = self._skills.get(name)
+                if saved is not None and not self._is_core(saved):
+                    continue                                    # not ours: leave it
+                if name in robot_skills:                        # the robot's own wins
+                    self.load_from_skill_configs({name: robot_skills[name]})
+                    self._skills[name].aliases = list(saved.aliases) if saved else []
+                elif self._answers_elsewhere(name):
+                    self._skills.pop(name, None)
+                elif saved is None:
+                    self.register_internal(name, module_path, func_name, description)
+            return self._skills != before
 
     def rename(self, old: str, new: str):
         """Re-key skill *old* as *new*, keeping its place in the list."""
