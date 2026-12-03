@@ -41,6 +41,13 @@ def _stems(name) -> set:
     return {w[:-1] if len(w) > 3 and w.endswith("s") else w for w in words(name).split()}
 
 
+def _forbidden(ban: dict) -> tuple:
+    """(goal kinds, plan actions) ``ban`` forbids. "Touch nothing" (no object, no place) is about things: the same request may
+    ask for a door to be opened, so only the handling of objects is forbidden then."""
+    whole = ban["action"] == "touch" and not ban["object"] and not ban["place"]
+    return _FORBIDDEN.get("move" if whole else ban["action"], (set(), set()))
+
+
 def _same_thing(banned: str, *names) -> bool:
     """Is one of ``names`` the banned thing? "" forbids anything."""
     want = _stems(banned)
@@ -70,7 +77,7 @@ def checkable(ban: dict, places) -> bool:
 
 def goal_breaks(goal: dict, ban: dict, places) -> bool:
     """Does ``goal`` ask for what ``ban`` forbids?"""
-    kinds, _steps = _FORBIDDEN.get(ban["action"], (set(), set()))
+    kinds, _steps = _forbidden(ban)
     kind = goal.get("type")
     at = {goal.get("from"), goal.get("to")}
     if ban["action"] == "go" and kind != "go":                    # a put there needs the drive there
@@ -88,7 +95,7 @@ def goal_breaks(goal: dict, ban: dict, places) -> bool:
 
 def step_breaks(step: dict, ban: dict, places, at, held) -> bool:
     """Does the plan step, run with the robot at ``at`` holding ``held``, do what ``ban`` forbids?"""
-    _kinds, actions = _FORBIDDEN.get(ban["action"], (set(), set()))
+    _kinds, actions = _forbidden(ban)
     action, target = step.get("action"), step.get("object")
     if action not in actions:
         return False

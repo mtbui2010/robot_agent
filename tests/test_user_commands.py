@@ -145,3 +145,13 @@ def test_a_step_against_a_prohibition_is_not_run_even_past_the_gate(make_assist,
     events = run_task(loop, TASK)
     assert (last(events)["status"], last(events)["refusal"]) == ("refused", "prohibition")
     assert not moved(robot, "open")
+
+
+def test_do_not_touch_anything_does_not_forbid_opening_what_was_asked(make_assist, env):
+    read = reading(("open", DRAWER, "", ""), prohibitions=[ban("touch", english="do not touch anything")])
+    events, _robot, _planner, _loop = run(make_assist, env, read, plan=steps(f"MoveTo {DRAWER}", f"Open {DRAWER}"),
+                                          task="only open the drawer, touch nothing")
+    assert last(events).get("refusal") != "prohibition"
+    named = reading(("open", DRAWER, "", ""), prohibitions=[ban("touch", place=DRAWER, english="do not touch the drawer")])
+    events, _robot, _planner, _loop = run(make_assist, env, named, task="open the drawer, do not touch the drawer")
+    assert last(events)["refusal"] == "prohibition"
