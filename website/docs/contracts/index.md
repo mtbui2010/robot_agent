@@ -1,6 +1,6 @@
 ---
-sources: [robot_agent:robot_agent/api/events.py, robot_agent:robot_agent/contract/, robot_agent:robot_agent/connect/ros/node.py, robot_agent:pyproject.toml, robot_agent:tests/test_action_model_agreement.py, robotapp:scripts/gen_types.sh, kcare_robot:kcare_robot/configs/manifest.yaml, kcare_sim:sim/scripts/robot_interfaces.py, embodiplan:pyproject.toml]
-verified_at: {robot_agent: 3269923, robotapp: f30f0b52d969, kcare_robot: d4f5577b342e, kcare_sim: a288298acede, embodiplan: 76da520}
+sources: [robot_agent:robot_agent/api/events.py, robot_agent:robot_agent/contract/, robot_agent:robot_agent/connect/ros/node.py, robot_agent:pyproject.toml, robot_agent:tests/test_action_model_agreement.py, robotapp:scripts/gen_types.sh, kcare_robot:kcare_robot/configs/manifest.yaml, kcare_robot:sim/scripts/robot_interfaces.py, embodiplan:pyproject.toml]
+verified_at: {robot_agent: 3269923, robotapp: f30f0b52d969, kcare_robot: d4f5577b342e, kcare_robot:sim/ a288298acede, embodiplan: 76da520}
 ---
 
 # Contracts between repos
@@ -18,7 +18,7 @@ flowchart LR
   H["robot_agent<br/>(hub)"]
   R["kcare_robot<br/>(robot package)<br/>symbolic_robot packs"]
   P["embodiplan<br/>(planner library)"]
-  HW["real robot (ROS 2)<br/>kcare_sim (MuJoCo)<br/>symbolic_robot (symbolic)"]
+  HW["real robot (ROS 2)<br/>kcare_robot sim/ (MuJoCo)<br/>symbolic_robot (symbolic)"]
   D -- "1 HTTP + WebSocket events" --- H
   R -- "2 adapter, manifest, skills" --- H
   R -- "3 agents: ROS names" --- HW
@@ -31,7 +31,7 @@ flowchart LR
 |---|---|---|---|---|
 | 1. Dashboard and core | `robotapp` (`frontend/lib/api.ts`) and the hub's `robot_agent/api/` | HTTP routes described by OpenAPI; run events on the WebSocket `/ws/agent` | Event schema `1.0.0` (not read by the dashboard). A committed OpenAPI snapshot (`make gen-types`) that the dashboard's lint checks URLs against. | [Dashboard and core](dashboard-api.md) |
 | 2. Robot package and core | A robot package (`kcare_robot`, or a `symbolic_robot` pack) and the hub's `robot_agent/contract/` and runtime | An adapter (binds a plan step to a skill), a manifest (the robot's data), skills as `skill(node, **params)` returning a result | Nothing states a version. The manifest checker (`python -m robot_agent.contract.check_manifest <package>`) and each package's tests. | [Robot package and core](robot-package.md) |
-| 3. Robot package and hardware or simulator | The skills' `node.agents[...]` calls, and a real robot, `kcare_sim` or `symbolic_robot` (or the hub's fake robot in tests) | Named agents: ROS names and message types; or a stub node with the same agent names | Nothing states a version. `kcare_sim` keeps the ROS names in one module (`robot_interfaces.py`) and has a test that pins them. | [Robot, hardware and simulators](robot-and-simulators.md) |
+| 3. Robot package and hardware or simulator | The skills' `node.agents[...]` calls, and a real robot, the simulation in `kcare_robot/sim/` or `symbolic_robot` (or the hub's fake robot in tests) | Named agents: ROS names and message types; or a stub node with the same agent names | Nothing states a version. The simulation keeps the ROS names in one module (`robot_interfaces.py`) and has a test that pins them. | [Robot, hardware and simulators](robot-and-simulators.md) |
 | 4. Planner library and core | `embodiplan` and the hub's `core/planning/` | Planner objects (generate a plan, replan), the action model (check, apply, simulate) | The hub requires `embodiplan>=0.2.1,<0.3`; a hub test asserts that both sides report the same action-model version. | [Planner library and core](planner-library.md) |
 
 ## Why contracts matter when you change a repo
