@@ -215,8 +215,20 @@ the peer is not loopback. A proxy or tunnel on the robot computer makes its call
 
 Other file-writing routes stay with the trusted dashboards, because they hold operator data made of existing skills, text or
 recordings, never code, keys or settings: `/buttons*`, `/poses*` (also the pose speed), `/recordings*` (delete moves to the
-trash), `/recorder/*`, `/agent/world` (what the robot believes), `/agent/listen/*`. Still open to a trusted dashboard:
-a run may name an installed planner class (`planner` / `generator` as `module:Class`).
+trash), `/recorder/*`, `/agent/world` (what the robot believes), `/agent/listen/*`.
+
+**A path with a control character** (`%0A`, `%0D`, `%00`, ...) is refused on every state-changing request and websocket,
+from every caller, before any rule is read. Rules are matched on the path the router matches (without `root_path`).
+
+### What a request may choose
+
+- **Planner** (`/ws/agent` `planner` / `generator`, `GET /planner/prompt?planner=`): built-in names and installed entry
+  points. `package.module:Class` is refused unless it repeats `ROBOT_AGENT_PLANNER` or `ROBOT_AGENT_SAGE_GENERATOR` of the
+  robot computer (the manifest has no key that names a planner).
+- **Run options `understand_url`, `translate_url`, `dialog_url`, `repair_url`, `trace_dir` / `trace.dir`** (where model
+  calls go, where the trace is written): only from the robot computer itself. Environment and manifest are unchanged.
+
+`api/request_limits.py`. A refused run answers an `error` event; a client that only watches an active run is not affected.
 
 **Open to everyone** (preflight included; also `POST /teleop/{name}/enable` with `{"on": false}`) (any page, any address): `POST /robot/estop`, `POST /agent/cancel`, `POST /runs/{run_id}/cancel`, and
 the websockets that only send data, `/ws/events` and `/ws/camera/<id>` (a viewer may ask a camera for one picture).

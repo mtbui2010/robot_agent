@@ -23,6 +23,10 @@ def planner_prompt(command: str = Query('', description='the command to build th
                    leave_one_out: Optional[bool] = Query(None, description='never the command itself')):
     from ..core.planning import direct_prompt as dp
     from ..core.planning.robot import RobotView
+    from .request_limits import planner_refusal
+    refused = planner_refusal(planner)          # reading the view must not import a module the caller names
+    if refused:
+        raise HTTPException(400, refused)
     try:
         view = RobotView.load(current().robot_pkg)
         out = dp.build(view, command or '', k=k, leave_one_out=leave_one_out)

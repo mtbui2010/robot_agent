@@ -79,6 +79,9 @@ A planner name is (`registry.resolve_planner`):
 2. `package.module:Class`: any importable class or factory; nothing to register;
 3. the name of an entry point in the group `robot_agent.planners`.
 
+A request (`/ws/agent`, `GET /planner/prompt`) may not choose form 2: it is refused unless it repeats the value of one of the
+two environment variables above ([safety.md "What a request may choose"](safety.md#what-a-request-may-choose)).
+
 An unknown name fails with `unknown planner 'x'; available planners: sage, llm_direct, ...`.
 
 Config: `sage` and `llm_direct` get their config as before. A plug-in's constructor gets the keys of this

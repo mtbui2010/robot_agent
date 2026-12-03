@@ -467,6 +467,14 @@ async def agent_ws(websocket: WebSocket):
             return
         run = start.run
 
+        # only a run that would use these choices is refused: an observer of the active run (its "stop" too) is not
+        from .request_limits import run_refusal
+        refused = run_refusal(planner, options, websocket.client.host if websocket.client else '')
+        if refused:
+            outcome.update(ok=False, outcome='error')
+            await sender.send({'event': 'error', 'msg': refused, 'run_id': run.run_id})
+            return
+
         # Run-manager notices (pause / resume, refusals, others' input) reach
         # this client too, as they happen.
         loop = asyncio.get_running_loop()

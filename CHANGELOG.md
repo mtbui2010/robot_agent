@@ -3,6 +3,10 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-03 (security fixes: odd paths, planner imports, request-chosen servers and folders)
+- **Fixed (critical):** a trailing `%0A` in the path skipped every local-only rule and still reached the route. A state-changing request or websocket whose path has a control character is now 403 from every caller; rules ignore the server's `root_path`, as the router does (`api/origin_guard.py`, `tests/test_path_tricks.py`).
+- **Stricter:** a request may not name `package.module:Class` as `planner` / `generator` (`/ws/agent`: `error` event; `GET /planner/prompt`: 400) unless `ROBOT_AGENT_PLANNER` / `ROBOT_AGENT_SAGE_GENERATOR` declares that value. Run options `understand_url`, `translate_url`, `dialog_url`, `repair_url`, `trace_dir` only from the robot computer (`api/request_limits.py`, [docs/safety.md "What a request may choose"](docs/safety.md#what-a-request-may-choose)).
+
 ## 2026-12-03 (a run the emergency stop ends says so)
 - The `stopped` / `done` events of a run the emergency stop ended carry `msg: "Stopped by the emergency stop"` and `code: "estop"` instead of `"Cancelled by user"` (`core/estop.py say_why_ended`, `tests/test_estop_run_words.py`). A user's cancel is unchanged.
 
