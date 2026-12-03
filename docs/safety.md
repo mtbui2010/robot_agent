@@ -283,11 +283,20 @@ from every caller, before any rule is read. Rules are matched on the path the ro
 
 `api/request_limits.py`. A refused run answers an `error` event; a client that only watches an active run is not affected.
 
-**Open to everyone** (preflight included; also `POST /teleop/{name}/enable` with `{"on": false}`) (any page, any address): `POST /robot/estop`, `POST /agent/cancel`, `POST /runs/{run_id}/cancel`, and
+**Open to everyone** (preflight included; also `POST /teleop/{name}/enable` with `{"on": false}`) (any page, any address): `POST /robot/estop`, `POST /agent/cancel`, `POST /runs/{run_id}/cancel`, `POST /runs/{run_id}/pause`, and
 the websockets that only send data, `/ws/events` and `/ws/camera/<id>` (a viewer may ask a camera for one picture).
 
+Pause is open because it can only hold: it turns a running run into a paused one, which waits between two steps. It sends
+nothing to the robot, calls no cancel or resume hook and cannot undo a cancel. It is not a stop: the step in flight
+finishes. Resume is guarded; after it the planning loop looks at the world again (and finds the object anew before a Pick),
+as after any pause.
+
+**Stopping by words needs a trusted page.** "stop", typed or spoken into a run, goes through `/runs/{run_id}/inject` or
+`/ws/agent`, which also take new tasks and are therefore guarded. The Stop and emergency-stop buttons (the open routes
+above) work from any page and address.
+
 **Guarded**: every other POST / PUT / PATCH / DELETE (skills, buttons, connects, configs, locations, poses, teleop,
-recorder, recordings, map snapshot, runs pause / resume / inject, listen answers, `qa/end`, `/skill/<name>`,
+recorder, recordings, map snapshot, runs resume / inject, listen answers, `qa/end`, `/skill/<name>`,
 `/agent/<name>/send`, keys and settings, `/robot/estop/clear`) and the websocket `/ws/agent`.
 
 **Not covered**: GET routes (a GET that probes devices, `?fresh=1`, stays open); the standalone `connect/` servers and

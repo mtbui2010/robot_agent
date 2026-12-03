@@ -115,7 +115,8 @@ def test_teleop_off_is_open_to_every_page_and_address_teleop_on_is_not():
     assert [(m, p) for m, p, _ in ran] == [('POST', '/teleop/t/enable')] and ran[0][2] == b'{"on":false}'
 
 
-@pytest.mark.parametrize('path', ['/robot/estop', '/agent/cancel', '/runs/r1/cancel', '/teleop/t/enable'])
+@pytest.mark.parametrize('path', ['/robot/estop', '/agent/cancel', '/runs/r1/cancel', '/runs/r1/pause',
+                                  '/teleop/t/enable'])
 @pytest.mark.parametrize('answer_preflight', [False, True])
 def test_the_preflight_of_a_stop_passes_for_every_page(path, answer_preflight):
     async def refusing_cors(scope, receive, send):                         # an inner CORS that knows no page

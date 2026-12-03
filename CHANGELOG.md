@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-04 (safety: pause is open like stop)
+- `POST /runs/{run_id}/pause` joins the routes open to every page and address (`api/dashboards.py`): it only holds a run between two steps. Resume, inject and `/ws/agent` stay guarded, so stopping by words needs a trusted page; the Stop and emergency-stop buttons do not ([docs/safety.md "Who may command"](docs/safety.md#who-may-command)).
+
 ## 2026-12-04 (safety: the robot bus is closed while the emergency stop is latched)
 - **Behaviour change:** `RobotBus.publish`, `call_service`, `send_action`, a controller switch that activates something, and the sending methods of `agent.raw` raise the new `BusEstopped` (a `BusRejected`) while latched. A disable (switch with nothing to activate), a `.../_action/cancel_goal` call, the stop path and reads are never refused.
 - New: `estop.stop_command(build)`: a skill that drives a command channel declares the command that stops it; the core sends it once at the press (`core/stop_commands.py`). A failed one makes the press answer `ok: false` with `errors.stop_command`.
