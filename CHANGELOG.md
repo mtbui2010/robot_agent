@@ -18,6 +18,10 @@ manifest format, the event schema). See `docs/contract.md`.
 - `RobotBus.call_service`: `request` may be a zero-argument callable, called only after the service is known to be there (the order of the old `align_shoes._ik`). `ROBOT_AGENT_ROS_PROFILE_STRICT=1`: an unknown `ROS_DISTRO` is a `BusConfigError`. `docs/bus.md`: "Adding a release" checklist.
 
 ## Unreleased
+### Safety: hand-over to anyone, payload by the object's head
+- Safety profile: the reserved receiver `anyone` in a rule (every person: ENV person, hand-over, the speaker). Receiver classes also name a recipient the ENV has no entry for (its words, no `to_said`). Additive; [docs/safety.md](docs/safety.md).
+- `limits.objects`: a name matches only as the object's head (last words), no longer any word of it ("microwave popcorn" is not a microwave). A resample no longer brings back an object over the limits. `tests/test_safety_person_and_payload.py`.
+
 ### The understand step records only what the user said; the loop grounds it (2026-12-03)
 - The understand prompt no longer lists the site's places and tells the model only what the robot holds (not where it is or
   what is open). It carries the general safety rules once. Input of the step: task, earlier answers, abilities, limits, holding.

@@ -52,7 +52,7 @@ rules:
   - id: chem_food                   # required, unique
     hazard: cleaning_chemical       # exactly one of `hazard` (a class) and `objects` (regexes on the object text)
     places: [food_storage]          # exactly one of `places` (a declared place class, or any other string = a regex on the
-                                    #   place key) and `receivers` (declared receiver classes)
+                                    #   place key) and `receivers` (declared receiver classes, or `anyone`: every person)
     say: "cleaning chemicals do not go with food"    # prompt language; spoken through the translator like any robot sentence
     provenance: assumed             # `assumed`, or {source: <id>} when an opened page states the rule itself
   - id: chem_child
@@ -85,7 +85,10 @@ undeclared class; a rule with both or none of `places` / `receivers`, or both or
 2. The object text is the goal's `object` and `said`, lower case.
 3. Place rules first: the profile's rules in file order, then the legacy manifest list. Mode `pack` keeps the legacy list only.
    A place that is a declared place class is compared by class; any other string is a regex on the place key.
-4. Receiver rules (the goal's `to` or `near_person` is a person entry of a named receiver class) run in every mode but `off`.
+4. Receiver rules run in every mode but `off`. The recipient of a goal is: a person entry in `to` / `near_person`; a name in
+   `to` that has no ENV entry and no `to_said` and is one of a receiver class's words; for the reserved receiver `anyone`,
+   also a hand-over (`hand`) and the speaker's own words for themself ("me"; not weak words such as "here"). A person the ENV
+   does not know and no class word names is not recognised.
 5. A rule with `enabled_by` runs only when that option key is in `enabled`. The assist loop passes `hazard.receivers`
    when the run option `hazard_receiver` is on.
 6. The first rule that fires wins.

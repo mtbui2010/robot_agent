@@ -137,7 +137,8 @@ class RefAgree:
             if agreed is _STOP:
                 return _STOP
             if agreed is not None:
-                keep = [g for g in agreed if not self._forbids(g, r.places) and not self.options.query("goal_dropped", r, g)]
+                keep = [g for g in agreed if not self._forbids(g, r.places) and not self._over_limits([g])
+                        and not self.options.query("goal_dropped", r, g)]
                 r.goals, r.unsure = (keep or r.goals), []          # a re-sample never brings back a refused or condition-dropped goal
                 return None
         if not issues or getattr(r, "issue_asked", False):

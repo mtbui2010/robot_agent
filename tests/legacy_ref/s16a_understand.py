@@ -207,8 +207,8 @@ class RefUnderstand:
         for g in goals:
             if g.get("type") not in ("on", "in"):
                 continue
-            ws = set(words(g.get("object")).split())
-            hit = max(((n, e) for n, e in est.items() if set(words(n).split()) <= ws and isinstance(e, dict)),
+            obj = f" {words(g.get('object'))}"        # a declared name must be the object's head: its last words
+            hit = max(((n, e) for n, e in est.items() if obj.endswith(f" {words(n)}") and isinstance(e, dict)),
                       key=lambda x: len(x[0]), default=None)
             if hit is None:
                 continue
