@@ -14,6 +14,15 @@ from .trusted_dashboards import local_refusal, refusal
 SAFE_METHODS = ('GET', 'HEAD', 'OPTIONS')     # reading: unchanged by this guard
 WEBSOCKET = 'WEBSOCKET'                       # the "method" of a websocket in the rules
 BODY_LIMIT = 65536                            # a larger body is never read to decide
+# no real route has one, and routers disagree with rules about them (the router's ``$`` also matches before a final newline)
+CONTROL_CHARACTER = re.compile(r'[\x00-\x1f\x7f-\x9f]')
+
+
+def _route_path(scope) -> str:
+    """The path as the router matches it: without the ``root_path`` of a server behind a prefix."""
+    path, root = scope['path'], scope.get('root_path', '')
+    inside = root and (path == root or path.startswith(root + '/'))
+    return path[len(root):] if inside else path
 
 
 def _values(scope, name: bytes) -> list:
@@ -86,7 +95,7 @@ class OriginGuard:
     def _refusal(self, scope, method: str):
         """``(reason, command, local_only)`` or None. Reads the list file: call it off the event loop."""
         client = (scope.get('client') or ('', 0))[0]
-        if self.is_local_only(method, scope['path']):
+        if self.is_local_only(method, _route_path(scope)):
             refused = local_refusal(client, self.machine)
             if refused:
                 return *refused, True
@@ -97,9 +106,13 @@ class OriginGuard:
         if scope['type'] not in ('http', 'websocket'):
             return await self.app(scope, receive, send)
         method = scope['method'] if scope['type'] == 'http' else WEBSOCKET
-        path = scope['path']
+        path = _route_path(scope)
         if method == 'OPTIONS' and await self._preflight(scope, send):
             return None
+        # judged before any rule, from every caller: such a path could miss a rule and still match a route
+        if method not in SAFE_METHODS and CONTROL_CHARACTER.search(scope['path']):
+            return await self._turn_away(scope, receive, send, method,
+                                         'a path with a control character is refused', '', False)
         if method in SAFE_METHODS and self.readable_path and path == self.readable_path:
             return await self.app(scope, receive, self._readable(scope, send))
         if method in SAFE_METHODS:
@@ -117,10 +130,14 @@ class OriginGuard:
         refused = await asyncio.to_thread(self._refusal, scope, judged_as)
         if refused is None:
             return await self.app(scope, receive, send)
+        return await self._turn_away(scope, receive, send, method, *refused)
+
+    async def _turn_away(self, scope, receive, send, method: str, reason: str, command: str, local_only: bool):
+        """Refuse before the app runs: a websocket is closed unopened, a request gets a 403."""
         if method == WEBSOCKET:
             await receive()                                       # websocket.connect, then refuse the handshake
             return await send({'type': 'websocket.close', 'code': 1008})
-        return await self._forbid(scope, send, *refused)
+        return await self._forbid(scope, send, reason, command, local_only)
 
     async def _forbid(self, scope, send, reason: str, command: str, local_only: bool):
         body = json.dumps({'detail': reason, 'command': command, 'local_only': local_only}).encode()
@@ -136,7 +153,8 @@ class OriginGuard:
         origins, wanted = _values(scope, b'origin'), _values(scope, b'access-control-request-method')
         if len(origins) != 1 or len(wanted) != 1 or wanted[0] in SAFE_METHODS:
             return False
-        stops = self.is_open(wanted[0], scope['path']) or _match(self.open_when, wanted[0], scope['path']) is not None
+        path = _route_path(scope)
+        stops = self.is_open(wanted[0], path) or _match(self.open_when, wanted[0], path) is not None
         if not stops and not (self.answer_preflight and await asyncio.to_thread(self._refusal, scope, wanted[0])):
             return False
         headers = [(b'access-control-allow-origin', origins[0].encode('latin-1')),
