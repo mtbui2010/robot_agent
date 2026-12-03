@@ -25,6 +25,14 @@ pictures). Ask the owner again, and report free GPU memory, before that live run
 | 10 | Merge into local `main` without asking once a repo is green (verifier; reviewer too for robot_agent); stop that repo on a red test or a conflict with another session's work |
 | 11 | Final live run allowed if GPU memory is enough: own aiworker / MiR sim containers, calls to the shared servers; no restart, no server configuration change, no model download |
 | 12 | No push |
+| 13 | Only `aiworker_robot` and `mir_robot` (not `mir200_robot`); MuJoCo sim, Isaac says clearly "not supported" |
+| 14 | `find` object names: from the language pack's name table; a name not in it is an error, never guessed |
+| 15 | Several matches: the most confident one, and say how many were seen. Nothing or low confidence: "not found"; no turning or driving |
+| 16 | Cameras: aiworker `head_cam`, MiR `front_cam`, changeable by parameter |
+| 17 | aiworker passes when, in sim, `find` then `pick` grasps the object and the position error is at most 2 cm |
+| 18 | The owner creates the VLM / voice / vision connections in the dashboard; we only check and report what is missing |
+| 19 | Hand the owner the commands and clicks to check it, with pictures |
+| 20 | Use `kcare_robot`'s `find` and `pick` skills as the reference for T3 / T4 (read only) |
 
 ## Design
 
