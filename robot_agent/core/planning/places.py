@@ -90,7 +90,8 @@ class Places:
             if w == k.lower() or "@" in w or w in {normalize(x) for x in self.env[k].get("aliases") or []}:
                 return [k]
         # 'dining table', 'kitchen counter', 'shelf in the restroom'
-        room = next((r for r in self.rooms() if words(r) in w), "")      # "tool crib" says the room tool_crib
+        # "tool crib" says the room tool_crib; whole words only ("assembly bench" is not room assembly_b)
+        room = next((r for r in self.rooms() if re.search(rf"(?<![a-z0-9]){re.escape(words(r))}(?![a-z0-9])", w)), "")
         rest = (w.replace(words(room), " ") if room else w).replace(" in the ", " ").replace(" in ", " ").replace(" at ", " ")
         # a whole answer ("It is on the kitchen counter.") grounded to the room: the filler words and the full
         # stop kept 'counter' from matching (sim 2026-10-23)

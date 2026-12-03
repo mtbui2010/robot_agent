@@ -76,6 +76,9 @@ def candidates(places, name: str, said: str, hint: str) -> list:
     if name in places.env:
         return [name]
     found = [k for k in places.candidates(name, hint) if _fits(places, k, name, said)]
+    # words the site uses only inside longer names ("assembly bench" of "assembly_bench_1"): every place holding all of them
+    if not found and name.isascii() and set(re.findall(r"\w+", name.lower())) - _FILLERS:
+        found = [k for k in places.env if _covers(places, k, name) and _fits(places, k, name, said)]
     if not said:
         return found
     by_said = [k for k in places.candidates(said, hint) if not k.startswith("@") and _said_names(places, k, said)]
@@ -85,4 +88,6 @@ def candidates(places, name: str, said: str, hint: str) -> list:
         return by_said
     shared = [k for k in found if k in by_said]
     # one reading of both: take it; the name and the words point at different places: ask about all of them
-    return shared if shared and len(by_said) == 1 else list(dict.fromkeys(found + by_said))
+    # (a room marker is no place to offer next to the places the words name)
+    both = [k for k in found if not k.startswith("@")] + by_said
+    return shared if shared and len(by_said) == 1 else list(dict.fromkeys(both))

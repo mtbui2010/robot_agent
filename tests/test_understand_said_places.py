@@ -5,6 +5,7 @@ import json
 
 from fakes import FakeLLM, FakeRobot, ScriptedPlanner
 
+from robot_agent.core.planning import said_places
 from robot_agent.core.planning.assist_loop import UNDERSTAND_PROMPT, UNDERSTAND_SCHEMA, Memory, Places
 from robot_agent.core.planning.base import WorldState
 
@@ -137,3 +138,18 @@ def test_opening_a_place_the_site_does_not_have_is_asked(make_assist, env, tmp_p
 def test_a_site_key_given_by_the_caller_is_left_as_it_is(make_assist, env, tmp_path):
     goal, question = ground(make_assist, env, tmp_path, move("desk@study", to_said="식탁"), "컵을 식탁에 놔")
     assert (goal["to"], question) == ("desk@study", None)
+
+
+def test_a_room_is_a_whole_word_not_the_start_of_the_next_one(make_assist, env, tmp_path):
+    site = {"assembly_bench_1@assembly_a": {"aliases": ["assembly bench 1", "bench 1"]},
+            "assembly_bench_2@assembly_b": {"aliases": ["assembly bench 2", "bench 2"]}, "desk@study": {}}
+    task = "put the cup on the assembly bench, and the pen there too"
+    _goal, question = ground(make_assist, env, tmp_path, move("assembly bench", to_said="assembly bench"), task, site)
+    assert question is not None and "desk" not in str(question)
+    assert len(said_places.candidates(Places(dict(site)), "assembly bench", "assembly bench", task)) == 2
+
+
+def test_a_room_marker_is_not_offered_next_to_real_places():
+    site = {"coffee_table@living": {"aliases": ["zubo"]}, "sofa@living": {}, "desk@study": {}}
+    found = said_places.candidates(Places(dict(site)), "living room table", "zubo", "dak the cup mo zubo")
+    assert found and not [k for k in found if k.startswith("@")]
