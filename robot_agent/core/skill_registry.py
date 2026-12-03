@@ -31,12 +31,18 @@ class SkillDef:
 _ALIAS_BAD = set(':&!~%#$' + '{},=' + '\'"' + '\n\r\t()')     # %: a step prefix (not narrated)
 
 
-# Skills every robot has without declaring them: name -> (module, function, description). A robot's own
-# skill of that name wins (SkillRegistry.add_core_skills).
-CORE_SKILLS = {
-    'warmup_servers': ('robot_agent.core.warmup', 'warmup_servers',
-                       'Load the models on the AI servers (core)'),
-}
+# Skills every robot has without declaring them. They are a fallback kept in memory only, never in
+# skills.json: any registered skill or alias of the same name is used instead.
+CORE_SKILLS = {s.name: s for s in [
+    SkillDef(name='warmup_servers', type='internal', module_path='robot_agent.core.warmup',
+             func_name='warmup_servers', description='Load the models on the AI servers (core)'),
+]}
+
+
+def _is_core_entry(skill: SkillDef) -> bool:
+    """Is ``skill`` (as saved) just a copy of a core skill? Such an entry is ignored."""
+    core = CORE_SKILLS.get(skill.name)
+    return core is not None and (skill.type, skill.module_path) == (core.type, core.module_path)
 
 
 def _norm(name) -> str:
@@ -82,39 +88,6 @@ class SkillRegistry:
         self._skills[name] = SkillDef(name=name, type='plan', plan=plan,
                                       description=description)
 
-    def _is_core(self, skill: SkillDef) -> bool:
-        core = CORE_SKILLS.get(skill.name)
-        return core is not None and (skill.type, skill.module_path) == ('internal', core[0])
-
-    def core_entries(self) -> list:
-        """The registered skills that are the core's own."""
-        return [s for s in self._skills.values() if self._is_core(s)]
-
-    def _answers_elsewhere(self, name: str) -> bool:
-        """Does a skill under another name answer to ``name`` (an alias, or written otherwise)?"""
-        wanted = _norm(name)
-        return any(wanted in [_norm(n) for n in (s.name, *(s.aliases or []))]
-                   for s in self._skills.values() if s.name != name)
-
-    def add_core_skills(self, robot_skills: dict) -> bool:
-        """Register CORE_SKILLS in memory; ``robot_skills`` is the robot's SKILL_CONFIGS. Called at every
-        start, so an old skills.json gets them and a skill the robot declares later replaces the saved core
-        entry. A skill the robot or the operator already has under the name is kept. True when changed."""
-        with self.lock:
-            before = dict(self._skills)
-            for name, (module_path, func_name, description) in CORE_SKILLS.items():
-                saved = self._skills.get(name)
-                if saved is not None and not self._is_core(saved):
-                    continue                                    # not ours: leave it
-                if name in robot_skills:                        # the robot's own wins
-                    self.load_from_skill_configs({name: robot_skills[name]})
-                    self._skills[name].aliases = list(saved.aliases) if saved else []
-                elif self._answers_elsewhere(name):
-                    self._skills.pop(name, None)
-                elif saved is None:
-                    self.register_internal(name, module_path, func_name, description)
-            return self._skills != before
-
     def rename(self, old: str, new: str):
         """Re-key skill *old* as *new*, keeping its place in the list."""
         items = []
@@ -130,7 +103,16 @@ class SkillRegistry:
     # ------------------------------------------------------------------
     def resolve(self, name: str):
         """Canonical skill name for *name* — the name itself, an alias, or
-        either ignoring case / spacing / Unicode form — or None."""
+        either ignoring case / spacing / Unicode form — or None. A registered
+        skill comes first, then a core skill of that name."""
+        found = self.registered_name(name)
+        if found is not None:
+            return found
+        return next((core for core in CORE_SKILLS if _norm(core) == _norm(name)), None)
+
+    def registered_name(self, name: str):
+        """:meth:`resolve` without the core fallbacks: is *name* taken by a
+        skill of the robot or the operator?"""
         self.refresh()
         if name in self._skills:
             return name
@@ -145,7 +127,7 @@ class SkillRegistry:
 
     def get(self, name: str):
         key = self.resolve(name)
-        return self._skills.get(key) if key else None
+        return (self._skills.get(key) or CORE_SKILLS.get(key)) if key else None
 
     def check_aliases(self, name: str, aliases) -> str:
         """'' when *aliases* can be saved for skill *name*, else why not: an
@@ -198,6 +180,8 @@ class SkillRegistry:
 
     def all(self) -> list[dict]:
         self.refresh()
+        # plus the core fallbacks whose name nothing registered answers to
+        fallbacks = [s for name, s in CORE_SKILLS.items() if self.registered_name(name) is None]
         return [
             {
                 'name': s.name,
@@ -212,7 +196,7 @@ class SkillRegistry:
                 'plan': s.plan,
                 'aliases': list(s.aliases or []),
             }
-            for s in self._skills.values()
+            for s in [*self._skills.values(), *fallbacks]
         ]
 
     # ------------------------------------------------------------------
@@ -326,8 +310,9 @@ class SkillRegistry:
     @staticmethod
     def _defs(data) -> dict:
         known = set(SkillDef.__dataclass_fields__)
-        return {item['name']: SkillDef(**{k: v for k, v in item.items() if k in known})
-                for item in data or [] if isinstance(item, dict) and item.get('name')}
+        defs = [SkillDef(**{k: v for k, v in item.items() if k in known})
+                for item in data or [] if isinstance(item, dict) and item.get('name')]
+        return {s.name: s for s in defs if not _is_core_entry(s)}     # the fallback stands for those
 
     def _save(self):
         """Merge this process's skills into skills.json and adopt the result

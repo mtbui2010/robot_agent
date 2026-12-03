@@ -2,8 +2,8 @@
 (docs/server_warmup.md). It moves nothing and says nothing.
 
 What is warmed: every enabled server of the ``vlms`` and ``voices`` connections, and every ``SERVER_CONFIGS`` entry
-(its model on its connection). A ``visions`` connection loads only the models declared there. A robot with its own
-``warmup_servers`` replaces this one (core/skill_registry.py).
+(its model on its connection). A ``visions`` connection loads only the models declared there. It is the fallback of a
+robot without a saved ``warmup_servers`` of its own (core/skill_registry.py CORE_SKILLS).
 
 Result: ``{isdone, level, kinds: {kind: {level, servers: [{connection, idx, label, primary, ok, sec, error}]}},
 skipped: {kind: why}, msg}``. A chosen kind with nothing to load has no entry in ``kinds`` and is listed in ``skipped``.
@@ -32,8 +32,10 @@ LOAD_TIMEOUT = 300                                  # s; the first load of a lar
 
 def parse_kinds(raw: Any) -> tuple:
     """``kinds`` of the call (a list or 'a, b' text; None / empty = DEFAULT_KINDS) as a tuple in KINDS order."""
-    if not raw:
+    if raw is None or raw == '' or raw == []:
         return DEFAULT_KINDS
+    if not isinstance(raw, (str, list, tuple)):
+        raise ValueError(f"kinds must be a list or 'a, b' text, got {raw!r}")
     items = raw.split(',') if isinstance(raw, str) else raw
     items = [str(x).strip() for x in items]
     unknown = [x for x in items if x and x not in KINDS]
@@ -93,10 +95,12 @@ def _error_card(want: tuple, kind: Any) -> str:
     """The kind an unusable entry is shown under: its own, else the first chosen kind a role may have."""
     if kind in server_configs.KINDS:
         return kind
-    return next((k for k in want if k in server_configs.KINDS), want[0])
+    return next(k for k in want if k in server_configs.KINDS)
 
 
 def _add_roles(work: _Work, want: tuple, devices: Any) -> None:
+    if not any(k in server_configs.KINDS for k in want):
+        return                                              # no chosen kind holds a role: not read
     try:
         roles = server_configs.declared_roles()
     except server_configs.ServerRoleError as e:

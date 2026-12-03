@@ -58,16 +58,15 @@ def reload_skills():
     # aliases given to code skills, which skills_config does not carry.
     with sr.lock:
         sr.refresh(force=True)
-        kept = sr.plan_skills() + sr.core_entries()
+        plans = sr.plan_skills()
         aliases = {s.name: list(s.aliases) for s in sr._skills.values() if s.aliases}
         sr._skills.clear()
         sr.load_from_skill_configs(SKILL_CONFIGS)
-        for p in kept:
+        for p in plans:
             sr._skills.setdefault(p.name, p)
         for name, al in aliases.items():
             if name in sr._skills:
                 sr._skills[name].aliases = al
-        sr.add_core_skills(SKILL_CONFIGS)     # the robot's own skill of a core name replaces the core one
         sr._save()
     return {'ok': True, 'count': len(sr.all())}
 
@@ -102,8 +101,9 @@ def add_skill(skill: SkillIn):
     with sr.lock:                       # one edit at a time; see SkillRegistry
         sr.refresh(force=True)          # validate against what other machines saved
         error = sr.check_aliases(skill.name, skill.aliases)
-        if not error and sr.resolve(skill.name) not in (None, skill.name):
-            error = f'"{skill.name}" is an alias of skill "{sr.resolve(skill.name)}"'
+        taken = sr.registered_name(skill.name)      # a core fallback does not reserve its name
+        if not error and taken not in (None, skill.name):
+            error = f'"{skill.name}" is an alias of skill "{taken}"'
         if error:
             raise HTTPException(status_code=400, detail=error)
         if skill.type == 'plan':

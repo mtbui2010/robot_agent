@@ -37,9 +37,17 @@ server_role(role: str, kind: str | None = None) -> ServerRole | None
 
 ## `warmup_servers`
 
-The core registers this skill at every start (also over an old `skills.json`, and again on `POST /skills/reload`). A
-robot that declares a `warmup_servers` in `SKILL_CONFIGS`, or has one saved, keeps its own; a core entry saved earlier
-is replaced. It is not in any manifest and is never offered to a planner. It moves nothing and says nothing.
+A fallback the registry keeps in memory only (`CORE_SKILLS` in `core/skill_registry.py`); it is never written to the
+shared `skills.json`. It is listed and runs by name when nothing registered answers to `warmup_servers`:
+
+- Any saved or robot-registered skill, alias or differently written form of the name (`Warmup_Servers`) is used instead.
+- It does not reserve the name: an operator may add or rename a skill to it.
+- A robot's `SKILL_CONFIGS` is read as for any skill (first start, `POST /skills/reload`). A robot that adds its own
+  `warmup_servers` later, or whose saved one the operator deleted, gets the core one until a reload.
+- A copy of the core entry found in a `skills.json` is ignored (the next save drops it).
+- It cannot be edited or deleted as it is (`PUT` answers 404); add a skill of that name to replace it.
+
+It is not in any manifest and is never offered to a planner. It moves nothing and says nothing.
 
 `kinds` (a list or `'a, b'` text of `vlms`, `visions`, `voices`, `vlas`; not given: the first three):
 
@@ -57,7 +65,8 @@ Result: `{isdone, level, kinds: {kind: {level, servers}}, skipped, msg}`; a serv
 - A chosen kind with nothing to load is not in `kinds`; it is in `skipped` (`no model declared`) and in `msg`. The
   overall level is then at least `warn`, and `isdone` stays true. The dashboard shows `—` for that kind.
 - A bad entry is a failed row naming the role (negative `idx`). An entry with no usable `kind` is shown under the first
-  chosen kind a role may have.
+  chosen kind a role may have; when none is chosen (only `voices`), `SERVER_CONFIGS` is not read.
+- `kinds` that cannot be read (unknown name, not a list or text): `isdone` false, `level` `error`, `kinds` `{}`.
 - `isdone` is false only when some kind is at `error`.
 
 Tests (fake servers): `tests/test_core_warmup.py`, `tests/test_core_warmup_registration.py`.

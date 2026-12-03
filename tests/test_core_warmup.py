@@ -300,7 +300,19 @@ def test_a_group_that_is_not_a_dict_is_an_error(servers, robot):
     assert got['isdone'] is False and 'SERVER_CONFIGS' in got['msg']
 
 
-def test_unknown_kind_is_refused(robot):
+@pytest.mark.parametrize('configs', [{'detector': 'det-a'},
+                                     {'detector': {'kind': 'cameras', 'connection': 'vision', 'model': 'm'}},
+                                     ['det-a']])
+def test_a_bad_entry_does_not_fail_a_kind_that_holds_no_role(servers, robot, configs):
+    robot(Devices([voice_pool()]), configs)
+    got = warmup.warmup_servers(kinds='voices')
+    assert got['isdone'] is True and got['level'] == got['kinds']['voices']['level'] == 'ok'
+    assert list(got['kinds']) == ['voices'] and 'detector' not in got['msg']
+
+
+@pytest.mark.parametrize('kinds, why', [('audio', 'unknown kind audio'), (5, 'kinds must be'), (0, 'kinds must be'),
+                                        ({'vlms': 1}, 'kinds must be')])
+def test_kinds_that_cannot_be_read_are_refused(robot, kinds, why):
     robot(Devices())
-    got = warmup.warmup_servers(kinds='audio')
-    assert got['isdone'] is False and got['level'] == 'error' and 'unknown kind audio' in got['msg']
+    got = warmup.warmup_servers(kinds=kinds)
+    assert got['isdone'] is False and got['level'] == 'error' and got['kinds'] == {} and why in got['msg']
