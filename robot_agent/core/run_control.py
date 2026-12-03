@@ -29,6 +29,8 @@ import os
 import threading
 import time
 
+from . import estop
+
 _CANCEL = threading.Event()
 _LOCK = threading.Lock()
 
@@ -298,7 +300,8 @@ def begin_run(node=None) -> None:
                 mgr.bind_thread(None)      # this thread's old run is over
         except Exception:
             run = None
-        if run is not None and run.cancel_requested:
+        # a cancelled run and the emergency-stop latch keep the cancel flags up
+        if estop.latched() or (run is not None and run.cancel_requested):
             return
         _CANCEL.clear()
         _END_DIALOG.clear()

@@ -127,3 +127,32 @@ The core's household tables are gone: `HAZARD_RULES`, `RECEIVER_RULES`, `HAZARDS
 relied on them must declare a profile or loses the food-place and child rules (and the heard-refusal marks). `check_goal`
 takes the profile as its third argument and `enabled` (option keys) instead of `receivers=`. Behaviour of a pack that
 declares the same data is byte-identical (pins in the CHANGELOG).
+
+## Emergency stop
+
+A software stop of the agent for every robot and backend. It does **not** replace the hard button.
+
+| Route | Does |
+|---|---|
+| `GET /robot/estop` | `{estopped, hook}`; changes nothing |
+| `POST /robot/estop` | latches, calls the pack's `estop` hook, cancels the run, ROS goals, listens and teleop |
+| `POST /robot/estop/clear` | calls the pack's `estop_clear` hook and releases the latch only when it accepted |
+
+Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, run_id?}` with HTTP 200; read `ok`.
+
+| Case | `ok` | `code` | latch |
+|---|---|---|---|
+| stop confirmed | true | `""` | on |
+| the pack has no `estop` hook (only the agent stopped; the robot may still move) | false | `unsupported` | on |
+| the stop hook raised or answered `ok: false` / did not answer in 5 s | false | `hw_fault` or its code / `timeout` | on |
+| clear accepted (or a pack with no hook at all) | true | `""` | off |
+| the pack has a stop hook but no clear hook (clear the robot on the robot) | false | `unsupported` | off |
+| the clear hook failed | false | its code | stays |
+| pressed again while a clear ran (the robot is stopped again) | false | `estop` | on |
+
+While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agent/<name>/send` the same, a teleop
+switch-on is 409, and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
+that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop.
+
+Limits: the latch is in the agent process (a restart starts unlatched; a robot service keeps its own latch, which a clear
+also reaches), and a command line (`cli.py`) is another process that this latch does not cover.

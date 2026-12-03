@@ -7,6 +7,8 @@ differ from another robot's) and that site's name. Nothing is bundled: every val
 robot package's manifest cannot be loaded.
 """
 
+import logging
+
 from fastapi import APIRouter, HTTPException
 
 from ..core.pack import report
@@ -14,6 +16,7 @@ from ..state import current
 from . import models as M
 
 router = APIRouter()
+log = logging.getLogger('robot_agent.robot_info')
 
 
 def manifest_of(view, env, site) -> dict:
@@ -35,6 +38,26 @@ def pack_keys(view) -> dict:
         return {}
 
 
+def body_keys(view, node) -> dict:
+    """``{backend, provides, unsupported}`` as far as the pack's optional ``body_capabilities(node=...)`` hook says them;
+    ``{}`` when it has none or cannot answer now (e.g. its robot service is down)."""
+    ask = getattr(getattr(view, 'adapter', None), 'body_capabilities', None)
+    if not callable(ask):
+        return {}
+    try:
+        said = ask(node=node)
+    except Exception as e:                              # noqa: BLE001 - an additive part must never fail the old answer
+        log.warning(f'body_capabilities: {type(e).__name__}: {e}')
+        return {}
+    if not isinstance(said, dict):
+        return {}
+    out = {'backend': said['backend']} if isinstance(said.get('backend'), str) else {}
+    for key in ('provides', 'unsupported'):
+        if isinstance(said.get(key), list):
+            out[key] = [str(x) for x in said[key]]
+    return out
+
+
 @router.get('/robot/manifest', response_model=M.RobotManifest, **M.OPEN)
 def get_robot_manifest():
     from ..core.planning.robot import robot_for
@@ -43,4 +66,5 @@ def get_robot_manifest():
     view = robot_for(st.robot_pkg)
     if view is None:
         raise HTTPException(status_code=503, detail=f'the manifest of {st.robot_pkg!r} could not be loaded')
-    return manifest_of(view, dict(ENV), getattr(st, 'location', ''))
+    node = getattr(getattr(st, 'dm', None), '_ros_node', None)
+    return {**manifest_of(view, dict(ENV), getattr(st, 'location', '')), **body_keys(view, node)}

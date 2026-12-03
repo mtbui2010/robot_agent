@@ -240,7 +240,10 @@ def get_from_agent(agent_name: str):
 
 @router.post('/agent/{agent_name}/send')
 def send_to_agent(agent_name: str, params: dict = {}):
+    from ..core import estop
     from ..core.run_control import begin_run
+    if estop.latched():                     # a direct device command does not go through the skill registry
+        return estop.refusal(agent_name)
     node = current().dm._ros_node
     if node is None:
         return {'isdone': False, 'msg': 'No ROS node available'}

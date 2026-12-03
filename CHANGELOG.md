@@ -18,6 +18,12 @@ manifest format, the event schema). See `docs/contract.md`.
 - `RobotBus.call_service`: `request` may be a zero-argument callable, called only after the service is known to be there (the order of the old `align_shoes._ik`). `ROBOT_AGENT_ROS_PROFILE_STRICT=1`: an unknown `ROS_DISTRO` is a `BusConfigError`. `docs/bus.md`: "Adding a release" checklist.
 
 ## Unreleased
+### Uniform robot behaviour: codes `busy` / `unsupported`, an emergency stop, capabilities in the manifest
+- `FailureCode.BUSY` (`busy`: recovery wait_health 2 then stop) and `FailureCode.UNSUPPORTED` (`unsupported`: stop, never retried). New `contract.NOT_RUN_CODES`; a sensor answering one of them is no reading. Additive for robots; a client that lists the codes must add the two.
+- A skill that returns a code its manifest `errors` does not list is warned about (`$ROBOT_AGENT_SKILL_ERRORS=warn|strict|off`, default warn: results unchanged). `core/skill_errors.py`.
+- New `GET /robot/estop`, `POST /robot/estop`, `POST /robot/estop/clear`: latched stop, cancels runs, optional adapter hooks `estop` / `estop_clear` ([docs/safety.md](docs/safety.md)). Unused, nothing changes.
+- `GET /robot/manifest` also carries `backend`, `provides`, `unsupported` when the pack implements `body_capabilities`; otherwise the answer is the old one. `docs/contract.md` now lists `budget_exceeded` too.
+
 ### An `http` client connection can be a camera (2026-12-02)
 - 2026-12-02 `DeviceManager` now sets `is_camera` from the config of an `http` client connection (`is_client` true, the default), as it already did for `ros_topic` and `webrtc`. `GET /connects` then reports `is_camera: true`, and `WS /ws/camera/{id}` runs its on-demand path: each `{"capture": true}` POSTs to the connection's url and sends the `rgb` (base64 JPEG) of the JSON answer. Without `is_camera` (or for an `http` server) nothing changes (`is_camera` false, the socket refuses it as before). No new device type, no change in `api/camera.py`. Tests: `tests/test_http_camera.py` (2 of 5 fail without the fix). Not run on a robot.
 ### Fix: `run_parallel` passes the skill context to its threads (2026-11-24)

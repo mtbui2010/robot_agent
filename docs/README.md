@@ -18,7 +18,7 @@ Core design:
 - [heard_check.md](heard_check.md): option `heard_check`: a goal's own quote must be in what was heard
 - [heat_safety.md](heat_safety.md): option `heat_safety`: nothing that can burn goes on a heat source
 - [reach_check.md](reach_check.md): reachability check (TAMP-lite) between the plan and the arm
-- [safety.md](safety.md): the per-robot safety profile (hazard / place / receiver classes and rules as data), the engine, the `refusals` event key
+- [safety.md](safety.md): the per-robot safety profile (hazard / place / receiver classes and rules as data), the engine, the `refusals` event key; the emergency stop (routes, latch)
 - [metal_microwave.md](metal_microwave.md): the rule 'no metal in a microwave oven' as safety data (sources, words, gaps); no code
 - [run_manager.md](run_manager.md): run ids, one active run per robot, cancel / pause / inject, intent router
 - [fleet_seams.md](fleet_seams.md): what a fleet manager calls on one robot: `GET /robot/manifest`, `goals` / `client_ref` / `busy` on `/ws/agent`, option `goals_only`, read-only `WS /ws/events`

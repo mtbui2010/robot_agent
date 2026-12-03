@@ -8,7 +8,7 @@ Reading never switches anything on (GET). Switching OFF never needs a confirmati
 """
 from fastapi import APIRouter, HTTPException
 
-from ..core import run_control
+from ..core import estop, run_control
 from ..core.teleop import bridge
 from . import models as M
 
@@ -31,6 +31,8 @@ def list_teleop():
 def enable(name: str, body: M.TeleopEnableIn):
     row = _function(name)
     if body.on:
+        if estop.latched():
+            raise HTTPException(status_code=409, detail='the emergency stop is latched: clear it first')
         if not body.confirm:
             raise HTTPException(status_code=400, detail='confirm: switching teleop on moves the robot; a person must be next to it')
         if not row['available']:

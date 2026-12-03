@@ -62,7 +62,12 @@ def _pack_keys_in_schema(schema: dict) -> None:
         'pack': {'type': 'object', 'title': 'Pack', 'description': "the robot's pack header: schema, name, version, extends"},
         'goal_kinds': {'type': 'object', 'title': 'Goal Kinds', 'description': 'kind -> {feasible, needs, slots}'},
         'question_kinds': {'type': 'array', 'items': {'type': 'string'}, 'title': 'Question Kinds',
-                           'description': 'the kinds the robot\'s questions carry'}})
+                           'description': 'the kinds the robot\'s questions carry'},
+        'backend': {'type': 'string', 'title': 'Backend', 'description': 'what the robot pack runs on (body_capabilities)'},
+        'provides': {'type': 'array', 'items': {'type': 'string'}, 'title': 'Provides',
+                     'description': 'the capabilities this robot-backend pair serves'},
+        'unsupported': {'type': 'array', 'items': {'type': 'string'}, 'title': 'Unsupported',
+                        'description': 'declared by the robot, not served here (capability or capability/command)'}})
 
 
 class RobotManifest(_Open):
@@ -75,6 +80,21 @@ class RobotManifest(_Open):
     capabilities: dict = {}       # the manifest's `capabilities`
     places: list[str] = []        # the ENV keys of the ACTIVE site (the robot's own place names)
     site: str = ''                # the active site (location); '' when the configs have no sites
+
+
+# --- emergency stop ------------------------------------------------------------
+class EstopState(_Open):
+    estopped: bool                # the agent's latch: no command runs while true
+    hook: bool                    # the robot pack implements the stop; false: only the agent can stop
+
+
+class EstopResult(EstopState):
+    ok: bool
+    code: str = ''                # a FailureCode value when ok is false
+    msg: str = ''
+    cancelled: list = []
+    errors: dict = {}
+    run_id: Optional[str] = None
 
 
 # --- teleop ------------------------------------------------------------------

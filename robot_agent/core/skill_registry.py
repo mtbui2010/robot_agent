@@ -186,6 +186,9 @@ class SkillRegistry:
     def _execute(self, name: str, params: dict, node: Any = None,
                  log_fn=None) -> dict:
         from ..spoken import SpokenError, split_params, split_skill
+        from . import estop
+        if estop.latched():                         # nothing runs until the emergency stop is cleared
+            return estop.refusal(name)
         try:
             said_name, name = split_skill(name)     # '이동->move' runs move
         except SpokenError as e:
@@ -213,7 +216,9 @@ class SkillRegistry:
         if said_name:
             said['skill'] = (said_name, skill.name)
         with _spoken_scope(said):
-            return self._run_code(skill, name, params, node, log_fn)
+            out = self._run_code(skill, name, params, node, log_fn)
+        from .skill_errors import checked
+        return checked(skill.name, out)             # its code against the manifest's `errors`
 
     def _run_code(self, skill, name: str, params: dict, node: Any, log_fn) -> dict:
         if skill.type == 'internal':

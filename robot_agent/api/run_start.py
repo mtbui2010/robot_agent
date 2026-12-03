@@ -13,6 +13,8 @@ import contextlib
 import json
 import threading
 
+from ..core import estop
+
 _LOCK = threading.Lock()        # a keyed start: the lookup and the start are one step (two resends cannot both start)
 
 
@@ -78,6 +80,11 @@ def decide(mgr, data: dict, prompt, direct, user_id: str, role) -> tuple:
         if not direct and not str(prompt or '').strip() and act is None:
             # an empty prompt with no run to watch is no request: opening the socket to read must not start a run
             return 'empty', None, None
+        if estop.latched():             # no run starts until the emergency stop is cleared
+            if busy or ref is not None:            # a machine client reads `refused`, a dashboard shows `error`
+                return 'answer', _refused('estopped'), None
+            return 'answer', {'event': 'error', 'code': 'estop',
+                              'msg': 'the emergency stop is latched: clear it first'}, None
         start = mgr.start(goal=prompt, user_id=user_id, role=role, **({'client_ref': ref} if ref is not None else {}))
     if start.started:
         return 'start', None, start

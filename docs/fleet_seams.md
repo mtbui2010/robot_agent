@@ -44,6 +44,15 @@ The keys are left out (the answer is the six keys above) when the view has no re
 (pure: data in, data out) and `robot_info.pack_keys`. Switch off: there is none to set; a manager that does not read the keys is not
 affected, and the manager's own table stays the fallback for a robot that reports no `goal_kinds` (Step S27b).
 
+### What this robot-backend pair can do (additive)
+
+When the robot pack implements the adapter hook `body_capabilities(node=None)` ([contract](contract.md)), the answer also
+carries what it says, for example `"backend": "mujoco", "provides": ["base", "lidar"], "unsupported": ["camera"]`
+(`provides`: capabilities served; `unsupported`: declared by the robot but not served here, as `capability` or
+`capability/command`, the words of the robot service's `/capabilities` and `/health`). A key the hook does not give, a pack
+without the hook, or a hook that fails now (service down) leaves the key out: a reader must treat a missing key as "not
+known", not as "nothing is unsupported". `capabilities` stays the manifest's own mapping, unchanged.
+
 ## `WS /ws/agent`: the new fields of the first message
 
 ```json
