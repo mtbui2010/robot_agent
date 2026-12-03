@@ -379,8 +379,8 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "d422c2f9f7462805",
-    "format": "b69b437228696e32",
+    "prompt": "787dc93f6c9cfdf5",
+    "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"in\", \"object\": \"gizmo\", \"from\": \"shelf@loft\", \"to\": \"drawer@den\"}, {\"type\": \"close\", \"object\": \"drawer@den\", \"from\": \"\", \"to\": \"\"}]}"
    }

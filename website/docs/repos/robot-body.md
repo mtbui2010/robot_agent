@@ -1,6 +1,6 @@
 ---
 sources: [robot_body:README.md, robot_body:CLAUDE.md, robot_body:docs/backend.md, robot_body:docs/hardware.md, robot_body:docs/profile.md, robot_body:docs/service.md, robot_body:docs/ports.md, robot_body:docs/makefile.md, robot_body:docs/mujoco.md, robot_body:docs/isaac.md, robot_body:docs/symbolic.md, robot_body:docs/http_door.md]
-verified_at: {robot_body: 7704fe7 (local main, no remote), robot_agent: 047f973}
+verified_at: {robot_body: 7704fe7, robot_agent: 047f973}
 ---
 
 # Robot body (robot_body)
@@ -12,7 +12,7 @@ verified_at: {robot_body: 7704fe7 (local main, no remote), robot_agent: 047f973}
     - **A robot is data.** One `RobotProfile` file per robot is the single source for the simulator and the real robot. Every value is `sourced` (with a reference) or `assumed` (with a note).
     - **One backend interface**: MuJoCo, Isaac, symbolic, a fake, and for the real robot a `HardwareBackend` with an injected `Transport`. The real transport is not in this repo.
     - **Shared run rules**: a ports registry and `mk/robot.mk`, so every robot repo answers to `make run`, `terminate`, `status`, `logs`.
-    - The repo has no GitHub remote yet, so the code links on this page point at `main` and are **not checked on GitHub**. Nothing here touched a real robot.
+    - The code links on this page point at `main`, not at a pinned commit, and their line numbers were not checked again. Nothing here touched a real robot.
 
 !!! code "Where in the code"
     - Package `robot_body/` (stdlib and `pyyaml` only): `profile/`, `backend/`, `service/`, `ports/`, `door/`; shared make fragments in `mk/`; tests in `tests/`; docs in `docs/*.md`.
@@ -76,7 +76,7 @@ See [the map, picture 3](../start/map.md#make-run). In short: a slot per robot (
 
 ## How a robot repo uses it
 
-A robot repo's Makefile sets `ROBOT`, `SIM_MODES`, the container and the commands, then includes `$(ROBOT_BODY_DIR)/mk/robot.mk`. In the files read for this page, `kcare_robot` and `aiworker_robot` both do this. Beyond the Makefile, use varies: `aiworker_robot` reads the ports registry, and `kcare_robot` routes the house joints through the service core only with `HOUSE_CORE=1` (default off). Whether every robot repo is fully wired is **not checked**.
+A robot repo's Makefile sets `ROBOT`, `SIM_MODES`, the container and the commands, then includes `$(ROBOT_BODY_DIR)/mk/robot.mk`. In the files read for this page, `kcare_robot` and `aiworker_robot` both do this. Beyond the Makefile, use varies: `aiworker_robot` reads the ports registry and its sim scene server moves the model through the body's HTTP door and motion manager (local `main`, not yet on GitHub), and `kcare_robot` routes the house joints through the service core only with `HOUSE_CORE=1` (default off). Whether every robot repo is fully wired is **not checked**.
 
 ## What it needs
 

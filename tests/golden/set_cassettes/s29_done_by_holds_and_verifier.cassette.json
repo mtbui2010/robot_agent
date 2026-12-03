@@ -168,8 +168,8 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "a850eec5175a1175",
-    "format": "c5bb0375a30ca002",
+    "prompt": "cb19bc726dad1db4",
+    "format": "dcb7282f81fd3c4d",
     "head": "You turn a household robot task into goals. The robot is an assembly-lin",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"mount\", \"object\": \"bracket\", \"from\": \"bin\", \"to\": \"jig\"}]}"
    }

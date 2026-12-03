@@ -1,6 +1,6 @@
 ---
-sources: [robot_agent:robot_agent/api/agent.py, robot_agent:robot_agent/core/unified_agent.py, robot_agent:robot_agent/core/planning/assist_loop.py, robot_agent:robot_agent/core/planning/loop.py, robot_agent:robot_agent/core/planning/robot.py, robot_agent:robot_agent/core/planning/action_model.py, robot_agent:robot_agent/core/planning/backends/pyplanner_sage.py, robot_agent:robot_agent/core/planning/verify.py, robot_agent:robot_agent/core/skill_registry.py, robot_agent:robot_agent/contract/legacy_adapter.py, robot_agent:robot_agent/contract/types.py, robot_agent:robot_agent/connect/ros/node.py, robot_agent:robot_agent/observe/record.py, robot_agent:robot_agent/runtime.py, robot_agent:CLAUDE.md, robotapp:frontend/app/page.tsx, robotapp:frontend/lib/api.ts, robotapp:frontend/lib/planView.ts, kcare_robot:kcare_robot/main.py, kcare_robot:kcare_robot/configs/adapter.py, kcare_robot:kcare_robot/configs/skills_config.py, kcare_robot:kcare_robot/configs/common/skills.json, kcare_robot:kcare_robot/skills/mobile.py, embodiplan:embodiplan/__init__.py, embodiplan:embodiplan/sage.py, embodiplan:embodiplan/action_model.py, kcare_sim:sim/scripts/house_bridge.py]
-verified_at: {robot_agent: 5058637, robotapp: f30f0b52d969, kcare_robot: d4f5577b342e, embodiplan: 76da520, kcare_sim: a288298acede}
+sources: [robot_agent:robot_agent/api/agent.py, robot_agent:robot_agent/core/unified_agent.py, robot_agent:robot_agent/core/planning/assist_loop.py, robot_agent:robot_agent/core/planning/loop.py, robot_agent:robot_agent/core/planning/robot.py, robot_agent:robot_agent/core/planning/action_model.py, robot_agent:robot_agent/core/planning/backends/pyplanner_sage.py, robot_agent:robot_agent/core/planning/verify.py, robot_agent:robot_agent/core/skill_registry.py, robot_agent:robot_agent/contract/legacy_adapter.py, robot_agent:robot_agent/contract/types.py, robot_agent:robot_agent/connect/ros/node.py, robot_agent:robot_agent/observe/record.py, robot_agent:robot_agent/runtime.py, robot_agent:CLAUDE.md, robotapp:frontend/app/page.tsx, robotapp:frontend/lib/api.ts, robotapp:frontend/lib/planView.ts, kcare_robot:kcare_robot/main.py, kcare_robot:kcare_robot/configs/adapter.py, kcare_robot:kcare_robot/configs/skills_config.py, kcare_robot:kcare_robot/configs/common/skills.json, kcare_robot:kcare_robot/skills/mobile.py, embodiplan:embodiplan/__init__.py, embodiplan:embodiplan/sage.py, embodiplan:embodiplan/action_model.py, kcare_robot:sim/scripts/house_bridge.py]
+verified_at: {robot_agent: 5058637, robotapp: f30f0b52d969, kcare_robot: d4f5577b342e, embodiplan: 76da520, kcare_robot:sim/ a288298acede}
 ---
 # Architecture
 
@@ -22,7 +22,7 @@ flowchart TB
   R["Robot package<br/>kcare_robot: adapter, manifest, skills"]
   K["Connect layer<br/>robot_agent: device agents, ROS 2 node"]
   H["Real robot<br/>(ROS 2 drivers)"]
-  S["Physics simulation<br/>kcare_sim (MuJoCo)"]
+  S["Physics simulation<br/>kcare_robot sim/ (MuJoCo)"]
   Y["Symbolic simulator<br/>symbolic_robot (no ROS)"]
   D -- "HTTP and WebSocket" --> A
   A --> C
@@ -42,7 +42,7 @@ flowchart TB
 | Planner library | `embodiplan` | The planners and the one set of [action rules](glossary.md#action-model) that the hub's checks also use. | [Planners](../concepts/planners.md), [Planner library contract](../contracts/planner-library.md) |
 | Robot package | `kcare_robot` (the example) | The robot as data: the [manifest](glossary.md#manifest), the [adapter](glossary.md#adapter), the [skills](glossary.md#skill) and the per-[site](glossary.md#site) [connections](glossary.md#connections-json). | [Robot as data](../concepts/robot-as-data.md), [Robot package contract](../contracts/robot-package.md) |
 | Connect layer | `robot_agent` | One named [device agent](glossary.md#device-agent) per connection. A skill calls `node.agents['<name>']`. | [Robot, hardware and simulators](../contracts/robot-and-simulators.md) |
-| Hardware or simulator | the robot, `kcare_sim`, `symbolic_robot` | Answers on the same ROS 2 names (real robot, `kcare_sim`) or replaces the skills with a symbolic world (`symbolic_robot`). | [Robot, hardware and simulators](../contracts/robot-and-simulators.md) |
+| Hardware or simulator | the robot, `kcare_robot/sim/`, `symbolic_robot` | Answers on the same ROS 2 names (real robot, `kcare_robot/sim/`) or replaces the skills with a symbolic world (`symbolic_robot`). | [Robot, hardware and simulators](../contracts/robot-and-simulators.md) |
 
 Two rules from the hub's own notes keep the layers apart. Dependencies in the hub run one way, `contract` <- `model` <- `plan` / `execute` <- `interact` <- `api` ([`CLAUDE.md` rule 2](https://github.com/mtbui2010/robot_agent/blob/3269923/CLAUDE.md#L9), reasons in `docs/rules.md` of the hub repo). And `embodiplan` is imported in only two places in the hub, `core/planning/backends/` and `core/planning/action_model.py` ([rule 3](https://github.com/mtbui2010/robot_agent/blob/3269923/CLAUDE.md#L10)), so the planner library stays replaceable.
 
@@ -75,7 +75,7 @@ The engine reads goal kinds, actions, verifiers, recovery rules and phrases from
 
 ## One command from the dashboard to the robot and back
 
-The example: the person types "Bring the apple from the desk to the dining table" in the dashboard. The planner choice is `sage` (an [AssistLoop](glossary.md#assistloop) around the SAGE planner). The robot package is `kcare_robot`, and the robot is the simulated one in `kcare_sim`.
+The example: the person types "Bring the apple from the desk to the dining table" in the dashboard. The planner choice is `sage` (an [AssistLoop](glossary.md#assistloop) around the SAGE planner). The robot package is `kcare_robot`, and the robot is the simulated one in `kcare_robot/sim/`.
 
 !!! warning "Not run end to end"
     The whole chain was **not run**: it needs ROS 2, a simulator and a language model. Every line number below was checked in the files at the pinned commits. The loop part (steps 5 to 7 and 10) was exercised offline on the hub's fake robot with a scripted language model and a scripted planner; see [Run the whole system](run-the-system.md#a-fully-offline-with-the-hubs-fake-robot). That run replaces the adapter, the skill registry and the planner, so it does not exercise steps 1 to 4, 8 or 9.
@@ -86,7 +86,7 @@ sequenceDiagram
   participant H as robot_agent
   participant E as embodiplan
   participant K as kcare_robot
-  participant S as kcare_sim
+  participant S as kcare_robot sim
   D->>H: 1-2 WebSocket /ws/agent, first message
   H->>H: 3 UnifiedAgent.run picks the loop
   H->>K: 4 load the adapter
@@ -145,9 +145,9 @@ sequenceDiagram
     - That call lands in the hub's connect layer: [`ActionClientAgent.send` (`connect/ros/node.py:316`)](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/connect/ros/node.py#L301-L320). Real robot only: it needs ROS 2.
     - Deeper: [Skills and failures](../concepts/skills-and-failures.md), [Robot, hardware and simulators](../contracts/robot-and-simulators.md).
 
-9. **The wire: a ROS 2 action, and the pose back.** Repos: `kcare_robot` (data), `kcare_sim` or the real robot.
+9. **The wire: a ROS 2 action, and the pose back.** Repos: `kcare_robot` (data and `sim/`) or the real robot.
     - Each site's `connections.json` (under `kcare_robot/configs/locations/<site>/`) has an entry `mobile_move` of type `ros_action` with the action name `/navigate_to_pose` and the interface `nav2_msgs/action/NavigateToPose`. Only these three values were read; no hosts.
-    - The physics simulation answers on the same name: [`house_bridge.py:722`](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/sim/scripts/house_bridge.py#L722) creates the action server `'/navigate_to_pose'`. It publishes the base pose on [`/robot_pose/mobile_pose`](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/sim/scripts/house_bridge.py#L704-L705) as a `PoseStamped`.
+    - The physics simulation answers on the same name: [`house_bridge.py:739`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/scripts/house_bridge.py#L739) creates the action server `'/navigate_to_pose'`. It publishes the base pose on [`/robot_pose/mobile_pose`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/scripts/house_bridge.py#L720-L721) as a `PoseStamped`.
     - The pose is read by the `mobile_pose` skill ([`skills/mobile.py:24-31`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/kcare_robot/skills/mobile.py#L24-L31)) and by the adapter's `pose()` ([`configs/adapter.py:111`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/kcare_robot/configs/adapter.py#L111-L115)), which the hub's reconcile uses. Real robot or physics simulation only.
     - Deeper: [Robot, hardware and simulators](../contracts/robot-and-simulators.md).
 
@@ -170,7 +170,7 @@ sequenceDiagram
 | Hub server (steps 2, 3, 11) | ROS 2 by default: [`runtime.py:141-152`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/runtime.py#L141-L152) imports `rclpy` and stops if it is missing, unless `ROBOT_AGENT_ROS=off` (`0`, `false` or `no` also work) is set for a simulated robot package | Read in code, not run. |
 | Understand and plan (step 5) | A language model server, set as an `llm` entry in `connections.json` | Scripted model only (fake run). |
 | Gate, guard, bind, verify (steps 6, 7, 10) | Python only; the hub's tests run them on a fake robot with no ROS | Exercised on the fake robot. |
-| Skill and wire (steps 8, 9) | ROS 2 and the real robot, or `kcare_sim` (MuJoCo, a GPU, ROS 2 in a container) | Not run. Not on a real robot either. |
+| Skill and wire (steps 8, 9) | ROS 2 and the real robot, or `kcare_robot/sim/` (MuJoCo, a GPU, ROS 2 in a container) | Not run. Not on a real robot either. |
 
 The symbolic simulators skip steps 8 and 9: `symbolic_robot` replaces the skills and the connect layer with a symbolic world. They need a hub that starts without ROS: set `ROBOT_AGENT_ROS=off` (see the `runtime.py` link above); the default stays on. See [Run the whole system](run-the-system.md#b-the-symbolic-simulator-with-the-hub).
 

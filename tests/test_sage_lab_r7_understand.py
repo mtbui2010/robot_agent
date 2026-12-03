@@ -111,8 +111,8 @@ def test_goals_first_orders_properties_and_required(make_assist):
     loop = make_assist(FakeRobot(ENV, {}), FakeLLM(), ScriptedPlanner([]), understand_goals_first="1")
     sc = loop._understand_schema()
     assert list(sc["properties"])[0] == "goals" and sc["required"][0] == "goals"
-    assert set(sc["properties"]) == {"status", "reason", "reason_type", "question", "goals"}
-    assert set(sc["required"]) == {"status", "reason", "question", "goals"}
+    assert set(sc["properties"]) == {"status", "reason", "reason_type", "question", "goals", "stop", "prohibitions"}
+    assert set(sc["required"]) == {"status", "reason", "question", "goals", "stop", "prohibitions"}
 
 
 # ── understand_views ──

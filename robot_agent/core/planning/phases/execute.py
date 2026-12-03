@@ -234,6 +234,9 @@ class ExecutePhase:
     def _run_step(self, r, st):
         """Guard, bind, run and check one step: _NEXT, _DONE (goals reached) or _STOP."""
         a, o, started = st["action"], st["object"], time.time()
+        if why := self.options.query("forbids_step", r, st):      # the person said not to: never run (user_commands)
+            yield self._finish(r, "refused", refusal="prohibition", msg=f"{a} {o}: {why}", say=f"I will not do that: {why}.")
+            return _STOP
         new = yield from self.options.decide_flow("on_step", r, st)      # e.g. reach_delivery: a stale put-down becomes a hand-over
         if new is not None:
             st = new

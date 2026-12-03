@@ -370,7 +370,7 @@ def test_the_prompt_the_model_gets_equals_the_reference_and_calls_the_hook_once(
     b = _call(AssistLoop, {"understand_schema_strict": True}, [GOOD], (("user", "the desk"),), note="NOTE", pivot="x")
     assert a == b
     prompt = b[1][0][0]
-    assert "ROBOT-ABILITIES" in prompt and "PLACES" in prompt and "ANSWERS" in prompt and "WORLD" in prompt and "NOTE" in prompt
+    assert "ROBOT-ABILITIES" in prompt and "PLACES" not in prompt and "ANSWERS" in prompt and "holding=" in prompt and "NOTE" in prompt
     assert "|PIVOT" in prompt and "Write \"said\" and \"content\"" in prompt
     assert b[4].count("on_understand_prompt") == 1 and b[4].count("on_understand_schema") == 1
 
