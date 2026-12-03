@@ -104,7 +104,7 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "e454ad0253016df0",
+    "prompt": "3ac4eb81deeb8eba",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"mug\", \"from\": \"counter@kitchen\", \"to\": \"me\"}]}"

@@ -18,6 +18,9 @@ manifest format, the event schema). See `docs/contract.md`.
 - `RobotBus.call_service`: `request` may be a zero-argument callable, called only after the service is known to be there (the order of the old `align_shoes._ik`). `ROBOT_AGENT_ROS_PROFILE_STRICT=1`: an unknown `ROS_DISTRO` is a `BusConfigError`. `docs/bus.md`: "Adding a release" checklist.
 
 ## Unreleased
+### Understand prompt: put away with no place, rooms, a thing after a message (2026-12-04)
+- "Put it away" with no place said is an `on` goal with `to` "" (the loop asks where); a room said with a place is part of it ("desk in room a"); in one sentence that tells someone something and then brings a thing with no receiver, the thing goes to that person. Golden hashes updated (prompt only).
+
 ### Safety: hand-over to anyone, payload by the object's head
 - Safety profile: the reserved receiver `anyone` in a rule (every person: ENV person, hand-over, the speaker). Receiver classes also name a recipient the ENV has no entry for (its words, no `to_said`). Additive; [docs/safety.md](docs/safety.md).
 - `limits.objects`: a name matches only as the object's head (last words), no longer any word of it ("microwave popcorn" is not a microwave). A resample no longer brings back an object over the limits. `tests/test_safety_person_and_payload.py`.

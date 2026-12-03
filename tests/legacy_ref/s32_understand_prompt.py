@@ -38,16 +38,19 @@ Return JSON:
 - goals: one per object to move / container to open, in order, listed also when the status is unsafe or infeasible:
   {{"type": "on", "object": <object>, "from": <place the user says it is on, or "">, "to": <place the user says to put it,
   "me" when the user wants it given to them, or "">}}; "in" = put into a drawer or another container (to = the container); "open" / "close": object = the drawer or whatever is to be opened, from/to "".{goal_kinds}
+  To put something away when no place is said, use "on" with to "".
+  In one sentence that says to tell someone something and then to bring a thing, naming no receiver for it, the thing goes
+  to that same person.
   Object names: lower case English ("tennis ball", "red cup"); "said": the user's own words for it, in their
   language ("\ube68\uac04 \ucef5"); for "say", "content": only the message to pass on, in the user's words.
   Places: a plain lower case English name of the place the user said ("fridge", "storage shelf 2", "charging dock"), never an
-  id, never a room or a detail the user did not say; "from_said" / "to_said": the user's own words for that place, in
-  their language.
+  id, never a room or a detail the user did not say; a room the user says with the place is part of it ("desk in room a");
+  "from_said" / "to_said": the user's own words for that place, in their language.
   Name a place with the everyday English for the words said, never a more specific kind than the word said. A word in a
   place's name ("locked cabinet") only names the place: whether it is open, locked or full is not judged here.
 
 Task: {task}{original}
 {dialogue}"""
 
-SHA256 = "ee935b4b4951ac2d91c2f0d78c9853804696f807d8c45ab183fea760a0d167dd"
-LENGTH = 3396
+SHA256 = "3db6db722697888769f338a1afb60fa40c717ff9225b8c546e8278e32fe8f90a"
+LENGTH = 3680
