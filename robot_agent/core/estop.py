@@ -1,7 +1,7 @@
 """The agent's software emergency stop: latched until a person clears it (docs/safety.md). It does not replace the hard button.
 
 :func:`press` latches, calls the robot pack's ``estop(node=...)`` hook and cancels the run and the ROS work in flight.
-While latched every skill, direct device send, teleop switch-on and new run is refused. :func:`clear` calls the pack's
+While latched every skill, direct device send or client-device read, teleop switch-on (by any path) and new run is refused. :func:`clear` calls the pack's
 ``estop_clear(node=...)`` hook and releases the latch only when the robot accepted. The latch lives in this process: a
 restarted agent starts unlatched (a robot service keeps its own latch, which :func:`clear` also reaches).
 
@@ -30,6 +30,11 @@ _PRESSES = [0]                 # counts presses, so that a clear can see one tha
 
 def latched() -> bool:
     return _LATCH.is_set()
+
+
+def presses() -> int:
+    """How often the stop was pressed: a caller compares it around a send to see a press that arrived meanwhile."""
+    return _PRESSES[0]
 
 
 def reset() -> None:

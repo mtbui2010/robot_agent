@@ -3,6 +3,11 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-04 (safety: nothing enables a controller while the emergency stop is latched)
+- **Fixed (critical):** `POST /recorder/start` switched teleop on while the latch was set. It is now 409 when a teleop function is configured; `TeleopBridge.command` refuses everything but `disable` / `speed` while latched, for every caller, and sends `disable` again when a press arrives during an `enable`.
+- `GET /agent/<name>/get` of a service / action client (it sends a request) is 409 while latched.
+- **Fixed:** the stop's teleop `disable` could be lost when its publisher was created by that very message. The publisher is now created at the first listing, and a `disable` with no matched reader yet is repeated in the background (`connect/ros/teleop_topics.py`). One failing function no longer keeps `stop_all` from switching off the others. Tests: `tests/test_estop_motion_paths.py`.
+
 ## 2026-12-03 (security fixes: odd paths, planner imports, request-chosen servers and folders)
 - **Fixed (critical):** a trailing `%0A` in the path skipped every local-only rule and still reached the route. A state-changing request or websocket whose path has a control character is now 403 from every caller; rules ignore the server's `root_path`, as the router does (`api/origin_guard.py`, `tests/test_path_tricks.py`).
 - **Stricter:** a request may not name `package.module:Class` as `planner` / `generator` (`/ws/agent`: `error` event; `GET /planner/prompt`: 400) unless `ROBOT_AGENT_PLANNER` / `ROBOT_AGENT_SAGE_GENERATOR` declares that value. Run options `understand_url`, `translate_url`, `dialog_url`, `repair_url`, `trace_dir` only from the robot computer (`api/request_limits.py`, [docs/safety.md "What a request may choose"](docs/safety.md#what-a-request-may-choose)).

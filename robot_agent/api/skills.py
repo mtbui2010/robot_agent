@@ -231,6 +231,10 @@ def get_from_agent(agent_name: str):
     agent = node.agents.get(agent_name)
     if agent is None:
         raise HTTPException(status_code=404, detail=f'No device agent "{agent_name}"')
+    from ..core import estop
+    # get() of a service / action client sends a request, which may start motion
+    if estop.latched() and 'client' in getattr(agent, 'conn_type', ''):
+        raise HTTPException(status_code=409, detail=f'{agent_name}: the emergency stop is latched; clear it first')
     try:
         value = agent.get()
     except Exception as e:

@@ -151,8 +151,13 @@ Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, run_id?}` 
 | pressed again while a clear ran (the robot is stopped again) | false | `estop` | on |
 
 While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agent/<name>/send` the same, a teleop
-switch-on is 409, and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
+switch-on is 409 (also through `POST /recorder/start` with a configured teleop function; recording without one is allowed),
+`GET /agent/<name>/get` of a service or action client is 409 (it sends a request), and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
 that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop.
+
+Every teleop command goes through `TeleopBridge.command`, which refuses anything but `disable` and `speed` while latched.
+The command publisher is created at the first listing; a `disable` sent before a reader is matched is repeated in the
+background for up to 10 s (`connect/ros/teleop_topics.py`). A teleop node that appears later than that does not get it.
 
 A run the stop ends says so: its `stopped` / `done` events carry `msg: "Stopped by the emergency stop"` and
 `code: "estop"` (also when the latch was cleared before the run ended). A user's cancel keeps

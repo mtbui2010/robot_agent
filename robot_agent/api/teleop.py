@@ -40,6 +40,8 @@ def enable(name: str, body: M.TeleopEnableIn):
         if run_control.manager().active() is not None:
             raise HTTPException(status_code=409, detail='a run is in flight: cancel it first')
     if not bridge().command(name, 'enable' if body.on else 'disable'):
+        if body.on and estop.latched():         # pressed after the check above
+            raise HTTPException(status_code=409, detail='the emergency stop is latched: clear it first')
         raise HTTPException(status_code=503, detail='ROS is not up on this agent')
     return {'ok': True}
 
