@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-03 (emergency stop can be cleared from another device)
+- `POST /robot/estop/clear` also accepts a page whose `Origin` host equals the request's `Host`, when that host is an IP address or this machine's name (`<name>`, `<name>.local`): a dashboard opened on another device can clear. Other domain names stay 403 even when both headers agree (DNS rebinding); forwarded headers are not read; the stop stays open to everyone. `api/clear_origin.py` (the same rule as robot_fleet), `docs/safety.md`, `tests/test_clear_origin.py`.
+
 ## 2026-12-03 (emergency stop clear is not open to other web sites)
 - `POST /robot/estop/clear` answers 403 to a non-loopback `Origin` (as robot_fleet does); stopping stays open to everyone. `tests/test_uniform_estop.py`.
 

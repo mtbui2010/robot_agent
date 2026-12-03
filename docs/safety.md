@@ -154,9 +154,20 @@ While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agen
 switch-on is 409, and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
 that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop.
 
-`POST /robot/estop/clear` with an `Origin` other than `localhost`, `127.0.0.1` or `[::1]` is 403, so a web page cannot
-release the latch (pressing the stop is open to every origin). A program sends no `Origin`. A dashboard opened under
-the machine's network address cannot clear: open it as `localhost`, or clear through robot_fleet.
+Who may release the latch (`api/clear_origin.py`; pressing the stop is open to every origin):
+
+| `POST /robot/estop/clear` | answer |
+|---|---|
+| no `Origin` (a program, robot_fleet) | cleared |
+| `Origin` is loopback (`localhost`, `127.x`, `[::1]`) | cleared |
+| `Origin` names the same host as the request's `Host` (ports may differ) and that host is an IP address or this machine's name (`<name>`, `<name>.local`) | cleared |
+| anything else: another host, any other domain name even when `Origin` and `Host` agree (DNS rebinding), `null`, a malformed or repeated header | 403 |
+
+So a dashboard opened on another device can clear when the browser reaches it and the agent under one address, for example
+`http://192.168.1.5:3007` driving `http://192.168.1.5:8001`. `X-Forwarded-*` and `Forwarded` are not read; behind a proxy
+that rewrites `Host`, clearing from another device is refused. The dashboard asks the operator to have the robot in sight;
+the server cannot check that. Every web page served from the same address (any port) passes this rule, and so does any
+program on the network: it is a guard against other web sites, not authentication.
 
 Limits: the latch is in the agent process (a restart starts unlatched; a robot service keeps its own latch, which a clear
 also reaches), and a command line (`cli.py`) is another process that this latch does not cover.
