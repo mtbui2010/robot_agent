@@ -6,7 +6,9 @@ manifest format, the event schema). See `docs/contract.md`.
 ## 2026-12-04 (safety: the robot bus is closed while the emergency stop is latched)
 - **Behaviour change:** `RobotBus.publish`, `call_service`, `send_action`, a controller switch that activates something, and the sending methods of `agent.raw` raise the new `BusEstopped` (a `BusRejected`) while latched. A disable (switch with nothing to activate), a `.../_action/cancel_goal` call, the stop path and reads are never refused.
 - New: `estop.stop_command(build)`: a skill that drives a command channel declares the command that stops it; the core sends it once at the press (`core/stop_commands.py`). A failed one makes the press answer `ok: false` with `errors.stop_command`.
-- A thread started from a stop path belongs to it while that path is open (`connect/stop_gate.py` wraps `threading.Thread.start`), so a pack hook may hold and switch in threads it joins.
+- The stop pass belongs to one thread; nothing inherits it (no new thread, pool worker or task). A pack hook that sends from a thread of its own hands it over: `Thread(target=stop_gate.carry(work))`; `run_parallel` does. `threading.Thread.start` is not patched.
+- A nested `stop_path()` opens its own pass and restores the previous one.
+- Service and action client agents also refuse while latched, also on a node made after the press. `agent.raw`'s blocking `call` / `send_goal` check and send in one step (as `call_async` / `send_goal_async` plus a wait).
 - **Fixed:** a connection's `cancel_func` that publishes its stop was refused by the topic gate (it runs in a thread of `cancel_all`).
 
 ## 2026-12-04 (safety: nothing enables a controller while the emergency stop is latched)

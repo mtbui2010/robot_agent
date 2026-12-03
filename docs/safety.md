@@ -176,7 +176,7 @@ and `FakeBus`) and the sending methods of `agent.raw`. The bus and `raw` raise `
 | Passes while latched | Why |
 |---|---|
 | the pack's `estop` / `estop_clear` hooks, the node's cancel hooks, each agent's `cancel` (a `cancel_func` too) | the stop path |
-| threads started from those, only while that hook is still running (join them) | a hook may work in parallel |
+| threads those hand the pass to (`stop_gate.carry`, `run_parallel`), only while that hook is still running (join them) | a hook may work in parallel |
 | a controller switch that activates nothing; a call to `.../_action/cancel_goal` | a disable or a cancel can only stop |
 | the stop command a running skill declared (below), once | the only thing a skill can get out |
 
@@ -194,6 +194,11 @@ runs outside the stop path, so it can read but not send; a vector with a NaN or 
 raises, or is not ready in 5 s, is reported (`ok: false`, `errors.stop_command`) and does not delay the hook. Nothing is
 repeated by a later press, and a block opened while already latched sends nothing. Limits (clipping) and freshness of the
 values are the skill's job. A press first waits up to 0.2 s for sends already under way, so that no older target follows.
+
+The pass belongs to one thread: no new thread, pool worker or asyncio task inherits it. A pack hook that sends from a
+thread of its own wraps its target, `threading.Thread(target=stop_gate.carry(work))`; `carry` cannot open a pass.
+A service or action client agent also refuses while latched (a node made after the press too). The blocking
+`raw.call` / `raw.send_goal` check and send in one step under the gate, then wait outside it.
 
 `stop_gate.stop_path()` is the core's: a pack or skill does not call it. Not covered: a skill that reaches past these doors
 (`agent.executor`, its own rclpy node or `get_bus()` in another process), and goals a skill sent with `send_action`

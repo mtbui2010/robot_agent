@@ -110,3 +110,16 @@ def test_a_stop_hook_may_call_a_service_while_the_node_is_cancelled(node_module)
     node._cancel_hooks.append(lambda: seen.append(client._node_cancelled()))
     node.cancel_all()
     assert seen == [False] and client._node_cancelled() is True
+
+
+@pytest.mark.parametrize('kind', ['ServiceClientAgent', 'ActionClientAgent'])
+def test_a_latch_from_before_the_node_existed_stops_service_and_action_sends(node_module, kind):
+    """``restore()`` presses before the node exists: the node was never cancelled, the latch alone must refuse."""
+    estop.press(None)
+    agent = getattr(node_module, kind).__new__(getattr(node_module, kind))
+    agent.id, agent.node, agent.executor = 'x', cancel_node(node_module, []), MagicMock()
+    agent.encode_func = agent.decode_func = lambda data, msg=None: data
+    agent.do_log_msg, agent.connected, agent.wait_until_done, agent.timeout = False, True, False, None
+    agent.data_interface, agent._futures, agent._future_lock = MagicMock(), [], threading.Lock()
+    out = agent.send(data={})
+    assert out['isdone'] is False and agent.executor.method_calls == []

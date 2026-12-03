@@ -1,9 +1,11 @@
 """While the emergency stop is latched the robot bus sends nothing: no publish, service, action, controller enable or
 ``agent.raw`` send. What stops the robot still goes out: the pack's stop hooks (and the threads they join), cancel hooks,
 cancel requests, disables, and the stop command a running skill declared (``estop.stop_command``), exactly once."""
+import asyncio
 import threading
 import time
 import types
+from concurrent.futures import Future, ThreadPoolExecutor
 
 import pytest
 
@@ -96,10 +98,12 @@ def test_a_disable_and_a_cancel_are_never_blocked(bus):
 
 
 def test_the_stop_hook_may_send_also_from_threads_it_joins(monkeypatch, bus):
-    """A pack hook that holds the arm and switches controllers in a thread of its own (kcare does)."""
+    """A pack hook that holds the arm and switches controllers in a thread of its own (kcare does): it hands the pass
+    to that thread with ``stop_gate.carry``."""
     def hook(node=None):
         bus.command(ARM).publish([0.0])
-        thread = threading.Thread(target=lambda: bus.controllers(ControllerGroupSpec('arm')).switch(ENABLE))
+        switch = stop_gate.carry(lambda: bus.controllers(ControllerGroupSpec('arm')).switch(ENABLE))
+        thread = threading.Thread(target=switch)
         thread.start()
         thread.join()
         return {'isdone': True}
@@ -116,9 +120,16 @@ def test_a_thread_born_in_a_stop_hook_loses_the_pass_when_the_hook_ends(monkeypa
         go.wait(2.0)
         out.append(send_everything(bus))
 
-    thread = threading.Thread(target=worker)
-    use_pack(monkeypatch, estop=lambda node=None: thread.start() or {'isdone': True})
+    threads = []
+
+    def hook(node=None):
+        threads.append(threading.Thread(target=stop_gate.carry(worker)))     # even one that was handed the pass
+        threads[0].start()
+        return {'isdone': True}
+
+    use_pack(monkeypatch, estop=hook)
     estop.press()
+    thread = threads[0]
     go.set()
     thread.join()
     assert out == [['publish', 'switch', 'service', 'action']] and sent(bus) == []
@@ -131,6 +142,57 @@ def test_a_thread_started_by_a_skill_while_latched_has_no_pass(bus):
     thread.start()
     thread.join()
     assert out == [False]
+
+
+def test_the_gate_does_not_patch_how_python_starts_threads():
+    assert threading.Thread.start.__module__ == 'threading'
+
+
+def test_no_thread_or_pool_worker_inherits_the_pass(monkeypatch, bus):
+    out = {}
+
+    def passes(name):
+        out[name] = stop_gate.in_stop_path()
+
+    def hook(node=None):
+        thread = threading.Thread(target=passes, args=('thread',))
+        thread.start()
+        thread.join()
+        with ThreadPoolExecutor(max_workers=1) as pool:
+            pool.submit(passes, 'pool').result()
+
+        async def run():
+            await asyncio.to_thread(passes, 'to_thread')        # copies the contextvars context
+        asyncio.run(run())
+        return {'isdone': True}
+
+    use_pack(monkeypatch, estop=hook)
+    assert estop.press()['ok']
+    assert out == {'thread': False, 'pool': False, 'to_thread': False}
+
+
+def test_a_pool_worker_holds_a_carried_pass_only_for_that_call():
+    with ThreadPoolExecutor(max_workers=1) as pool:
+        with stop_gate.stop_path():
+            assert pool.submit(stop_gate.carry(stop_gate.in_stop_path)).result() is True
+            assert pool.submit(stop_gate.in_stop_path).result() is False
+
+
+def test_carry_outside_a_stop_path_gives_no_pass_and_takes_none_away():
+    plain = stop_gate.carry(stop_gate.in_stop_path)
+    assert plain() is False
+    with stop_gate.stop_path():
+        assert plain() is True
+
+
+def test_a_nested_stop_path_opens_its_own_pass_and_restores_the_outer_one():
+    with stop_gate.stop_path():
+        with stop_gate.stop_path():
+            handed = stop_gate.carry(stop_gate.in_stop_path)
+        assert stop_gate.in_stop_path() is True            # the outer pass is back
+        assert handed() is False                           # what the inner block handed out ended with it
+        assert stop_gate.in_stop_path() is True
+    assert stop_gate.in_stop_path() is False
 
 
 def test_a_connections_cancel_func_may_publish_its_stop(node_module):
@@ -274,8 +336,15 @@ def test_the_ros2_adapter_publishes_calls_and_switches_nothing_while_latched():
         b.close()
 
 
+def answered(value):
+    future = Future()
+    future.set_result(value)
+    return future
+
+
 class RawThing:
-    """A stand-in rclpy publisher / client / action client."""
+    """A stand-in rclpy publisher / client / action client. As in rclpy, the blocking ``call`` / ``send_goal`` send
+    through the object's own async method and then wait."""
 
     def __init__(self, srv_name=''):
         self.srv_name, self.sent, self.depth = srv_name, [], 3
@@ -285,15 +354,18 @@ class RawThing:
 
     def call_async(self, req):
         self.sent.append('call_async')
+        return answered(f'answer to {req}')
 
     def call(self, req):
-        self.sent.append('call')
+        return self.call_async(req).result()
 
-    def send_goal_async(self, goal):
+    def send_goal_async(self, goal, **kwargs):
         self.sent.append('send_goal_async')
+        result = answered(f'result of {goal}')
+        return answered(types.SimpleNamespace(get_result_async=lambda: result))
 
-    def send_goal(self, goal):
-        self.sent.append('send_goal')
+    def send_goal(self, goal, **kwargs):
+        return self.send_goal_async(goal, **kwargs).result().get_result_async().result()
 
 
 def raw_of(module, thing):
@@ -313,8 +385,69 @@ def test_agent_raw_sends_nothing_while_latched_also_when_taken_before_the_press(
     with stop_gate.stop_path():
         raw.publish(1)
     estop.clear()
-    raw.call(1)
-    assert thing.sent == ['publish', 'call']
+    assert raw.call(1) == 'answer to 1' and raw.send_goal(2) == 'result of 2'
+    assert thing.sent == ['publish', 'call_async', 'send_goal_async']
+
+
+@pytest.mark.parametrize('name, sender', [('call', 'call_async'), ('send_goal', 'send_goal_async')])
+def test_a_blocking_raw_send_under_way_ends_before_the_stop_command_goes_out(bus, node_module, name, sender):
+    """The latch check and the send are one step: a press in between waits, so the stop command is the last one."""
+    holds_seen_by_the_old_send, entered = [], threading.Event()
+
+    class Slow(RawThing):
+        pass
+
+    def slow(self, *args, **kwargs):
+        entered.set()
+        time.sleep(0.1)                             # still on its way out while the stop is pressed
+        holds_seen_by_the_old_send.append(len(published(bus)))
+        return getattr(RawThing, sender)(self, *args, **kwargs)
+
+    setattr(Slow, sender, slow)
+    raw = raw_of(node_module, Slow())
+    thread = threading.Thread(target=lambda: getattr(raw, name)(1))
+    thread.start()
+    entered.wait(1.0)
+    with estop.stop_command(hold):
+        estop.press()
+    thread.join()
+    assert holds_seen_by_the_old_send == [0] and published(bus) == [('arm', [0.5, -0.5])]
+
+
+def test_waiting_for_a_blocking_raw_answer_holds_up_no_other_send(node_module):
+    waiting, answer = threading.Event(), Future()
+
+    class Unanswered(RawThing):
+        def call_async(self, req):
+            waiting.set()
+            return answer
+
+    raw, other, out = raw_of(node_module, Unanswered()), RawThing(), []
+    thread = threading.Thread(target=lambda: out.append(raw.call(1)))
+    thread.start()
+    waiting.wait(1.0)
+    sender = threading.Thread(target=lambda: raw_of(node_module, other).publish(1))
+    sender.start()
+    sender.join(1.0)
+    assert other.sent == ['publish'] and out == []
+    answer.set_result('late')
+    thread.join(1.0)
+    assert out == ['late']
+
+
+def test_a_blocking_raw_call_keeps_its_timeout_and_its_errors(node_module):
+    failed = Future()
+    failed.set_exception(RuntimeError('server died'))
+    answers = [Future(), failed]                    # the first is never answered
+
+    class Client(RawThing):
+        def call_async(self, req):
+            return answers.pop(0)
+
+    raw = raw_of(node_module, Client())
+    assert raw.call(1, timeout_sec=0.05) is None
+    with pytest.raises(RuntimeError, match='server died'):
+        raw.call(1)
 
 
 def test_agent_raw_may_always_cancel_goals(node_module):
