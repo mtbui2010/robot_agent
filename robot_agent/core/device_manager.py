@@ -152,7 +152,7 @@ class DeviceManager:
 
                 overrides = {}
                 for key in ('data_interface', 'encode_func', 'decode_func',
-                            'cancel_func', 'timeout'):
+                            'cancel_func', 'timeout', 'fail_on_abort'):
                     val = config.get(key)
                     if not val:
                         continue

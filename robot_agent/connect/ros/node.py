@@ -305,6 +305,9 @@ class ActionClientAgent(NodeAgent):
                          encode_func, decode_func, response_func, do_log_msg, **kwargs)
         self.feedback_status = None
         self.timeout = kwargs.pop('timeout', None)
+        # Opt-in per connection: an ABORTED goal is a failure (navigation). Off by
+        # default because a gripper aborts on a normal stall.
+        self.fail_on_abort = bool(kwargs.pop('fail_on_abort', False))
         # Goal handles accepted by the server and not finished yet — what
         # cancel() sends cancel_goal_async() to.
         self._goal_handles = []
@@ -394,13 +397,18 @@ class ActionClientAgent(NodeAgent):
             outcome = future.result()
             # A cancelled goal still carries a Result message, and decode_func
             # would read its default fields as a success — kaair's action
-            # results are plain structs. Only CANCELED is special-cased: an
-            # ABORTED goal keeps decoding as it always did, since servers like
+            # results are plain structs. An ABORTED goal keeps decoding unless the
+            # connection sets fail_on_abort, since servers like
             # GripperActionController abort on a perfectly normal stall.
             status = getattr(outcome, 'status', None)
             if status is not None and status == _STATUS_CANCELED:
                 printif(f'{"=" * 5}{self.id}: Goal cancelled', do_print=self.do_log_msg)
                 self.rev_data = {'isdone': False, 'msg': f'{self.id}: goal cancelled'}
+                self._forget_goal(getattr(future, '_goal_handle', None))
+                return
+            if self.fail_on_abort and status is not None and status == _STATUS_ABORTED:
+                printif(f'{"=" * 5}{self.id}: Goal aborted', do_print=self.do_log_msg)
+                self.rev_data = {'isdone': False, 'msg': f'{self.id}: goal aborted'}
                 self._forget_goal(getattr(future, '_goal_handle', None))
                 return
             result = outcome.result
