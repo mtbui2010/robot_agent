@@ -109,7 +109,7 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "d7b1a76e14876b47",
+    "prompt": "6be376e9442da24a",
     "format": "bd8839868b5a18bb",
     "head": "You turn a household robot task into goals. The robot can: move to a pla",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"in\", \"object\": \"bracket\", \"from\": \"bin\", \"to\": \"tote\"}]}"

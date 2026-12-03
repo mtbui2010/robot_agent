@@ -77,13 +77,13 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "69aa1d78e3e31a9f",
+    "prompt": "b4cfa48e4961cb95",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"mug\", \"from\": \"\", \"to\": \"table\"}]}"
    },
    {
-    "prompt": "9acd83b241a14d7b",
+    "prompt": "0fbece85378c6c65",
     "format": "4c878e5e9d2015e4",
     "head": "You turn a household robot task into goals. The robot is a mobile manipu",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"mug\", \"from\": \"\", \"to\": \"dining table\"}]}"
