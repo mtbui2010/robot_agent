@@ -1,6 +1,6 @@
 ---
-sources: [robot_agent:pyproject.toml, robot_agent:Makefile, robot_agent:robot_agent/runtime.py, robot_agent:robot_agent/app_factory.py, robot_agent:robot_agent/connect/llm/__init__.py, robot_agent:tests/fakes.py, kcare_robot:Makefile, kcare_robot:README.md, kcare_robot:CLAUDE.md, kcare_robot:kcare_robot/main.py, kcare_robot:pyproject.toml, robotapp:Makefile, robotapp:CLAUDE.md, robotapp:frontend/lib/api.ts, kcare_sim:README.md, kcare_sim:Makefile, kcare_sim:mk/mujoco.mk, kcare_sim:mk/issac.mk, kcare_sim:docs/mujoco_flow.md, kcare_sim:docs/issac_flow.md, kcare_sim:sim/scripts/setup_sim.sh, kcare_sim:sim/README.md, kcare_sim:sim/scripts/run_house.sh, kcare_sim:sim/scripts/sync_kcare_code.sh, kcare_sim:symbolic/serve.py, symbolic_robot:README.md, symbolic_robot:Makefile, symbolic_robot:symbolic_robot/server.py, embodiplan:pyproject.toml]
-verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, robotapp: 4a810a3717ab, robot_body: 7704fe7, aiworker_robot: d1fa280, symbolic_robot: 587664465e76, embodiplan: 76da520}
+sources: [robot_agent:pyproject.toml, robot_agent:Makefile, robot_agent:robot_agent/runtime.py, robot_agent:robot_agent/app_factory.py, robot_agent:robot_agent/connect/llm/__init__.py, robot_agent:tests/fakes.py, kcare_robot:Makefile, kcare_robot:README.md, kcare_robot:CLAUDE.md, kcare_robot:kcare_robot/main.py, kcare_robot:pyproject.toml, robotapp:Makefile, robotapp:CLAUDE.md, robotapp:frontend/lib/api.ts, kcare_robot:sim/README.md, kcare_robot:sim/Makefile, kcare_robot:sim/mk/mujoco.mk, kcare_robot:sim/mk/issac.mk, kcare_robot:sim/docs/mujoco_flow.md, kcare_robot:sim/docs/issac_flow.md, kcare_robot:sim/scripts/setup_sim.sh, kcare_robot:sim/README.md, kcare_robot:sim/scripts/run_house.sh, kcare_robot:sim/scripts/sync_kcare_code.sh, kcare_robot:sim/symbolic/serve.py, symbolic_robot:README.md, symbolic_robot:Makefile, symbolic_robot:symbolic_robot/server.py, embodiplan:pyproject.toml]
+verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, robotapp: 4a810a3717ab, robot_body: 7704fe7, aiworker_robot: 701c456 (local main - not yet on GitHub), symbolic_robot: 587664465e76, embodiplan: 76da520}
 ---
 # Run the whole system
 
@@ -13,7 +13,7 @@ This page lists, for four set-ups, what each repo needs to start, in which order
     - Where the repos do not say what to do, this page says "not documented" and points at the file.
 
 !!! note "A hub that starts without ROS 2"
-    From `3269923` the hub reads `ROBOT_AGENT_ROS`. With `off` (also `0`, `false`, `no`) it imports no `rclpy` and starts no node; the default is `on`, so a real robot behaves as before ([`runtime.py:141-150`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/runtime.py#L141-L150)). The older pin `ad501cf15ece` had no switch: it stopped with an error when ROS 2 was missing. The two symbolic simulators set the switch ([`symbolic_robot/server.py:74`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/symbolic_robot/server.py#L74), [`kcare_sim/symbolic/serve.py:56`](https://github.com/mtbui2010/kcare_sim/blob/c6e32368f1cf/symbolic/serve.py#L56)), so they need a hub at that revision or later. The MuJoCo set-up in this workspace runs against a synced copy of the hub; it was not compared with `3269923`. The switch was read in the code; no simulator was started. See [known pitfalls](../reference/known-pitfalls.md).
+    From `3269923` the hub reads `ROBOT_AGENT_ROS`. With `off` (also `0`, `false`, `no`) it imports no `rclpy` and starts no node; the default is `on`, so a real robot behaves as before ([`runtime.py:141-150`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/runtime.py#L141-L150)). The older pin `ad501cf15ece` had no switch: it stopped with an error when ROS 2 was missing. The two symbolic simulators set the switch ([`symbolic_robot/server.py:74`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/symbolic_robot/server.py#L74), [`kcare_robot/sim/symbolic/serve.py:56`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/symbolic/serve.py#L56)), so they need a hub at that revision or later. The MuJoCo set-up in this workspace runs against a synced copy of the hub; it was not compared with `3269923`. The switch was read in the code; no simulator was started. See [known pitfalls](../reference/known-pitfalls.md).
 
 ## What each set-up needs
 
@@ -198,7 +198,7 @@ The old repo `kcare_sim` is gone: its house is now the simulation part (`sim/`) 
 
 Ports follow the slot formula: `kcare_robot` is slot 0 (sim API 8201 mujoco, 8202 issac, 8203 symbolic) and `aiworker_robot` is slot 1 (8211 mujoco, 8212 issac). Dashboard: add `http://<host>:<sim API port>` as a robot. The old port 8001 is no longer used by the scheme.
 
-Real dry-run output of `aiworker_robot` (`DOCKER=echo make -n run SIM=mujoco`, 2026-12-03), the last line of which starts the scene server and the API in the container:
+Real dry-run output of `aiworker_robot` (`DOCKER=echo make -n run SIM=mujoco`, 2026-12-03), the last line of which starts the scene server and the API in the container. It was captured before motion became the default; the current recipe also passes `MOTION=1` (read from `mk/mujoco.mk`, not re-run):
 
 ```text
 echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e SCENE_PORT=9011 -e ROS_DISTRO=humble -e ROS_DOMAIN_ID=51 aiworker_humble bash scripts/run_scene.sh start
@@ -207,9 +207,9 @@ echo exec -w /sim -e SCENE=workbench_pick_place -e ROBOT=ffw_bg2 -e PORT=8211 -e
 What each robot repo adds:
 
 - **kcare_robot** (`sim/`): the MuJoCo house with the robot's own ROS names, an Isaac mode and a symbolic mode. The two VLA drawer nodes start only when asked (`VLA=1` in the old flow; not re-checked after the merge) and need `vlaserve` on port 11450 with a policy loaded. See [kcare_robot, simulation part](../repos/kcare-robot.md#simulation-part).
-- **aiworker_robot**: a MuJoCo scene server (three workshop scenes) and the API, with four ROS camera topics. See [aiworker_robot](../repos/aiworker-robot.md). The first run builds the image, runs pip and downloads about 85 MB of robot model.
+- **aiworker_robot**: a MuJoCo scene server (three workshop scenes) and the API, with four ROS camera topics and 16 skills. Motion is on by default (`MOTION=0` turns it off) and then listens on this machine only (local `main`, not yet on GitHub). See [aiworker_robot](../repos/aiworker-robot.md). The first run builds the image, runs pip and downloads about 85 MB of robot model.
 
-**Isaac Lab (not run, unverified by its authors).** `make run SIM=issac` exists in both repos. `aiworker_robot` says in `docs/isaac.md`: "Status: UNVERIFIED ... Nothing below has run". Treat it as unverified.
+**Isaac Lab (not run for this page).** `make run SIM=issac` exists in both repos. In `aiworker_robot` it is a view of the scene, with no API and no control; its `docs/isaac.md` (local `main`, not yet on GitHub) says the scene path was run in a container and the `make run` wrapper only as a dry run.
 
 The code of the hub, the robot package and the planner library reaches the container from sibling folders (`aiworker_code.pth` in `aiworker_robot`). How `kcare_robot` does it after the merge (the old synced copy `sim/kcare_code`) was not re-checked.
 

@@ -12,6 +12,7 @@ from pathlib import Path
 import pytest
 
 from legacy_ref import s16b_understand_prompt as old
+from legacy_ref import s32_understand_prompt as new
 from robot_agent.core.pack import prompts
 from robot_agent.core.planning import assist_loop
 
@@ -25,24 +26,24 @@ def test_the_reference_copy_is_the_recorded_constant():
     assert len(old.LEGACY_UNDERSTAND_PROMPT) == old.LEGACY_LENGTH
 
 
-def test_the_pack_file_is_the_old_constant_byte_for_byte():
+def test_the_pack_file_is_the_reference_copy_byte_for_byte():
     raw = FILE.read_bytes()
-    assert raw == old.LEGACY_UNDERSTAND_PROMPT.encode("utf-8")
-    assert hashlib.sha256(raw).hexdigest() == old.LEGACY_SHA256
+    assert raw == new.PROMPT.encode("utf-8") and len(new.PROMPT) == new.LENGTH
+    assert hashlib.sha256(raw).hexdigest() == new.SHA256
     assert not raw.endswith(b"\n") and b"\r" not in raw
 
 
 def test_the_engines_name_is_a_view_of_the_file():
-    assert assist_loop.UNDERSTAND_PROMPT == old.LEGACY_UNDERSTAND_PROMPT
+    assert assist_loop.UNDERSTAND_PROMPT == new.PROMPT
     assert assist_loop.UNDERSTAND_PROMPT is prompts.text("understand")
     assert prompts.text("understand") is prompts.text("understand")          # read once
     assert prompts.pick(prompts.default_folders(), "understand") == FILE
 
 
-def test_the_format_slots_are_the_old_ones():
+def test_the_format_slots_are_the_old_ones_without_the_places_list():
     def slots(t):
         return [n for _, n, _, _ in string.Formatter().parse(t) if n is not None]
-    assert slots(assist_loop.UNDERSTAND_PROMPT) == slots(old.LEGACY_UNDERSTAND_PROMPT)
+    assert slots(assist_loop.UNDERSTAND_PROMPT) == [s for s in slots(old.LEGACY_UNDERSTAND_PROMPT) if s != "places"]
     assert set(slots(old.LEGACY_UNDERSTAND_PROMPT)) == {"abilities", "cannot", "places", "answers", "robot", "goal_kinds", "task",
                                                         "original", "dialogue"}
 

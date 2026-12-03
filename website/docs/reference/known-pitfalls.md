@@ -1,6 +1,6 @@
 ---
-sources: [robot_agent:robot_agent/skill_configs.py, robot_agent:robot_agent/new_robot.py, robot_agent:robot_agent/contract/types.py, robot_agent:robot_agent/runtime.py, robot_agent:robot_agent/core/skill_registry.py, robot_agent:robot_agent/api/skills.py, robot_agent:robot_agent/api/events.py, robot_agent:robot_agent/app_factory.py, robot_agent:robot_agent/connect/codecs.py, robot_agent:robot_agent/contract/manifest.py, robot_agent:Makefile, robot_agent:pyproject.toml, robot_agent:README.md, robot_agent:docs/contract.md, kcare_robot:kcare_robot/skills/_recognition_helpers.py, kcare_robot:kcare_robot/configs/skills_config.py, kcare_robot:kcare_robot/configs/common/skills.json, kcare_robot:kcare_robot/configs/locations/, kcare_robot:CLAUDE.md, robotapp:scripts/dump_openapi.py, robotapp:frontend/lib/generated/openapi.json, robotapp:frontend/lib/planView.ts, symbolic_robot:bench/suites/home/planners/robot_agent_adapter.py, symbolic_robot:symbolic_robot/domains/home/configs/manifest.yaml, kcare_sim:README.md]
-verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, robotapp: f30f0b52d969, symbolic_robot: f55ace24c3b4, kcare_sim: a288298acede}
+sources: [robot_agent:robot_agent/skill_configs.py, robot_agent:robot_agent/new_robot.py, robot_agent:robot_agent/contract/types.py, robot_agent:robot_agent/runtime.py, robot_agent:robot_agent/core/skill_registry.py, robot_agent:robot_agent/api/skills.py, robot_agent:robot_agent/api/events.py, robot_agent:robot_agent/app_factory.py, robot_agent:robot_agent/connect/codecs.py, robot_agent:robot_agent/contract/manifest.py, robot_agent:Makefile, robot_agent:pyproject.toml, robot_agent:README.md, robot_agent:docs/contract.md, kcare_robot:kcare_robot/skills/_recognition_helpers.py, kcare_robot:kcare_robot/configs/skills_config.py, kcare_robot:kcare_robot/configs/common/skills.json, kcare_robot:kcare_robot/configs/locations/, kcare_robot:CLAUDE.md, robotapp:scripts/dump_openapi.py, robotapp:frontend/lib/generated/openapi.json, robotapp:frontend/lib/planView.ts, symbolic_robot:bench/suites/home/planners/robot_agent_adapter.py, symbolic_robot:symbolic_robot/domains/home/configs/manifest.yaml, kcare_robot:sim/README.md]
+verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, robotapp: f30f0b52d969, symbolic_robot: f55ace24c3b4, kcare_robot:sim/ a288298acede}
 ---
 
 # Known pitfalls
@@ -15,7 +15,7 @@ verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, robotapp: f30f0b5
 
 Entries are grouped: core and contract, API and dashboard, simulators and benchmark, docs and setup. "Not run" means I read the code but did not start the system (no robot, ROS, simulator or LLM is available here).
 
-Link base for the code links below: `https://github.com/mtbui2010/<repo>/blob/<sha>/<path>`. The shas are `robot_agent` `3269923`, `kcare_robot` `d4f5577b342e`, `robotapp` `f30f0b52d969`, `symbolic_robot` `f55ace24c3b4`, `kcare_sim` `a288298acede`.
+Link base for the code links below: `https://github.com/mtbui2010/<repo>/blob/<sha>/<path>`. The shas are `robot_agent` `3269923`, `kcare_robot` `d4f5577b342e`, `robotapp` `f30f0b52d969`, `symbolic_robot` `f55ace24c3b4`. Links into `kcare_robot/sim/` use `4d8c55c`.
 
 ## Core and contract
 
@@ -99,7 +99,7 @@ Link base for the code links below: `https://github.com/mtbui2010/<repo>/blob/<s
 
 ### P8. The "no ROS" switch exists now, but a simulated start was not run
 
-**Symptom.** `symbolic_robot` and the symbolic mode of `kcare_sim` set `ROBOT_AGENT_ROS=off`. At the earlier pin of this site the hub at `main` did not read it and needed ROS.
+**Symptom.** `symbolic_robot` and the symbolic mode in `kcare_robot/sim/` set `ROBOT_AGENT_ROS=off`. At the earlier pin of this site the hub at `main` did not read it and needed ROS.
 
 **Cause.** The hub at `3269923` reads the variable: [`runtime.py:141-152`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/runtime.py#L141-L152) skips the `rclpy` import and init when it is `0`, `off`, `false` or `no`. The default is on, so a real robot behaves as before. This was read from the code; a start of a symbolic server with it was **not run**. The module `connect/ros/node.py` still imports `rclpy` at its top, and the ROS node is built only on first use.
 
@@ -120,15 +120,15 @@ Link base for the code links below: `https://github.com/mtbui2010/<repo>/blob/<s
 
 **Read more.** [Benchmark a planner](../guides/benchmark-a-planner.md); [`symbolic_robot`](../repos/symbolic-robot.md).
 
-### P10. A kcare skill the simulator README names is removed in the working tree
+### P10. Simulation documents still name a deleted kcare skill
 
-**Symptom.** `kcare_sim`'s README says the trained drawer policy is called from the kcare skill `vla_drawer_open` ([`README.md:14-15`](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/README.md#L14-L15)).
+**Symptom.** Documents of the simulation part say the trained drawer policy is called from the kcare skill `vla_drawer_open` ([`docs/sim/mujoco_flow.md:76`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/docs/sim/mujoco_flow.md#L76)).
 
-**Cause.** At the pinned commit, `kcare_robot` registers it ([`skills_config.py:53`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/kcare_robot/configs/skills_config.py#L53)). The **uncommitted** working tree of `kcare_robot` on this machine removes that line and adds `'vla_stack'`. This is not in any commit, so it may or may not reach the repo. The skill is also in the tracked `skills.json` (see P4), so which one runs depends on which file loads.
+**Cause.** That skill is deleted; the robot's settings only mention it as the source of some values ([`configs/tasks.py:325`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/kcare_robot/configs/tasks.py#L325)). The VLA skills registered now are `vla_stack`, `pi0.5_act`, `vla_pick_approach` and `pick_vla` ([`skills_config.py`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/kcare_robot/configs/skills_config.py#L13-L20)).
 
-**Avoid.** Check the `skills_config.py` and `skills.json` of the revision you run before you follow the README.
+**Avoid.** Check `skills_config.py` and `skills.json` of the revision you run before you follow a document.
 
-**Read more.** [kcare_robot, simulation part (`sim/`, formerly the repo `kcare_sim`)](../repos/kcare-robot.md#simulation-part).
+**Read more.** [The robot as a body, VLA skill](../start/body.md#vla); [kcare_robot, simulation part](../repos/kcare-robot.md#simulation-part).
 
 ## Docs and setup
 
@@ -175,7 +175,7 @@ Link base for the code links below: `https://github.com/mtbui2010/<repo>/blob/<s
 | P7 | API | 8 events not in schema | `api/events.py`; loops' `r.ev(...)` | Ignore unknown events |
 | P8 | simulators | No-ROS switch in the code, start not run | `runtime.py:141-152` | Set `ROBOT_AGENT_ROS=off` for a simulated robot |
 | P9 | benchmark | Globals patched; hub revision of results unknown | `robot_agent_adapter.py`, `manifest.py:86` | Use the named revision |
-| P10 | kcare | `vla_drawer_open` removed in working tree | `skills_config.py:53` (committed) | Check your revision |
+| P10 | kcare | Sim documents name the deleted `vla_drawer_open` | `docs/sim/mujoco_flow.md:76` | Check your revision |
 | P11 | docs | README out of date | `README.md:18, 29-33, 96` | Use this site |
 | P12 | setup | `embodiplan` required and optional | `pyproject.toml:24, 55-59` | Install it first |
 | P13 | setup | No pyyaml in default `python3` | machine property | Use an interpreter with pyyaml |

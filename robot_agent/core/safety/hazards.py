@@ -2,11 +2,11 @@
 robot says are in the robot's safety profile (``profile.py``, docs/safety.md).
 
 A rule is (object: a hazard class or regexes) x (place: a place class or a regex on the place key, OR receiver: a receiver
-class). ``find_rule`` returns the first rule that fires for a goal, ``check_goal`` the sentence of it.
+class, or ``anyone``: every person). ``find_rule`` returns the first rule that fires for a goal, ``check_goal`` the sentence.
 
 Evaluation (``mode``): ``off`` none; ``profile`` (alias ``core``) the profile's place rules, then the legacy manifest list
-``safety.hazards`` ({objects | hazard, places, say}); ``pack`` the legacy list only. Receiver rules (the destination or the
-person a delivery is near is a person entry of a receiver class) run in every mode but ``off``. A rule with ``enabled_by`` runs
+``safety.hazards`` ({objects | hazard, places, say}); ``pack`` the legacy list only. Receiver rules (who receives the goal,
+``receiver_class.recipient_classes``) run in every mode but ``off``. A rule with ``enabled_by`` runs
 only when that option key is in ``enabled``. A goal kind not in ``profile.checks`` is not looked at. An object is the goal's
 ``object`` and ``said`` text, lower case; the hazard class words are the union over all languages of the profile.
 """
@@ -18,7 +18,7 @@ from typing import NamedTuple, Optional
 
 from .place_class import place_class
 from .profile import EMPTY, Rule
-from .receiver_class import receiver_class
+from .receiver_class import receiver_class, recipient_classes
 
 NOT_SAFE = "that is not safe"
 
@@ -48,7 +48,7 @@ def _place_hit(rule: Rule, to, pc: str, declared) -> bool:
 
 
 def _receiver_hit(rule: Rule, goal: dict, places, profile) -> bool:
-    return any(key and receiver_class(places, key, profile) in rule.receivers for key in (goal.get("to"), goal.get("near_person")))
+    return bool(recipient_classes(goal, places, profile) & set(rule.receivers))
 
 
 def find_rule(goal: dict, places, profile=EMPTY, pack_rules=(), mode: str = "profile", enabled=()) -> Optional[Verdict]:

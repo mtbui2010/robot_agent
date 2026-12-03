@@ -9,7 +9,7 @@ from __future__ import annotations
 
 import re
 
-from .profile import EMPTY
+from .profile import ANYONE, EMPTY
 
 
 def _names(places, key, fields) -> list:
@@ -31,4 +31,24 @@ def receiver_class(places, key, profile=EMPTY) -> str:
     return ""
 
 
-__all__ = ["receiver_class"]
+def _named_class(name: str, profile) -> str:
+    """The class whose words name a recipient the ENV has no entry for ("the operator" on a site with no people), else ''."""
+    text = str(name or "").replace("_", " ").lower()
+    return next((cls for cls, pats, _f in profile.receiver_classes if any(re.search(p, text) for p in pats)), "")
+
+
+def recipient_classes(goal: dict, places, profile=EMPTY) -> set:
+    """Who receives ``goal``: ``ANYONE`` plus the classes the recipient belongs to; empty when it only goes to a place."""
+    found = {ANYONE} if goal.get("hand") or goal.get("to_person") else set()   # a hand-over, or the speaker
+    env = getattr(places, "env", {}) or {}
+    for field in ("to", "near_person"):
+        key = goal.get(field) or ""
+        if (env.get(key) or {}).get("person"):
+            found |= {ANYONE, receiver_class(places, key, profile)}
+        # not on the ENV and not a place the person described (no ``to_said``): the name's own words
+        elif key and key not in env and field == "to" and not goal.get("to_said") and (cls := _named_class(key, profile)):
+            found |= {ANYONE, cls}
+    return found - {""}
+
+
+__all__ = ["ANYONE", "receiver_class", "recipient_classes"]
