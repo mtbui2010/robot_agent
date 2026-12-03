@@ -3,6 +3,7 @@ person's own words (from_said / to_said), and the loop grounds those names on it
 
 import json
 
+import pytest
 from fakes import FakeLLM, FakeRobot, ScriptedPlanner
 
 from robot_agent.core.planning import said_places
@@ -38,6 +39,13 @@ def test_the_prompt_states_the_general_safety_rules_once():
     for rule in ("cleaning chemicals do not go with food", "hot thing is not handed to a person", "not shut inside",
                  "lane where vehicles or people pass", "over the robot's limit"):
         assert UNDERSTAND_PROMPT.count(rule) == 1, rule
+
+
+def test_the_prompt_says_how_to_read_anything_else_and_how_to_name_a_place():
+    text = " ".join(UNDERSTAND_PROMPT.split())
+    for rule in ('"anything else"', "never a more specific kind than the word said", "only names the place",
+                 "also when the status is unsafe or infeasible", "into a drawer or another container"):
+        assert rule in text, rule
 
 
 def test_the_loop_sends_no_site_data_to_the_model(make_assist, env, tmp_path):
@@ -153,3 +161,36 @@ def test_a_room_marker_is_not_offered_next_to_real_places():
     site = {"coffee_table@living": {"aliases": ["zubo"]}, "sofa@living": {}, "desk@study": {}}
     found = said_places.candidates(Places(dict(site)), "living room table", "zubo", "dak the cup mo zubo")
     assert found and not [k for k in found if k.startswith("@")]
+
+
+FLOOR = {"entry table@entry": {"aliases": ["entry table"]}, "main bench@bench": {"aliases": ["main bench"]},
+         "label shelf@packing": {"aliases": ["label shelf"]}, "desk@study": {"aliases": ["desk"]}}
+
+
+@pytest.mark.parametrize("name,said,task", [
+    ("table", "zubo", "dak the cup mo zubo"), ("shelf", "zubo", "dak the cup mo zubo"),
+    ("table", "table", "put the cup on the table"), ("shelf", "shelf", "put the cup on the shelf")])
+def test_a_generic_word_is_asked_even_when_only_one_name_holds_it(make_assist, env, tmp_path, name, said, task):
+    goal, question = ground(make_assist, env, tmp_path, move(name, to_said=said), task, FLOOR)
+    assert question is not None and goal["to"] not in FLOOR
+
+
+def test_a_generic_source_is_searched_not_picked(make_assist, env, tmp_path):
+    goal, question = ground(make_assist, env, tmp_path, move("desk", frm="table", from_said="zubo", to_said="desk"),
+                            "take the cup mo zubo to the desk", FLOOR)
+    assert (goal["from"], goal["to"], question) == ("", "desk@study", None)
+
+
+@pytest.mark.parametrize("kind", ["go", "open"])
+def test_a_generic_word_is_asked_for_a_drive_and_a_door(make_assist, env, tmp_path, kind):
+    site = {"tool cabinet@crib": {"openable": True}, "desk@study": {}}
+    goal = ({"type": "go", "object": "", "from": "", "to": "cabinet", "to_said": "zubo"} if kind == "go" else
+            {"type": "open", "object": "cabinet", "said": "zubo", "from": "", "to": ""})
+    _goal, question = ground(make_assist, env, tmp_path, goal, "dak mo zubo", site)
+    assert question is not None
+
+
+def test_the_persons_own_name_of_the_place_is_not_generic(make_assist, env, tmp_path):
+    site = {"dining table@kitchen": {"aliases": ["dining table", "식탁"]}, "desk@study": {}}
+    goal, question = ground(make_assist, env, tmp_path, move("table", to_said="식탁"), "컵을 식탁에 놔", site)
+    assert (goal["to"], question) == ("dining table@kitchen", None)

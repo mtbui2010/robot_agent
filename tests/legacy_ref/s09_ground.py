@@ -25,6 +25,10 @@ class RefGround:
         if not k and not words(g["object"]):
             drawers = [p for p in places.keys if places.openable(p)]
             k = drawers[0] if len(drawers) == 1 else None
+        if k and said and said_places.generic(places, k, g["object"], said, task):
+            g["to"] = ""                                           # a bare "cabinet": confirm which
+            return g, speech.LocalText("q_which_x", {"what": said, "options": [k]},
+                                       text=f"Which {said} do you mean: {k.replace('@', ' in the ')}?")
         g["object"] = k or g["object"]; g["to"] = k or ""
         return g, (None if k else speech.LocalText("q_which_drawer", {"verb": g["type"]},
                                                    text=f"Which drawer should I {g['type']}?"))
@@ -58,10 +62,11 @@ class RefGround:
                   and "floor" not in places.head(k).lower()]
             if ok:
                 c = ok[:1]
-        if len(c) == 1 and c[0] in places.env:
+        spoke = said_places.spoken(g, "to_said", task)
+        if len(c) == 1 and c[0] in places.env and not said_places.generic(places, c[0], v, spoke, f"{task} {latest}"):
             g["to"] = c[0]
             return g, None
-        opts = places.in_room(c[0][1:]) if len(c) == 1 else c
+        opts = places.in_room(c[0][1:]) if len(c) == 1 and c[0].startswith("@") else c
         nice = [k.replace("@", " in the ") for k in (opts or places.keys[:4])]
         return g, speech.LocalText("q_which_place", {"options": list(opts or places.keys[:4])},
                                    text=f"Which place do you mean: {' or '.join(nice)}?")
@@ -113,12 +118,15 @@ class RefGround:
                 if (slot == "from" and not said and len(c) == 1 and c[0] in places.env and not places.said(c[0], task)
                         and memory.where(g["object"]) != c[0]):
                     c = []                                # the model made up where it is: search instead
-                if len(c) == 1 and not c[0].startswith("@"):
+                vague = len(c) == 1 and c[0] in places.env and said_places.generic(places, c[0], v, said, f"{task} {latest}")
+                if vague and slot == "from":
+                    c = []                                # a bare "table" as the source: search, do not pick one
+                if len(c) == 1 and not c[0].startswith("@") and not vague:
                     g[slot] = c[0]
                 elif slot == "from" and not c:
                     g[slot] = ""                      # unknown source: search for it
                 else:
-                    opts = places.in_room(c[0][1:]) if len(c) == 1 else c
+                    opts = places.in_room(c[0][1:]) if len(c) == 1 and c[0].startswith("@") else c
                     if slot == "from" and opts:
                         g["from_any"] = opts; g[slot] = ""   # 'from the kitchen' / 'the shelf': search them
                     else:

@@ -70,6 +70,18 @@ def _fits(places, key: str, name: str, said: str) -> bool:
     return not said or _covers(places, key, name)
 
 
+def generic(places, key: str, name: str, said: str, heard: str) -> bool:
+    """Is ``name`` only one bare word of the longer name of ``key`` ("table" of an entry table), which the person did not say in
+    full? Such a word may mean another kind of place the site calls differently, so it is asked, never picked."""
+    plain = strip_article(words(name))
+    head = words(places.head(key)).split()
+    if not said or len(plain.split()) != 1 or len(head) < 2 or plain not in head:
+        return False
+    full = [" ".join(head), *(words(a) for a in places.env.get(key, {}).get("aliases") or [])]
+    # their own word may be the site's name for it (an alias in their language), or the full name was said
+    return plain not in full and words(said) not in full and not any(n and n in words(heard) for n in full)
+
+
 def candidates(places, name: str, said: str, hint: str) -> list:
     """ENV keys that ``name`` (plain English) or ``said`` (the person's words) may mean; several = the person is asked."""
     # a key itself was given (accept_goals, a pinned destination): nothing to match

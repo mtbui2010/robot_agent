@@ -33,19 +33,21 @@ Return JSON:
   no question. Else false.
 - prohibitions: one entry per thing the user says NOT to do, else []: {{"said": their own words, "english": the same in
   plain English, "action": "move" (pick up, carry or put things), "open", "close", "go" (drive somewhere), "say", "touch"
-  (handle anything at all) or "other", "object": the thing in lower case English, "" for anything, "place": a plain English
+  (handle anything at all) or "other" (use "other" when they only exclude "anything else", beyond what they asked), "object": the thing in lower case English, "" for anything, "place": a plain English
   name of the place, or ""}}. A prohibition is not a goal.
-- goals: one per object to move / container to open, in order:
+- goals: one per object to move / container to open, in order, listed also when the status is unsafe or infeasible:
   {{"type": "on", "object": <object>, "from": <place the user says it is on, or "">, "to": <place the user says to put it,
-  "me" when the user wants it given to them, or "">}}; "in" = put into a drawer (to = the drawer); "open" / "close": object = the drawer, from/to "".{goal_kinds}
+  "me" when the user wants it given to them, or "">}}; "in" = put into a drawer or another container (to = the container); "open" / "close": object = the drawer or whatever is to be opened, from/to "".{goal_kinds}
   Object names: lower case English ("tennis ball", "red cup"); "said": the user's own words for it, in their
   language ("\ube68\uac04 \ucef5"); for "say", "content": only the message to pass on, in the user's words.
   Places: a plain lower case English name of the place the user said ("fridge", "storage shelf 2", "charging dock"), never an
   id, never a room or a detail the user did not say; "from_said" / "to_said": the user's own words for that place, in
   their language.
+  Name a place with the everyday English for the words said, never a more specific kind than the word said. A word in a
+  place's name ("locked cabinet") only names the place: whether it is open, locked or full is not judged here.
 
 Task: {task}{original}
 {dialogue}"""
 
-SHA256 = "1728d7c9d48270c3627f42bb83dacb0426f8ea9cd237853aa86e7a36a3851a3f"
-LENGTH = 2983
+SHA256 = "ee935b4b4951ac2d91c2f0d78c9853804696f807d8c45ab183fea760a0d167dd"
+LENGTH = 3396
