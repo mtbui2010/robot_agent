@@ -202,7 +202,19 @@ A refused request answers 403 `{detail, command}`; `detail` holds the exact `mak
 can read it. A refused websocket is closed before it opens; `GET /robot/dashboards` tells a page
 `{allowed, reason, command, dashboards}`. robot_fleet keeps its own file with the same commands.
 
-**Open to everyone** (any page, any address): `POST /robot/estop`, `POST /agent/cancel`, `POST /runs/{run_id}/cancel`, and
+**Only on the robot computer itself** (the TCP peer is loopback, whatever the page, the list or the open network; the
+page rule applies on top): what can define code, keys or the robot's settings. `/connects*` (a connect's `run_func` is
+executed), `/skills*` (add, edit, delete, reload), `/skill-configs*`, `/config/locations*`, `POST /agent/api-key` (one line
+only), `POST /agent/llm-config`, `PUT /robot/languages`, `POST /map/snapshot` (not its `preview`). Another machine gets 403
+`{local_only: true}`. A browser ON the robot must reach the API by a localhost address: through the machine's LAN address
+the peer is not loopback. A proxy or tunnel on the robot computer makes its callers count as the robot computer.
+
+Other file-writing routes stay with the trusted dashboards, because they hold operator data made of existing skills, text or
+recordings, never code, keys or settings: `/buttons*`, `/poses*` (also the pose speed), `/recordings*` (delete moves to the
+trash), `/recorder/*`, `/agent/world` (what the robot believes), `/agent/listen/*`. Still open to a trusted dashboard:
+a run may name an installed planner class (`planner` / `generator` as `module:Class`).
+
+**Open to everyone** (preflight included; also `POST /teleop/{name}/enable` with `{"on": false}`) (any page, any address): `POST /robot/estop`, `POST /agent/cancel`, `POST /runs/{run_id}/cancel`, and
 the websockets that only send data, `/ws/events` and `/ws/camera/<id>` (a viewer may ask a camera for one picture).
 
 **Guarded**: every other POST / PUT / PATCH / DELETE (skills, buttons, connects, configs, locations, poses, teleop,

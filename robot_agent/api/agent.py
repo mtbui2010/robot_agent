@@ -104,6 +104,8 @@ def set_api_key(req: ApiKeyWithValueReq):
     env_var = _PROVIDER_KEY_MAP.get(req.provider.lower())
     if not env_var:
         return {'ok': False, 'error': f'Unknown provider: {req.provider}'}
+    if req.key.splitlines() not in ([], [req.key]) or '\x00' in req.key:      # it becomes a line of the .env file
+        return {'ok': False, 'error': 'the key must be one line'}
     os.environ[env_var] = req.key
     env_file = _env_file()
     env_file.parent.mkdir(parents=True, exist_ok=True)

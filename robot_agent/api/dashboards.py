@@ -24,6 +24,21 @@ OPEN_ROUTES = (
     (WEBSOCKET, r'/ws/events'),
     (WEBSOCKET, r'/ws/camera/.+'),
 )
+# switching teleop OFF is a stop too: open when the body says exactly that
+OPEN_WHEN = (('POST', r'/teleop/[^/]+/enable', {'on': False}),)
+# What can define code (a connect's run_func is executed, a skill names a function), keys or the robot's settings: only the
+# robot computer itself, whatever the page or the list says.
+LOCAL_ONLY = tuple((method, pattern) for methods, pattern in (
+    (('POST', 'PUT', 'DELETE', 'PATCH'), r'/connects(/.*)?'),
+    (('POST', 'PUT', 'DELETE', 'PATCH'), r'/skills(/.*)?'),           # running a skill is /skill/<name>: not here
+    (('POST', 'PUT', 'DELETE', 'PATCH'), r'/skill-configs(/.*)?'),
+    (('POST', 'PUT', 'DELETE', 'PATCH'), r'/config/locations(/.*)?'),
+    (('POST',), r'/agent/api-key/?'),
+    (('POST',), r'/agent/llm-config/?'),                             # the LLM address and key
+    (('PUT',), r'/robot/languages/?'),
+    (('POST',), r'/map/snapshot/?'),                                 # overwrites the site's map
+) for method in methods)
+LOCAL_UNLESS = (('POST', r'/map/snapshot/?', {'preview': True}),)    # a preview writes nothing
 
 router = APIRouter()
 log = logging.getLogger('robot_agent')
@@ -63,4 +78,5 @@ def get_access(request: Request):
 def install(app) -> None:
     """Guard every route and websocket of ``app``, also those added after this call."""
     log.info('dashboards allowed to control: %s (%s)', ', '.join(entries()) or 'none listed', list_file())
-    app.add_middleware(OriginGuard, entries=entries, open_routes=OPEN_ROUTES, readable_path=INFO_PATH)
+    app.add_middleware(OriginGuard, entries=entries, open_routes=OPEN_ROUTES, readable_path=INFO_PATH,
+                       open_when=OPEN_WHEN, local_only=LOCAL_ONLY, local_unless=LOCAL_UNLESS)

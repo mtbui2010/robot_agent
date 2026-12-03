@@ -39,6 +39,8 @@ def dashboard_file(tmp_path_factory, monkeypatch):
     monkeypatch.setenv('ROBOT_API_FILE', str(path))
     local = trusted_dashboards.is_local_address
     monkeypatch.setattr(trusted_dashboards, 'is_local_address', lambda host: host == 'testclient' or local(host))
+    loop = trusted_dashboards.is_loopback_address
+    monkeypatch.setattr(trusted_dashboards, 'is_loopback_address', lambda host: host == 'testclient' or loop(host))
     return path
 
 

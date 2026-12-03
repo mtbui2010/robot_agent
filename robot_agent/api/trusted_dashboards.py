@@ -16,6 +16,7 @@ import ipaddress
 import os
 import re
 import socket
+import stat
 import sys
 import tempfile
 
@@ -23,6 +24,7 @@ DASHBOARD_PORT = 3007                       # where the dashboard's `make run` s
 DEFAULT_ENTRIES = (f'http://localhost:{DASHBOARD_PORT}', f'http://127.0.0.1:{DASHBOARD_PORT}')
 DEFAULT_HOST = '127.0.0.1'                  # this machine only
 HOSTS = (DEFAULT_HOST, '0.0.0.0')           # what may be remembered
+MAX_FILE_BYTES = 65536                      # the file is a few lines
 SET_USAGE = 'usage: make api-set URL="http://host:3007 ..." and/or HOST=0.0.0.0|127.0.0.1'
 
 _LAN = tuple(ipaddress.ip_network(n) for n in (
@@ -84,6 +86,24 @@ def is_local_address(client: str) -> bool:
     return any(address.version == net.version and address in net for net in _LOOPBACK + _LAN)
 
 
+def is_loopback_address(client: str) -> bool:
+    """Is the caller (the TCP peer) this very machine, over its loopback interface?"""
+    try:
+        address = ipaddress.ip_address(client.split('%')[0])
+    except ValueError:
+        return False
+    address = getattr(address, 'ipv4_mapped', None) or address
+    return any(address.version == net.version and address in net for net in _LOOPBACK)
+
+
+def local_refusal(client: str, machine: str = 'the robot computer'):
+    """For what changes code, keys or settings: None on the machine itself, else ``(reason, '')``. No list helps."""
+    if is_loopback_address(client):
+        return None
+    return (f'this can be done only on {machine} itself (it changes code, keys or settings). '
+            'Open the dashboard on that computer with a localhost address.', '')
+
+
 def _cannot_be_rebound(host) -> bool:
     """An IP address, ``localhost`` or this machine's own name: no outside DNS decides where it leads."""
     if not isinstance(host, str):
@@ -141,11 +161,24 @@ def parse_file(text: str):
     return host, tuple(entries)
 
 
+def _read_text(path) -> str:
+    """The text of a small plain file. A pipe or device is never waited for (OSError), a huge file never read."""
+    handle = os.open(path, os.O_RDONLY | getattr(os, 'O_NONBLOCK', 0))
+    try:
+        if not stat.S_ISREG(os.fstat(handle).st_mode):
+            raise OSError('not a plain file')
+        data = os.read(handle, MAX_FILE_BYTES + 1)
+    finally:
+        os.close(handle)
+    if len(data) > MAX_FILE_BYTES:
+        raise ValueError('larger than 64 KiB')
+    return data.decode('utf-8')
+
+
 def read_config(path):
     """``(host, entries, warnings)``. Never raises; a broken file means this machine only and never ``*``."""
     try:
-        with open(path, encoding='utf-8') as handle:
-            host, entries = parse_file(handle.read())
+        host, entries = parse_file(_read_text(path))
     except FileNotFoundError:
         return DEFAULT_HOST, DEFAULT_ENTRIES, []
     except (OSError, ValueError) as err:   # UnicodeDecodeError is a ValueError
@@ -253,8 +286,7 @@ def listing(path, saves_host: bool = True) -> list:
 def _file_text(path) -> str:
     """The file to edit (the defaults when it is missing); ValueError when it must be fixed by hand first."""
     try:
-        with open(path, encoding='utf-8') as handle:
-            text = handle.read()
+        text = _read_text(path)
     except FileNotFoundError:
         return HEADER + ''.join(f'{e}\n' for e in DEFAULT_ENTRIES)
     parse_file(text)
