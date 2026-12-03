@@ -1,6 +1,6 @@
 ---
 sources: [robot_body:README.md, robot_body:CLAUDE.md, robot_body:docs/backend.md, robot_body:docs/hardware.md, robot_body:docs/profile.md, robot_body:docs/service.md, robot_body:docs/ports.md, robot_body:docs/makefile.md, robot_body:docs/mujoco.md, robot_body:docs/isaac.md, robot_body:docs/symbolic.md, robot_body:docs/http_door.md]
-verified_at: {robot_body: 7704fe7 (local main, no remote), robot_agent: 047f973}
+verified_at: {robot_body: 7704fe7, robot_agent: 047f973}
 ---
 
 # Robot body (robot_body)
