@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-03 (a run the emergency stop ends says so)
+- The `stopped` / `done` events of a run the emergency stop ended carry `msg: "Stopped by the emergency stop"` and `code: "estop"` instead of `"Cancelled by user"` (`core/estop.py say_why_ended`, `tests/test_estop_run_words.py`). A user's cancel is unchanged.
+
 ## 2026-12-03 (trusted dashboards: who may command; security behaviour change)
 - Every state-changing request and the websocket `/ws/agent` now ask who calls (before, only the e-stop clear did): the caller's address must be loopback, private or link-local, and a browser `Origin` must be in the trusted list or be served from the address that is asked. Otherwise 403 with the `make api-add URL=<origin>` line. Stop and cancel stay open to everyone; reading is unchanged. [docs/safety.md "Who may command"](docs/safety.md#who-may-command).
 - **Stricter:** a loopback `Origin` is no longer allowed whatever the `Host`; only `http://localhost:3007` and `http://127.0.0.1:3007` are trusted by default. A dashboard on another port, another machine, or a hosted one needs `make api-add`.

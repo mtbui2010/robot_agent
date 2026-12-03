@@ -1,5 +1,6 @@
 import asyncio, base64, threading, time
 
+from . import estop
 from .run_control import begin_run, cancel_requested, wait_if_paused
 from typing import AsyncIterator, Any
 
@@ -363,7 +364,7 @@ class UnifiedAgent:
         def emit(event: dict):
             if not log_all and not failed['v'] and _is_failure_event(event):
                 failed['v'] = True
-            asyncio.run_coroutine_threadsafe(q.put(event), loop)
+            asyncio.run_coroutine_threadsafe(q.put(estop.say_why_ended(event)), loop)
 
         def _blocking():
             _ds_dir = None
@@ -575,7 +576,7 @@ class UnifiedAgent:
         def emit(event: dict):
             if not log_all and not failed['v'] and _is_failure_event(event):
                 failed['v'] = True
-            asyncio.run_coroutine_threadsafe(q.put(event), loop)
+            asyncio.run_coroutine_threadsafe(q.put(estop.say_why_ended(event)), loop)
 
         def _run_phrase(kind):
             return {'say': announcer.announce(kind), 'say_lang': lang}

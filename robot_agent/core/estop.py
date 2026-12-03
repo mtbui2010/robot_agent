@@ -20,6 +20,8 @@ log = logging.getLogger('robot_agent.estop')
 
 HOOK_TIMEOUT_S = 5.0           # how long a stop / clear waits for the robot pack's answer
 STOP_HOOK, CLEAR_HOOK = 'estop', 'estop_clear'
+CANCELLED_WORDS = 'Cancelled by user'           # how the executives end a cancelled run
+ENDED_WORDS = 'Stopped by the emergency stop'   # the same end when the emergency stop was the cause
 
 _LOCK = threading.Lock()
 _LATCH = threading.Event()
@@ -53,6 +55,18 @@ def state() -> dict:
     return {'estopped': latched(), 'hook': hook(STOP_HOOK) is not None}
 
 
+def say_why_ended(event: dict) -> dict:
+    """A run's ``stopped`` / ``done`` event: when the emergency stop ended it, say that and ``code: estop`` instead of
+    the words of a user's cancel. Any other event is returned as it is."""
+    from .run_control import current_run
+    if event.get('event') not in ('stopped', 'done') or event.get('msg') != CANCELLED_WORDS:
+        return event
+    # no run starts while latched; the mark covers a latch cleared before the run ended
+    if not (latched() or getattr(current_run(), 'ended_by_estop', False)):
+        return event
+    return {**event, 'msg': ENDED_WORDS, 'code': FailureCode.ESTOP.value}
+
+
 def _start_hook(fn: Callable, node) -> Callable[[], SkillResult]:
     """Call ``fn`` in its own thread; the returned function waits for its answer (at most HOOK_TIMEOUT_S)."""
     box: list = []
@@ -80,7 +94,10 @@ def _answer(ok: bool, has_hook: bool, code='', msg: str = '', **extra) -> dict:
 
 def press(node=None) -> dict:
     """Latch, stop the robot through its pack, cancel the run. Never raises; safe to repeat."""
-    from .run_control import request_cancel
+    from .run_control import current_run, request_cancel
+    run = current_run()
+    if run is not None:
+        run.ended_by_estop = True                   # before the cancel: the run reads it as it ends
     with _LOCK:
         _LATCH.set()
         _PRESSES[0] += 1

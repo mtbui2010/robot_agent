@@ -154,6 +154,10 @@ While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agen
 switch-on is 409, and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
 that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop.
 
+A run the stop ends says so: its `stopped` / `done` events carry `msg: "Stopped by the emergency stop"` and
+`code: "estop"` (also when the latch was cleared before the run ended). A user's cancel keeps
+`"Cancelled by user"`. Run records written by a loop before the event leaves it keep the loop's own words.
+
 Who may release the latch: the same callers as for any command, [Who may command](#who-may-command); pressing the stop is
 open to every origin and address. The dashboard asks the operator to have the robot in sight; the server cannot check that.
 
