@@ -66,7 +66,7 @@ Only 10 of the 59 skills have a SkillSpec. The other skills (arm moves, lift, he
 
 ## Simulation part (`sim/`) {#simulation-part}
 
-The MuJoCo house simulator that used to be a repo of its own (`kcare_sim`) is now the **simulation part of `kcare_robot`**, in `sim/`. Its history was kept: every old commit is an ancestor of the merge commit ([`docs/sim/MIGRATION.md`](https://github.com/mtbui2010/kcare_robot/blob/main/docs/sim/MIGRATION.md) in the repo, written 2026-12-03). The moved files are on the local `main` of `kcare_robot`, which is ahead of its remote-tracking branch, so **the links to `sim/` files on this page resolve only after a push** (checked: the pinned commit `6706828` on GitHub has no `sim/` folder).
+The MuJoCo house simulator that used to be a repo of its own (`kcare_sim`) is now the **simulation part of `kcare_robot`**, in `sim/`. Its history was kept: every old commit is an ancestor of the merge commit ([`docs/sim/MIGRATION.md`](https://github.com/mtbui2010/kcare_robot/blob/main/docs/sim/MIGRATION.md) in the repo, written 2026-12-03). The `sim/` folder is on GitHub `main` (checked at `4d8c55c` in the local copy of the remote branch). Older links on this page that point at `main` were not checked again.
 
 What it is, from that file and the old site: a MuJoCo house with a physics model of the robot that serves the robot's own ROS 2 names, so the robot package runs unchanged; camera models; a scripted expert and a policy pipeline for VLA drawer opening; an Isaac Lab mode (unverified by its authors); and a symbolic mode in `sim/symbolic/` (the older symbolic simulator; the official one is [symbolic_robot](symbolic-robot.md)).
 

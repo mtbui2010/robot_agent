@@ -19,7 +19,7 @@ import re
 
 from robot_agent.core.options import STOP, Key, Option, OptionSpec, register
 from robot_agent.core.planning import goals as goal_kinds
-from robot_agent.core.planning import langdata, speech
+from robot_agent.core.planning import langdata, persons, speech
 from robot_agent.core.run_control import yes_no
 from robot_agent.core.safety import Verdict, find_rule, profile_of
 from robot_agent.core.safety.hazards import NOT_SAFE
@@ -61,6 +61,12 @@ def unless_hit(entry: dict, goal: dict) -> bool:
     return any(re.search(p, text) for p in entry.get("unless") or ())
 
 
+def to_speaker(goal: dict) -> bool:
+    """Is the destination the speaker's own words for themself? Weak words ("here") may mean a place and do not count."""
+    to = str(goal.get("to") or "")
+    return persons.is_speaker_word(to) and to.lower() not in langdata.grammar_all("speaker_forms_weak")
+
+
 def thing_at(goal) -> tuple:
     """What an answer is about: the goal's kind, object and place (a re-reading with other ``said`` words is not asked again)."""
     return tuple(str(goal.get(k) or "").lower() for k in ("type", "object", "to"))
@@ -81,6 +87,8 @@ class Hazard(Option):
         """The safety rule (profile + the manifest's legacy list) that forbids ``goal``, as a ``Verdict``; None."""
         manifest = getattr(self.svc.robot, "manifest", None)
         pack = [h for h in self._pack() if not h.get("ask")]           # an ``ask`` entry never refuses silently
+        if to_speaker(goal):                                           # "me" with no ENV entry for the speaker
+            goal = {**goal, "to_person": True}
         return find_rule(goal, places, profile_of(self.svc.robot), pack, str(self.cfg["rules"]),
                          {"hazard.receivers"} if self.cfg["receivers"] else ())
 

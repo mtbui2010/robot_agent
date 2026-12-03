@@ -24,6 +24,7 @@ TOP_KEYS = {"profile", "version", "description", "sources", "checks", "hazard_cl
 SOURCE_KEYS = {"url", "opened", "quote", "supports", "status"}
 MARK_KINDS = ("safety", "capability")
 DEFAULT_CHECKS = ("on", "in")
+ANYONE = "anyone"             # a rule's reserved receiver: every person, whatever class (never declared by a pack)
 DEFAULT_RECEIVER_FIELDS = ("age_group", "category")
 _ID_RE = re.compile(r"[A-Za-z][A-Za-z0-9_]*$")
 _LANG_RE = re.compile(r"[a-z]{2,3}(?:-[A-Za-z0-9]+)?$")
@@ -319,7 +320,7 @@ def _rule(d: dict, hz: set, pl: set, rc: set, sources: dict, w: str, errs: list)
     pls = _regexes(places, w + ".places", errs) if places is not None else []
     rcs = list(recv) if isinstance(recv, list) else []
     for r in rcs:
-        if r not in rc:
+        if r != ANYONE and r not in rc:
             errs.append(f"{w}.receivers: {r!r} is not a declared receiver class")
     if recv is not None and not isinstance(recv, list):
         errs.append(f"{w}.receivers: must be a list of receiver classes")

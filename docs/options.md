@@ -14,7 +14,7 @@ CLAUDE.md rules 13-15. The reference for the flat run options and manifest keys 
 | `Registry`, `register` | `core/options/registry.py` | the list of options; built-in ones from `robot_agent/options/__init__.py`, others by entry point group `robot_agent.options` |
 | `Dispatcher` | `core/options/dispatch.py` | builds the enabled options of one loop, calls their hooks in `order` |
 | `Services` | `core/options/services.py` | the interface an option uses to ask the loop for something (`LoopServices` in `core/planning/option_services.py` implements it) |
-| the options | `robot_agent/options/<name>.py` | `ask_source`, `confirm_look`, `translate_retry`, `hazard`, `reach_delivery`, `unapplied_change`, `search_per_object`, `place_find`, `reopen_on_miss`, `end_state`, `object_words`, `precond_repair`, `gate_prune`, `dedupe_keep_end`, `goal_words`, `ask_focus`, `entity_cover`, `hw_wait`, `search_budget`, `lang_words`, `cond_goal`, `cond_extract`, `recipient_keep`, `plan_complete`, `ask_agree`, `replan_guard`, `name_recover`, `asr_guard`, `plan_release`, `repair_sync`, `goal_ledger`, `answer_align`, `reach_check`, `heard_check` so far |
+| the options | `robot_agent/options/<name>.py` | `ask_source`, `confirm_look`, `translate_retry`, `hazard`, `reach_delivery`, `unapplied_change`, `search_per_object`, `place_find`, `reopen_on_miss`, `end_state`, `object_words`, `precond_repair`, `gate_prune`, `dedupe_keep_end`, `goal_words`, `ask_focus`, `entity_cover`, `hw_wait`, `search_budget`, `lang_words`, `cond_goal`, `cond_extract`, `recipient_keep`, `plan_complete`, `ask_agree`, `replan_guard`, `name_recover`, `asr_guard`, `plan_release`, `repair_sync`, `goal_ledger`, `answer_align`, `reach_check`, `heard_check`, `user_commands` so far |
 
 `python -m robot_agent.core.options list` prints the registered options, their keys and hooks.
 `python -m robot_agent.core.options check MANIFEST.yaml` reports `planner.options` entries that name no option or key.
@@ -82,6 +82,7 @@ dropped. A *flow* hook is a generator (`yield from`): it may yield run events an
 | `on_where_answer(run, obj, ans)` | decide, flow | the answer to the engine's own re-asked "I couldn't find the X. Where is it?": the place to go to, or None | `ask_source` (`use_room`, `clarify_unusable`) |
 | `on_understand_schema(schema)` | transform | the understand call's output schema (a fresh dict): options add optional fields; None = unchanged | `cond_goal` (`when`) |
 | `on_understand_prompt(text)` | transform | the understand prompt template, before `.format` (escape braces): options add lines; None = unchanged | `cond_goal` |
+| `on_understood(reading)` | transform | one reading of the understand call, parsed: keep what is needed; None = unchanged | `user_commands` |
 | `on_heard(run)` | decide | the heard request, before the reader is called: a question to ask instead of reading (the engine asks it, sets `repeat_asked`), or None | `asr_guard`, `answer_align` (a yes or a no to an either-or: asked once more naming the options) |
 | `on_goals(run)` | decide, flow | understood goals, before the read-back and the grounding | `hazard` (the gate), `ask_source` (asks where an object is), `cond_extract` (writes the `when` of `cond_goal` after one extra model call), `cond_goal` (looks at the place of a `when`), `goal_words` (asks when a name is an object and a place), `answer_align` (after a correction, the goals of objects it does not name keep their destination) |
 | `on_issues(issues, run, goals)` | transform | the read-back's issues (`understand.find_issues` plus the loop's extras): the list, or None (unchanged) | `ask_focus`, `entity_cover`, `ask_agree`, `goal_ledger` (settles the `unsaid` issue of a go goal it kept with evidence; adds the where-issue of a destination taken back), `answer_align` (settles the `unsaid` issue of a goal whose earlier destination a correction kept), `heard_check` (adds an `object` issue for a goal whose own quote, `said` or a message, no heard word matches) |
@@ -754,3 +755,12 @@ the field (smoke test, 2026-11-12). Whether it improves recognition is not measu
    (`contract/manifest.py`; the contract layer cannot import the registry) and its comment moves into the option's docstring.
 4. Prove it: the option's own tests, `tools/lint_arch.py --update` (the counts must go down), and the **replay pin**: the same episodes
    before and after, equal (`--llm fake` dev tasks for the variants that use the option, and the offline replay of recorded runs).
+
+
+### `user_commands`
+Always on. A reading with `stop` and no goals cancels the run (the Stop button's path) and asks nothing. `prohibitions` are
+kept for the whole run: goals against one are dropped (all of them: `done refused`, `refusal: prohibition`), a plan step
+against one is a gate finding and is never run, the planner's observation lists them, and `done` carries them. Not checked,
+only told to the planner and listed: action `other`, a place the site does not have. Not covered: words read without the
+understand model (keyword stop / correction readers), caller-given goals (`accept_goals`), recovery and verification skills.
+No key; no `enabled` switch. Module: `robot_agent/options/user_commands.py`.

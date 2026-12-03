@@ -5,20 +5,30 @@ tests/test_ground_phase.py as the differential reference; never edit the method 
 import re
 
 from robot_agent.core.planning import goals as goal_kinds
-from robot_agent.core.planning import persons, speech
+from robot_agent.core.planning import persons, said_places, speech
 from robot_agent.core.planning.places import words
 
 _USER_WORDS = {"me", "user", "here", "you", "myself", "person"}
+
+
+def _only(found: list):
+    return found[0] if len(found) == 1 and not found[0].startswith("@") else None
 
 
 class RefGround:
     @staticmethod
     def _ground_container(g, places, task):
         """Ground an open / close goal's container on ENV: (goal, question|None)."""
-        k = places.ground(g["object"], task) or places.ground(g.get("to") or "", task)
-        if not k:
+        said = said_places.spoken(g, "said", task)                 # the person's own words for the place
+        k = _only(said_places.candidates(places, g["object"], said, task)) or places.ground(g.get("to") or "", task)
+        # a named place this site does not have is asked about; only an unnamed one is "the drawer"
+        if not k and not words(g["object"]):
             drawers = [p for p in places.keys if places.openable(p)]
             k = drawers[0] if len(drawers) == 1 else None
+        if k and said and said_places.generic(places, k, g["object"], said, task):
+            g["to"] = ""                                           # a bare "cabinet": confirm which
+            return g, speech.LocalText("q_which_x", {"what": said, "options": [k]},
+                                       text=f"Which {said} do you mean: {k.replace('@', ' in the ')}?")
         g["object"] = k or g["object"]; g["to"] = k or ""
         return g, (None if k else speech.LocalText("q_which_drawer", {"verb": g["type"]},
                                                    text=f"Which drawer should I {g['type']}?"))
@@ -32,7 +42,7 @@ class RefGround:
         if t == "say":
             if not g.get("object"):
                 return g, speech.LocalText("q_what_say")
-            k = places.ground(v, task) if v else None
+            k = _only(said_places.candidates(places, v, said_places.spoken(g, "to_said", task), task)) if v else None
             if v and not k:
                 g["person"], g["to"] = v, ""
             elif k:
@@ -40,7 +50,7 @@ class RefGround:
             return g, None
         if not v:
             return g, speech.LocalText("q_where_go" if t == "go" else "q_where_take")
-        c = places.candidates(v, task)
+        c = said_places.candidates(places, v, said_places.spoken(g, "to_said", task), task)
         if len(c) > 1 and latest and len(places.candidates(v, latest)) == 1:
             c = places.candidates(v, latest)
         if len(c) == 1 and c[0].startswith("@") and len(places.in_room(c[0][1:])) == 1:
@@ -52,10 +62,11 @@ class RefGround:
                   and "floor" not in places.head(k).lower()]
             if ok:
                 c = ok[:1]
-        if len(c) == 1 and c[0] in places.env:
+        spoke = said_places.spoken(g, "to_said", task)
+        if len(c) == 1 and c[0] in places.env and not said_places.generic(places, c[0], v, spoke, f"{task} {latest}"):
             g["to"] = c[0]
             return g, None
-        opts = places.in_room(c[0][1:]) if len(c) == 1 else c
+        opts = places.in_room(c[0][1:]) if len(c) == 1 and c[0].startswith("@") else c
         nice = [k.replace("@", " in the ") for k in (opts or places.keys[:4])]
         return g, speech.LocalText("q_which_place", {"options": list(opts or places.keys[:4])},
                                    text=f"Which place do you mean: {' or '.join(nice)}?")
@@ -83,7 +94,8 @@ class RefGround:
                     q_ = self._ground_speaker(g, slot, places, task, latest)
                     questions += [q_] if q_ else []
                     continue
-                c = places.candidates(v, task)
+                said = said_places.spoken(g, f"{slot}_said", task)
+                c = said_places.candidates(places, v, said, task)
                 if len(c) > 1 and latest:
                     c2 = places.candidates(v, latest)
                     if len(c2) == 1:
@@ -95,7 +107,7 @@ class RefGround:
                         alt = [c[0]]                     # the last answer settles it
                     if len(alt) > 1:
                         c, v = alt, places.head(c[0])
-                    elif not places.said(c[0], task):
+                    elif not places.said(c[0], task) and not said_places.numbered(places.head(c[0]), task):
                         # 'test table' for 식탁 translated to 'table': the user's words (an alias) may name another
                         # place of that kind -> take it; several -> ask instead of guessing
                         alt = places.candidates(places.head(c[0]).split()[-1], task)
@@ -103,20 +115,23 @@ class RefGround:
                             c = alt
                         elif len(alt) > 1:
                             c, v = alt, places.head(c[0]).split()[-1]
-                if (slot == "from" and len(c) == 1 and c[0] in places.env and not places.said(c[0], task)
+                if (slot == "from" and not said and len(c) == 1 and c[0] in places.env and not places.said(c[0], task)
                         and memory.where(g["object"]) != c[0]):
                     c = []                                # the model made up where it is: search instead
-                if len(c) == 1 and not c[0].startswith("@"):
+                vague = len(c) == 1 and c[0] in places.env and said_places.generic(places, c[0], v, said, f"{task} {latest}")
+                if vague and slot == "from":
+                    c = []                                # a bare "table" as the source: search, do not pick one
+                if len(c) == 1 and not c[0].startswith("@") and not vague:
                     g[slot] = c[0]
                 elif slot == "from" and not c:
                     g[slot] = ""                      # unknown source: search for it
                 else:
-                    opts = places.in_room(c[0][1:]) if len(c) == 1 else c
+                    opts = places.in_room(c[0][1:]) if len(c) == 1 and c[0].startswith("@") else c
                     if slot == "from" and opts:
                         g["from_any"] = opts; g[slot] = ""   # 'from the kitchen' / 'the shelf': search them
                     else:
                         nice = [k.replace("@", " in the ") for k in (opts or places.keys[:4])]
-                        what = places.head(v) if '@' in v else words(v)
+                        what = said or (places.head(v) if '@' in v else words(v))
                         questions.append(speech.LocalText("q_which_x", {"what": what, "options": list(opts or places.keys[:4])},
                                                           text=f"Which {what} do you mean: {' or '.join(nice)}?"))
             if g.get("from") and g.get("from") == g.get("to"):

@@ -53,6 +53,7 @@ manifest format, the event schema). See `docs/contract.md`.
 - `RobotBus.call_service`: `request` may be a zero-argument callable, called only after the service is known to be there (the order of the old `align_shoes._ik`). `ROBOT_AGENT_ROS_PROFILE_STRICT=1`: an unknown `ROS_DISTRO` is a `BusConfigError`. `docs/bus.md`: "Adding a release" checklist.
 
 ## Unreleased
+<<<<<<< HEAD
 - An `http` camera connection may set `stream_hz`: the camera socket then polls it while somebody watches, so a dashboard
   shows a live view without ROS. Without the key nothing changes (one picture per `capture`).
 ### Uniform robot behaviour: codes `busy` / `unsupported`, an emergency stop, capabilities in the manifest
@@ -61,6 +62,28 @@ manifest format, the event schema). See `docs/contract.md`.
 - New `GET /robot/estop`, `POST /robot/estop`, `POST /robot/estop/clear`: latched stop, cancels runs, optional adapter hooks `estop` / `estop_clear` ([docs/safety.md](docs/safety.md)). Unused, nothing changes.
 - `GET /robot/manifest` also carries `backend`, `provides`, `unsupported` when the pack implements `body_capabilities`; otherwise the answer is the old one. `docs/contract.md` now lists `budget_exceeded` too.
 
+=======
+### Understand prompt: put away with no place, rooms, a thing after a message (2026-12-04)
+- "Put it away" with no place said is an `on` goal with `to` "" (the loop asks where); a room said with a place is part of it ("desk in room a"). Golden hashes updated (prompt only).
+- "in" only when the words say into or inside, or the place must be opened (else "on"); a bring that names no receiver is for "me". Owner's rulings.
+
+### Safety: hand-over to anyone, payload by the object's head
+- Safety profile: the reserved receiver `anyone` in a rule (every person: ENV person, hand-over, the speaker). Receiver classes also name a recipient the ENV has no entry for (its words, no `to_said`). Additive; [docs/safety.md](docs/safety.md).
+- `limits.objects`: a name matches only as the object's head (last words), no longer any word of it ("microwave popcorn" is not a microwave). A resample no longer brings back an object over the limits. `tests/test_safety_person_and_payload.py`.
+
+### The understand step records only what the user said; the loop grounds it (2026-12-03)
+- The understand prompt no longer lists the site's places and tells the model only what the robot holds (not where it is or
+  what is open). It carries the general safety rules once. Input of the step: task, earlier answers, abilities, limits, holding.
+- Output schema: `from` / `to` are plain names of the places the person said; new optional `from_said` / `to_said` (their
+  words); new required `stop` and `prohibitions` (`said`, `english`, `action`, `object`, `place`).
+- Grounding on the site is the loop's job: a plain name is matched on the ENV, and none or several matches are asked
+  (`core/planning/said_places.py`); a number or last letter the site does not have is never taken as another place.
+- New always-on option `user_commands`: a stop cancels the run; a prohibition drops goals, blocks plan steps and is told to
+  the planner; `done` may carry `refusal: "prohibition"` and `prohibitions`. New hook `on_understood`.
+- A model trained on the earlier prompt format (places list) has to be checked or retrained before use.
+- 2026-12-04 (owner decision) The understand prompt names two Korean / third-language place words: shelf, never rack (the
+  Korean lathe word excepted); table, never bench.
+>>>>>>> main
 ### Fix: an action connection can report an ABORTED goal as a failure (2026-12-03)
 - 2026-12-03 New per-connection key `fail_on_abort` (default false) for `ros_action` client connections: `ActionClientAgent.result_callback` then answers an ABORTED goal with `{'isdone': False, 'msg': '<id>: goal aborted'}` and forgets the goal, instead of running `decode_func` on the empty result (a nav2 `NavigateToPose` decode that returns `isdone: True` turned a failed navigation into a success). `DeviceManager.add_connect` forwards the key. Without the key nothing changes (a gripper still aborts on a normal stall). Tests: `tests/test_action_fail_on_abort.py` (2 of 6 fail without the fix). Not run on a robot.
 ### An `http` client connection can be a camera (2026-12-02)

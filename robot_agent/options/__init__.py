@@ -17,3 +17,4 @@ from . import look_then_ask   # noqa: F401,E402  (a new option on a line of its 
 from . import bring_ask   # noqa: F401,E402  (a new option on a line of its own)
 from . import fetch_guard   # noqa: F401,E402  (a new option on a line of its own)
 from . import goals_only   # noqa: F401,E402  (a new option on a line of its own)
+from . import user_commands   # noqa: F401,E402  (a new option on a line of its own)

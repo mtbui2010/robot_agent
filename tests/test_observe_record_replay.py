@@ -86,7 +86,7 @@ def test_record_has_every_part_of_the_run(make_assist, env, data):
     llm = [r for r in rows if r["kind"] == "llm"]
     assert len(llm) == 3 and llm[0]["source"] == "robot_agent"
     assert "Rank the places where the mug" in llm[2]["request"]["prompt"]       # the search ranking
-    assert "- dining table@kitchen" in llm[0]["request"]["prompt"]
+    assert "Safety rules" in llm[0]["request"]["prompt"] and "dining table@kitchen" not in llm[0]["request"]["prompt"]
     assert json.loads(llm[0]["response"])["goals"][0]["to"] == "table"
     assert llm[0]["model"] == "scripted" or llm[0]["backend"] == "FakeLLM"
     assert "latency_ms" in llm[0] and "temperature" in llm[0] and "seed" in llm[0]
@@ -146,12 +146,12 @@ def test_replay_reports_a_changed_prompt(make_assist, env, data, tmp_path):
     loop, _ = _ambiguous_with_replan(make_assist, env)
     run_id = record_run(loop, "Put the mug from the desk on the table.")
     rec = RP.load(run_id, data_dir=data)
-    # the house changed since the run: a place is gone, so the understanding prompt differs
-    ctx = rec.context
-    ctx["env"] = {k: v for k, v in ctx["env"].items() if k != "side table@living room"}
+    # the recorded understanding prompt is not the one this code writes (the prompt no longer lists the places of the house)
+    first = next(r for r in rec.rows if r["kind"] == "llm")
+    first["request"]["prompt"] += "\nan older line"
     res = RP.replay(rec, "plan")
     assert not res.identical and (res.error or "").startswith("ReplayMismatch"), res.summary()
-    assert "the prompt differs" in res.error and "side table" in res.error
+    assert "the prompt differs" in res.error and "an older line" in res.error
     assert RP.main(["plan", str(tmp_path / "nope")]) == 2
 
 
