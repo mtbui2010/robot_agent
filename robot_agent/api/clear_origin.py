@@ -8,7 +8,7 @@ from .dashboards import check
 
 
 def require_may_clear(request: Request) -> None:
-    """HTTPException 403, with the ``make dashboard-add`` line, for a caller that may not clear the latch."""
+    """HTTPException 403, with the ``make api-add`` line, for a caller that may not clear the latch."""
     refused = check(request)
     if refused:
         raise HTTPException(403, refused[0])

@@ -179,19 +179,28 @@ later is guarded without further code. Reading (GET, HEAD, OPTIONS) is unchanged
 
 A loopback `Origin` is no longer allowed by itself: `http://localhost:3000` calling `http://192.168.1.5:8001` is refused.
 
-**The list** is `dashboards.local` at the root of the robot_agent checkout (git-ignored; the agent in a container and `make`
-on the host read the same file; `ROBOT_DASHBOARDS_FILE` names another one). One entry per line, `#` comments:
-`http://host:port`, `https://host`, or `*` (any web page; warned about). Default: `http://localhost:3007` and
-`http://127.0.0.1:3007`. A missing file is the default; an unreadable or malformed one is the default plus a warning, never
-`*`. An existing file replaces the default. It is read on every request (no restart) and no HTTP route writes it.
+**The machine's file** is `api.local` at the root of the robot_agent checkout (git-ignored; the agent in a container and
+`make` on the host read the same file; `ROBOT_API_FILE` names another one). One line per item, `#` comments:
 
-    make dashboard-list
-    make dashboard-add URL=http://192.168.1.20:3007/any/page     # cut to http://192.168.1.20:3007
-    make dashboard-remove URL=http://192.168.1.20:3007
+    host=127.0.0.1            # or 0.0.0.0: who the API listens to at the next `make run`
+    http://localhost:3007     # trusted dashboards: http://host:port, https://host, or * (any web page; warned about)
+    http://127.0.0.1:3007
 
-(in a robot repo or robot_fleet). A refused request answers 403 `{detail, command}`; `detail` holds the exact
-`make dashboard-add URL=<origin>` line and the page can read it. A refused websocket is closed before it opens;
-`GET /robot/dashboards` tells a page `{allowed, reason, command, dashboards}`.
+A missing file means these three lines. An unreadable or malformed one means the same plus a warning: never `*`, never the
+network. An existing file replaces the default list (no list line: nobody is listed; no `host=`: 127.0.0.1). The list is
+read on every request (no restart); the host applies at the next `make run`. No HTTP route writes the file. Commands, in a
+robot repo (one robot_agent checkout, so one file for the robots of this machine):
+
+    make api-list                                           # host and trusted dashboards
+    make api-add URL=http://192.168.1.20:3007/any/page      # cut to http://192.168.1.20:3007
+    make api-delete URL=http://192.168.1.20:3007
+    make api-set URL="http://a:3007 http://b:3007"          # replace the list; URL="" empties it, URL='*' any
+    make api-set HOST=0.0.0.0                               # remembered; HOST=127.0.0.1 closes; may go with URL=
+    make run SIM=mujoco API_HOST=0.0.0.0                    # this run only, not saved
+
+A refused request answers 403 `{detail, command}`; `detail` holds the exact `make api-add URL=<origin>` line and the page
+can read it. A refused websocket is closed before it opens; `GET /robot/dashboards` tells a page
+`{allowed, reason, command, dashboards}`. robot_fleet keeps its own file with the same commands.
 
 **Open to everyone** (any page, any address): `POST /robot/estop`, `POST /agent/cancel`, `POST /runs/{run_id}/cancel`, and
 the websockets that only send data, `/ws/events` and `/ws/camera/<id>` (a viewer may ask a camera for one picture).
@@ -203,8 +212,8 @@ recorder, recordings, map snapshot, runs pause / resume / inject, listen answers
 **Not covered**: GET routes (a GET that probes devices, `?fresh=1`, stays open); the standalone `connect/` servers and
 external-skill servers (not the agent); a robot repo's internal service, which stays on loopback with its own check.
 
-**What it is not**: authentication. There is no login. When the API listens on the network (`API_HOST=0.0.0.0`; the default
-of the robot repos is `127.0.0.1`), any program on the local network can command the robot, including routes that register
+**What it is not**: authentication. There is no login. When the API listens on the network (`make api-set HOST=0.0.0.0`; the
+default is `127.0.0.1`), any program on the local network can command the robot, including routes that register
 skills and so run code on the robot computer. Behind a proxy or tunnel on the robot computer every caller looks local
 (`X-Forwarded-*` is not meant to be trusted: start uvicorn with `proxy_headers=False`).
 

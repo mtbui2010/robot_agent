@@ -2,8 +2,8 @@
 
     GET /robot/dashboards    {allowed, reason, command, dashboards}    is the asking page allowed? (read only)
 
-``install(app)`` puts the guard in front of every route. The list is a hand-edited, git-ignored file at the root of the
-robot_agent checkout, which both the agent in a container and ``make dashboard-*`` on the host see; no route writes it.
+``install(app)`` puts the guard in front of every route. The list is in a hand-edited, git-ignored file at the root of the
+robot_agent checkout, which both the agent in a container and ``make api-*`` on the host see; no route writes it.
 """
 import logging
 import os
@@ -31,9 +31,9 @@ _warned: set = set()
 
 
 def list_file() -> Path:
-    """The list: ``ROBOT_DASHBOARDS_FILE``, else ``dashboards.local`` beside the package."""
-    given = os.environ.get('ROBOT_DASHBOARDS_FILE')
-    return Path(given) if given else Path(__file__).resolve().parents[2] / 'dashboards.local'
+    """The machine's file: ``ROBOT_API_FILE``, else ``api.local`` beside the package."""
+    given = os.environ.get('ROBOT_API_FILE')
+    return Path(given) if given else Path(__file__).resolve().parents[2] / 'api.local'
 
 
 def entries() -> tuple:

@@ -92,8 +92,8 @@ def test_callers_from_elsewhere_are_refused_whatever_the_page(client):
 
 def test_a_refusal_names_the_exact_make_line():
     reason, command = T.refusal(['http://Dash.Example:3007'], ['x'], '192.168.1.5', D)
-    assert command == 'make dashboard-add URL=http://dash.example:3007' and command in reason
-    assert T.refusal(['http://[2001:db8::5]:1'], ['x'], '::1', D)[1] == "make dashboard-add URL='http://[2001:db8::5]:1'"
+    assert command == 'make api-add URL=http://dash.example:3007' and command in reason
+    assert T.refusal(['http://[2001:db8::5]:1'], ['x'], '::1', D)[1] == "make api-add URL='http://[2001:db8::5]:1'"
     for origin in ('null', 'http://a;rm -rf x', "http://$(x)", 'http://a`b`'):
         assert T.refusal([origin], ['x'], '127.0.0.1', D)[1] == ''
 
@@ -150,66 +150,131 @@ def test_the_star_warns(tmp_path):
     assert entries == ('*',) and 'ANY web page' in warnings[0]
 
 
-def test_add_and_remove_keep_comments_and_defaults(tmp_path):
-    path = tmp_path / 'list'
+def test_add_and_delete_keep_comments_and_defaults(tmp_path):
+    path = tmp_path / 'api.local'
     T.add_entry(path, 'http://desk:3007/x')
-    assert T.read_list(path)[0] == D + ('http://desk:3007',)
+    assert T.read_config(path) == ('127.0.0.1', D + ('http://desk:3007',), [])
     assert path.stat().st_mode & 0o777 == 0o644      # the agent in a container reads it as another user
     path.write_text(path.read_text() + '# keep me\n')
-    T.remove_entry(path, 'http://localhost:3007')
+    T.delete_entry(path, 'http://localhost:3007')
     assert T.read_list(path)[0] == ('http://127.0.0.1:3007', 'http://desk:3007') and '# keep me' in path.read_text()
     assert 'already' in T.add_entry(path, 'http://desk:3007')
     with pytest.raises(ValueError, match='not in the list'):
-        T.remove_entry(path, 'http://nobody')
+        T.delete_entry(path, 'http://nobody')
 
 
-def test_removing_from_a_missing_file_writes_the_rest_of_the_default(tmp_path):
-    path = tmp_path / 'list'
-    T.remove_entry(path, 'http://localhost:3007')
+def test_deleting_from_a_missing_file_writes_the_rest_of_the_default(tmp_path):
+    path = tmp_path / 'api.local'
+    T.delete_entry(path, 'http://localhost:3007')
     assert T.read_list(path)[0] == D[1:]
 
 
-def test_a_broken_file_is_not_overwritten(tmp_path):
-    path = tmp_path / 'list'
+@pytest.mark.parametrize('call', [lambda p: T.add_entry(p, 'http://a'), lambda p: T.delete_entry(p, 'http://a'),
+                                  lambda p: T.set_config(p, urls='http://a'), lambda p: T.set_config(p, host='0.0.0.0')])
+def test_a_broken_file_is_not_overwritten(tmp_path, call):
+    path = tmp_path / 'api.local'
     path.write_text('oops\n')
     with pytest.raises(ValueError, match='line 1'):
-        T.add_entry(path, 'http://a')
+        call(path)
     assert path.read_text() == 'oops\n'
+
+
+# ----- set: the whole list and the remembered host --------------------------------------------------------
+
+def test_set_replaces_the_whole_list_and_keeps_the_host(tmp_path):
+    path = tmp_path / 'api.local'
+    T.set_config(path, host='0.0.0.0')
+    assert T.read_config(path) == ('0.0.0.0', D, [])                       # the defaults stay
+    T.set_config(path, urls=' http://a:1/page  https://b ')
+    assert T.read_config(path) == ('0.0.0.0', ('http://a:1', 'https://b'), [])
+    T.set_config(path, urls='')
+    assert T.read_config(path) == ('0.0.0.0', (), [])
+    assert 'ANY web page' in T.set_config(path, urls='*')
+    T.set_config(path, urls='http://c', host='127.0.0.1')                  # both at once
+    assert T.read_config(path) == ('127.0.0.1', ('http://c',), [])
+    assert path.read_text().count('host=127.0.0.1') >= 1 and '\nhost=0.0.0.0' not in path.read_text()
+
+
+@pytest.mark.parametrize('given', [dict(), dict(host='192.168.1.5'), dict(host=''), dict(host='localhost'),
+                                   dict(urls='http://ok nonsense'), dict(urls='http://ok', host='::')])
+def test_a_bad_set_changes_nothing(tmp_path, given):
+    path = tmp_path / 'api.local'
+    with pytest.raises(ValueError):
+        T.set_config(path, **given)
+    assert not path.exists()
+
+
+@pytest.mark.parametrize('content', ['host=0.0.0.0\noops\n', 'host=8.8.8.8\n', 'host=0.0.0.0\nhost=127.0.0.1\n', 'host=\n'])
+def test_a_broken_file_means_this_machine_only(tmp_path, content):
+    path = tmp_path / 'api.local'
+    path.write_text(content)
+    host, entries, warnings = T.read_config(path)
+    assert (host, entries) == ('127.0.0.1', D) and warnings
+
+
+def test_a_file_without_a_host_line_is_this_machine_only(tmp_path):
+    path = tmp_path / 'api.local'
+    path.write_text('http://a\n')
+    assert T.read_config(path) == ('127.0.0.1', ('http://a',), [])
 
 
 # ----- the words and the command line ---------------------------------------------------------------------
 
 def test_the_message_of_make_run_is_three_short_lines(tmp_path):
-    path = tmp_path / 'list'
-    assert T.summary(path, '127.0.0.1', 'API_HOST', 'make run SIM=mujoco') == [
+    path = tmp_path / 'api.local'
+    assert T.summary(path, '127.0.0.1') == [
         'control: this machine only; trusted dashboards: http://localhost:3007, http://127.0.0.1:3007',
-        'trust a dashboard: make dashboard-add URL=http://<host>:3007',
-        'open to the network: make run SIM=mujoco API_HOST=0.0.0.0']
-    opened = T.summary(path, '0.0.0.0', 'API_HOST', 'make run SIM=mujoco')
+        'trust a dashboard: make api-add URL=http://<host>:3007',
+        'open to the network: make api-set HOST=0.0.0.0']
+    opened = T.summary(path, '0.0.0.0')
     assert opened[0].startswith('control: LAN, no login; ')
-    assert opened[2] == 'close to this machine: make run SIM=mujoco API_HOST=127.0.0.1'
-    assert len(T.summary(path, '127.0.0.1')) == 2            # no variable to name: no third line
+    assert opened[2] == 'close to this machine: make api-set HOST=127.0.0.1'
+    assert len(T.summary(path)) == 2                         # the address is not known: no third line
 
 
 def test_the_message_of_make_run_warns_in_one_more_line(tmp_path):
-    path = tmp_path / 'list'
+    path = tmp_path / 'api.local'
     path.write_text('oops\n')
-    lines = T.summary(path, '127.0.0.1', 'API_HOST')
+    lines = T.summary(path, '127.0.0.1')
     assert len(lines) == 4 and lines[3].startswith('WARNING: ')
     path.write_text('*\n')
-    assert 'ANY web page (*)' in T.summary(path, '127.0.0.1', 'API_HOST')[0]
+    assert 'ANY web page (*)' in T.summary(path, '127.0.0.1')[0]
+
+
+def test_api_list_shows_the_host_and_the_list(tmp_path):
+    path = tmp_path / 'api.local'
+    assert T.listing(path)[0] == 'host: 127.0.0.1 (this machine only)'
+    T.set_config(path, host='0.0.0.0')
+    text = '\n'.join(T.listing(path))
+    assert 'host: 0.0.0.0 (the local network can send commands; there is no login)' in text
+    assert '  http://localhost:3007' in text
+    assert T.listing(path, saves_host=False)[0] == "host: chosen by this repo's make run (not kept here)"
 
 
 def test_the_command_line(tmp_path, capsys, monkeypatch):
-    path = str(tmp_path / 'list')
-    assert T.main(['--file', path, 'add', 'http://desk:3007/a?b']) == 0
-    monkeypatch.setenv('DASHBOARD_URL', 'http://desk:3007')
-    assert T.main(['--file', path, 'remove']) == 0
-    assert T.main(['--file', path, 'add', 'desk:3007']) == 1
-    assert 'not a dashboard address' in capsys.readouterr().err
-    monkeypatch.delenv('DASHBOARD_URL')
-    assert T.main(['--file', path, 'add']) == 1
-    assert 'URL=' in capsys.readouterr().err
+    path = str(tmp_path / 'api.local')
+
+    def run(action, *flags, **env):
+        for name in ('API_URL', 'API_SET_URL', 'API_SET_HOST'):
+            monkeypatch.delenv(name, raising=False)
+        for name, value in env.items():
+            monkeypatch.setenv(name, value)
+        code = T.main(['--file', path, action, *flags])
+        return code, capsys.readouterr()
+
+    assert run('add', API_URL='http://desk:3007/a?b')[0] == 0
+    assert run('delete', API_URL='http://desk:3007')[0] == 0
+    code, out = run('add', API_URL='desk:3007')
+    assert code == 1 and 'not a dashboard address' in out.err
+    code, out = run('add')
+    assert code == 1 and 'make api-add URL=' in out.err
+    code, out = run('set')
+    assert code == 1 and T.SET_USAGE in out.err
+    assert run('set', API_SET_HOST='0.0.0.0', API_SET_URL='')[0] == 0
+    assert run('host')[1].out == '0.0.0.0\n'
+    assert T.read_list(path)[0] == ()
+    code, out = run('set', '--no-saved-host', API_SET_HOST='0.0.0.0')
+    assert code == 1 and 'does not use a saved host' in out.err
 
 
 def test_the_file_runs_as_a_script_without_the_package(tmp_path):

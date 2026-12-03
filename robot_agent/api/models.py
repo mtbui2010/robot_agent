@@ -101,7 +101,7 @@ class EstopResult(EstopState):
 class DashboardAccess(_Open):
     allowed: bool                 # may the page (or program) that asks command this agent and clear its stop?
     reason: str = ''              # why not, with the line below
-    command: str = ''             # the make line that would trust this page ('' when no line would help)
+    command: str = ''             # the make api-add line that would trust this page ('' when no line would help)
     dashboards: list[str] = []    # the list in words; empty for a page that is not allowed
 
 

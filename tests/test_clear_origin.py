@@ -53,7 +53,7 @@ def test_the_route_refuses_and_keeps_the_latch_but_the_stop_still_works(headers)
 def test_the_refusal_names_the_make_line_for_that_page():
     estop.press()
     reply = post('/robot/estop/clear', {'Origin': 'http://desk:3007', 'Host': '192.168.1.5:8001'})
-    assert 'make dashboard-add URL=http://desk:3007' in reply.json()['detail']
+    assert 'make api-add URL=http://desk:3007' in reply.json()['detail']
 
 
 def test_a_public_address_may_stop_but_not_clear():

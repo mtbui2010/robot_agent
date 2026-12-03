@@ -111,7 +111,7 @@ def test_a_new_route_is_guarded_by_default(method):
         refused = client.request(method, '/new/route', headers=FOREIGN)
         assert refused.status_code == 403
         assert refused.headers['access-control-allow-origin'] == 'http://evil.example'
-        assert refused.json()['command'] == 'make dashboard-add URL=http://evil.example'
+        assert refused.json()['command'] == 'make api-add URL=http://evil.example'
         assert refused.json()['command'] in refused.json()['detail']
         assert client.get('/new/route', headers=FOREIGN).json() == {'read': True}    # reading is unchanged
 
@@ -158,7 +158,7 @@ def test_a_page_learns_whether_it_is_allowed_and_the_command():
         assert mine['allowed'] and mine['command'] == '' and 'http://localhost:3007' in mine['dashboards']
         other = client.get('/robot/dashboards', headers=FOREIGN)
         assert other.headers['access-control-allow-origin']
-        assert other.json() == {'allowed': False, 'command': 'make dashboard-add URL=http://evil.example',
+        assert other.json() == {'allowed': False, 'command': 'make api-add URL=http://evil.example',
                                 'reason': other.json()['reason'], 'dashboards': []}
         assert client.post('/robot/dashboards', headers=TRUSTED).status_code == 405    # not writable over HTTP
 

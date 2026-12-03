@@ -1,5 +1,5 @@
-# this machine's trusted dashboards (make dashboard-add / -remove / -list; docs/safety.md)
-dashboards.local
+# this machine's API host and trusted dashboards (make api-list / -add / -delete / -set; docs/safety.md)
+api.local
 __pycache__/
 *.py[cod]
 *.egg-info/
