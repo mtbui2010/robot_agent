@@ -1,6 +1,6 @@
 ---
-sources: [robot_agent:robot_agent/connect/ros/node.py, robot_agent:robot_agent/connect/codecs.py, robot_agent:robot_agent/core/device_manager.py, robot_agent:robot_agent/runtime.py, robot_agent:tests/fakes.py, kcare_robot:kcare_robot/skills/mobile.py, kcare_robot:kcare_robot/configs/skills_config.py, kcare_sim:sim/scripts/house_bridge.py, kcare_sim:sim/scripts/robot_interfaces.py, kcare_sim:docs/external_contract.md, kcare_sim:symbolic/serve.py, symbolic_robot:symbolic_robot/server.py, symbolic_robot:docs/architecture.md]
-verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, kcare_sim: a288298acede, symbolic_robot: f55ace24c3b4}
+sources: [robot_agent:robot_agent/connect/ros/node.py, robot_agent:robot_agent/connect/codecs.py, robot_agent:robot_agent/core/device_manager.py, robot_agent:robot_agent/runtime.py, robot_agent:tests/fakes.py, kcare_robot:kcare_robot/skills/mobile.py, kcare_robot:kcare_robot/configs/skills_config.py, kcare_robot:sim/scripts/house_bridge.py, kcare_robot:sim/scripts/robot_interfaces.py, kcare_robot:sim/docs/external_contract.md, kcare_robot:sim/symbolic/serve.py, symbolic_robot:symbolic_robot/server.py, symbolic_robot:docs/architecture.md]
+verified_at: {robot_agent: 3269923, kcare_robot: d4f5577b342e, kcare_robot:sim/ a288298acede, symbolic_robot: f55ace24c3b4}
 ---
 
 # Robot, hardware and simulators
@@ -9,7 +9,7 @@ A skill is a Python function. What it controls is not fixed: it can be a real ro
 
 !!! abstract "In this page"
     - A skill never touches ROS directly. It calls `node.agents['<name>']`, and the named agent does the ROS work. That one line is the seam where hardware or a simulator plugs in.
-    - Three stand-ins exist: `kcare_sim` (MuJoCo physics, same ROS names, unmodified robot software), `symbolic_robot` (the official symbolic simulator and benchmark, no ROS) and the hub's offline fake robot (tests only).
+    - Three stand-ins exist: the simulation in `kcare_robot/sim/` (MuJoCo physics, same ROS names, unmodified robot software), `symbolic_robot` (the official symbolic simulator and benchmark, no ROS) and the hub's offline fake robot (tests only).
     - At the hub's `main`, a switch `ROBOT_AGENT_ROS=off` lets a simulated robot package start with no ROS 2 (no `rclpy` import, no node). The default is on, so real robots start as before. It is read from the code; a start without ROS 2 was **not run** for this page (details below).
 
 ## What a skill calls
@@ -42,12 +42,12 @@ flowchart TB
   S --> SN["StubNode (no ROS)"]
   S --> F["FakeRobot (tests)"]
   N --> RR["real robot<br/>same ROS names"]
-  N --> KS["kcare_sim house_bridge.py<br/>MuJoCo, same ROS names"]
+  N --> KS["kcare_robot sim/ house_bridge.py<br/>MuJoCo, same ROS names"]
   SN --> SR["symbolic_robot<br/>symbolic world, profiles"]
   F --> T["hub tests<br/>scripted faults"]
 ```
 
-| | Real robot | `kcare_sim` (physics) | `symbolic_robot` | Hub fake robot |
+| | Real robot | `kcare_robot/sim/` (physics) | `symbolic_robot` | Hub fake robot |
 |---|---|---|---|---|
 | What it is | The robot and its ROS 2 workspace | A MuJoCo house with the robot, behind the robot's ROS names | A symbolic simulator and benchmark; the official one | `FakeRobot` in `tests/fakes.py` |
 | ROS needed | Yes | Yes (ROS 2 nodes) | No | No |
@@ -60,26 +60,26 @@ flowchart TB
 
 The skill calls an agent; the agent talks ROS 2 using the name and message type written in the site's `connections.json`. This is the only row that gives real-robot results. Nothing in this site was run on a real robot.
 
-### 2. `kcare_sim`: a MuJoCo house behind the robot's ROS names
+### 2. `kcare_robot/sim/`: a MuJoCo house behind the robot's ROS names
 
-`kcare_sim` runs the robot in a simulated house with physics. Its bridge, [`sim/scripts/house_bridge.py`](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/sim/scripts/house_bridge.py#L1-L28), says in its docstring that the robot package's connections "talk to these exactly as on the robot, so its skills (move, find, ...) run unchanged". It publishes topics such as `/joint_states` and `/robot_pose/mobile_pose`, camera images, and serves actions and services such as `/navigate_to_pose` and the arm, lift and head actions.
+The simulation part of `kcare_robot` (`sim/`, once a repo of its own) runs the robot in a simulated house with physics. Its bridge, [`sim/scripts/house_bridge.py`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/scripts/house_bridge.py#L1-L28), says in its docstring that the robot package's connections "talk to these exactly as on the robot, so its skills (move, find, ...) run unchanged". It publishes topics such as `/joint_states` and `/robot_pose/mobile_pose`, camera images, and serves actions and services such as `/navigate_to_pose` and the arm, lift and head actions.
 
-The names are fixed on purpose. They are collected in one module, [`robot_interfaces.py`](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/sim/scripts/robot_interfaces.py#L1-L14), and the reason is in [`docs/external_contract.md`](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/docs/external_contract.md): the robot package sends its goals to these names with these types, and the real robot serves them, so "renaming them in the sim alone would break both the sim-to-real switch and kcare_robot". The interface types come from the robot maker's package, copied unmodified into the simulator.
+The names are fixed on purpose. They are collected in one module, [`robot_interfaces.py`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/scripts/robot_interfaces.py#L1-L14), and the reason is in [`docs/sim/external_contract.md`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/docs/sim/external_contract.md): the robot package sends its goals to these names with these types, and the real robot serves them, so "renaming them in the sim alone would break both the sim-to-real switch and kcare_robot". The interface types come from the robot maker's package, copied unmodified into the simulator.
 
 | Skill-side agent | Kind | ROS name | Message type | Served by the simulator at |
 |---|---|---|---|---|
-| `mobile_move` | action | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` | [`house_bridge.py` line 722](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/sim/scripts/house_bridge.py#L722) |
-| `mobile_pose` | topic | `/robot_pose/mobile_pose` | `geometry_msgs/msg/PoseStamped` | [`house_bridge.py` lines 704-705](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/sim/scripts/house_bridge.py#L704-L705) |
-| arm, lift, head moves | action | under the maker's worker namespace, named in `robot_interfaces.py` | the maker's action types | [`house_bridge.py` lines 722-727](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/sim/scripts/house_bridge.py#L722-L727) |
+| `mobile_move` | action | `/navigate_to_pose` | `nav2_msgs/action/NavigateToPose` | [`house_bridge.py` line 739](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/scripts/house_bridge.py#L739) |
+| `mobile_pose` | topic | `/robot_pose/mobile_pose` | `geometry_msgs/msg/PoseStamped` | [`house_bridge.py` lines 720-721](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/scripts/house_bridge.py#L720-L721) |
+| arm, lift, head moves | action | under the maker's worker namespace, named in `robot_interfaces.py` | the maker's action types | [`house_bridge.py` lines 739-745](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/scripts/house_bridge.py#L739-L745) |
 
 The ROS name of `mobile_move` and the type of each row come from the bridge's code. That the robot package's `connections.json` binds `mobile_move` to `/navigate_to_pose` is stated by the bridge's docstring and by the simulator's helper `make_kcare_sim_location.py`; the site files themselves were not opened here, because they hold per-site data.
 
-!!! warning "A skill the simulator's README names has moved"
-    The `kcare_sim` README says the trained drawer policy is called from the robot package's skill `vla_drawer_open`. At the pinned commit `vla_drawer_open` is in [`skills_config.py` line 53](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/kcare_robot/configs/skills_config.py#L53). In the working tree of that repository (not committed when this page was written) the entry is removed and a different skill, `vla_stack`, is added. If you follow the simulator's README, check which VLA skills your checkout of the robot package registers.
+!!! note "An older VLA skill name"
+    Some simulation documents still name the kcare skill `vla_drawer_open` ([`docs/sim/mujoco_flow.md`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/docs/sim/mujoco_flow.md#L76)). That skill is deleted. The VLA skills registered now are on [The robot as a body](../start/body.md#vla).
 
 ### 3. `symbolic_robot`: no ROS, a stub node
 
-`symbolic_robot` is the official symbolic simulator and benchmark. It has packs of skills (a "domain", for example a household and a factory) whose outcomes are drawn from YAML profiles with a probability or duration and a `source` label for each value ([architecture](https://github.com/mtbui2010/symbolic_robot/blob/f55ace24c3b4/docs/architecture.md)). The older copy of this idea in the `symbolic/` folder of `kcare_sim` is replaced by `symbolic_robot`.
+`symbolic_robot` is the official symbolic simulator and benchmark. It has packs of skills (a "domain", for example a household and a factory) whose outcomes are drawn from YAML profiles with a probability or duration and a `source` label for each value ([architecture](https://github.com/mtbui2010/symbolic_robot/blob/f55ace24c3b4/docs/architecture.md)). The older copy of this idea, in the `sim/symbolic/` folder of `kcare_robot`, is replaced by `symbolic_robot`.
 
 It plugs in at the same seam. Its server builds the hub's app for the domain's pack, then replaces the ROS node by a stub that holds three agents:
 
@@ -95,7 +95,7 @@ The hub's tests use `FakeRobot` ([`tests/fakes.py` line 91](https://github.com/m
 
 ## The switch for "no ROS": `ROBOT_AGENT_ROS=off`
 
-The two symbolic servers state the same requirement. `symbolic_robot/server.py` says it "needs ... a robot_agent with the ROBOT_AGENT_ROS=off switch" ([line 4](https://github.com/mtbui2010/symbolic_robot/blob/f55ace24c3b4/symbolic_robot/server.py#L4)) and sets `ROBOT_AGENT_ROS=off` as a default ([line 74](https://github.com/mtbui2010/symbolic_robot/blob/f55ace24c3b4/symbolic_robot/server.py#L74)). The `kcare_sim` launcher does the same ([`symbolic/serve.py` line 56](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/symbolic/serve.py#L56)).
+The two symbolic servers state the same requirement. `symbolic_robot/server.py` says it "needs ... a robot_agent with the ROBOT_AGENT_ROS=off switch" ([line 4](https://github.com/mtbui2010/symbolic_robot/blob/f55ace24c3b4/symbolic_robot/server.py#L4)) and sets `ROBOT_AGENT_ROS=off` as a default ([line 74](https://github.com/mtbui2010/symbolic_robot/blob/f55ace24c3b4/symbolic_robot/server.py#L74)). The older launcher in `kcare_robot` does the same ([`sim/symbolic/serve.py` line 56](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/symbolic/serve.py#L56)).
 
 The hub at `3269923` reads this variable. This is its code, in `bootstrap` ([`runtime.py` lines 141-152](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/runtime.py#L141-L152)):
 
@@ -129,5 +129,5 @@ With the variable unset, `rclpy` is imported and a missing ROS 2 stops start-up 
 !!! code "Where in the code"
     - Hub: [`connect/ros/node.py`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/connect/ros/node.py), [`core/device_manager.py`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/core/device_manager.py), [`runtime.py`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/runtime.py), [`tests/fakes.py`](https://github.com/mtbui2010/robot_agent/blob/3269923/tests/fakes.py)
     - Robot package: [`skills/mobile.py`](https://github.com/mtbui2010/kcare_robot/blob/d4f5577b342e/kcare_robot/skills/mobile.py)
-    - Simulators: [`house_bridge.py`](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/sim/scripts/house_bridge.py), [`external_contract.md`](https://github.com/mtbui2010/kcare_sim/blob/a288298acede/docs/external_contract.md), [`server.py`](https://github.com/mtbui2010/symbolic_robot/blob/f55ace24c3b4/symbolic_robot/server.py)
-    - kcare_sim documentation site: <https://mtbui2010.github.io/kcare_sim/>
+    - Simulators: [`house_bridge.py`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/sim/scripts/house_bridge.py), [`external_contract.md`](https://github.com/mtbui2010/kcare_robot/blob/4d8c55c/docs/sim/external_contract.md), [`server.py`](https://github.com/mtbui2010/symbolic_robot/blob/f55ace24c3b4/symbolic_robot/server.py)
+    - Simulation pages on the kcare_robot site: <https://mtbui2010.github.io/kcare_robot/simulation/>

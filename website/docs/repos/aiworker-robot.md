@@ -11,7 +11,7 @@ verified_at: {aiworker_robot: d1fa280 (local main, no remote), robot_body: 7704f
     - It plugs into `robot_agent` like [kcare_robot](kcare-robot.md): `python -m aiworker_robot.serve` starts the brain's API for this robot. Today it has two skills, `scene_info` and `look`.
     - The simulation is MuJoCo with three scenes: `workbench_pick_place`, `shelf_to_cart_box`, `bin_sorting`. Isaac Lab is written but **unverified** by its authors.
     - It uses [robot_body](robot-body.md) for `make run` and the ports. `make run` without `SIM=` is the **real robot**, and it is refused here because there is no launcher yet.
-    - The repo has no GitHub remote yet; code links point at `main` and are **not checked on GitHub**. Nothing was run on a real robot, and no container was started for this page (no docker).
+    - Code links point at `main`, not at a pinned commit, and were not checked again. Nothing was run on a real robot, and no container was started for this page (no docker).
 
 !!! code "Where in the code"
     - Package: `aiworker_robot/` (`serve.py`, `skills/scene.py`, `configs/manifest.yaml`); profile: [`profile/ffw_bg2.yaml`](https://github.com/mtbui2010/aiworker_robot/blob/main/profile/ffw_bg2.yaml); scenes and scripts: `sim/`; make files: `Makefile`, `mk/`.

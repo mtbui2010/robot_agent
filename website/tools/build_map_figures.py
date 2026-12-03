@@ -114,7 +114,7 @@ FIGS["makerun"] = dict(  # what make run does
 CAPTION = {
     "overview": "The whole system in five blocks. Click a block to read about it; the </> badge opens its code.",
     "who": "Who talks to the brain. Dashed arrows are links that are not plain HTTP.",
-    "down": "One sentence on its way down to the robot. The body block is the last line of defence.",
+    "down": "One sentence on its way down to the robot. The body block is not in the real robot's path yet.",
     "makerun": "What <code>make run SIM=mujoco</code> does, in order. Without <code>SIM</code> it stops at the second block.",
 }
 

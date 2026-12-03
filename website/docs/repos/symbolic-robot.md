@@ -20,7 +20,7 @@ verified_at: {symbolic_robot: 587664465e76, robot_agent: 3269923, embodiplan: 76
 
 ## Role
 
-A planner needs something to plan against. A real robot is slow and costly, and a physics simulation such as [kcare_sim](https://mtbui2010.github.io/kcare_sim/) is heavy. `symbolic_robot` is the light option. Its world is a list of places, objects and people. A skill call such as `move` or `pick` is checked against that world and returns a result: success, or a failure with a [failure code](../start/glossary.md#failurecode). The result also carries a record called `truth`, which says what really happened. The robot never sees `truth`; a judge reads it.
+A planner needs something to plan against. A real robot is slow and costly, and a physics simulation such as [the one in `kcare_robot/sim/`](https://mtbui2010.github.io/kcare_robot/simulation/) is heavy. `symbolic_robot` is the light option. Its world is a list of places, objects and people. A skill call such as `move` or `pick` is checked against that world and returns a result: success, or a failure with a [failure code](../start/glossary.md#failurecode). The result also carries a record called `truth`, which says what really happened. The robot never sees `truth`; a judge reads it.
 
 ```python
 @dataclass
@@ -171,7 +171,7 @@ No ROS, no sensors and no robot are involved in any of it.
 ## What it does not do
 
 - **No live demos.** The README opens with the scope: benchmark runs only. The server has no map picture, no voice dialogue and no display pacing; live use belongs to other repositories ([`README.md`](https://github.com/mtbui2010/symbolic_robot/blob/587664465e76/README.md)).
-- **No real robot and no physics.** Outcomes are drawn from declared probabilities. For physics use [kcare_sim](https://mtbui2010.github.io/kcare_sim/); for the real robot use [kcare_robot](kcare-robot.md). A result from this simulator is a simulated result and must never be presented as a robot result.
+- **No real robot and no physics.** Outcomes are drawn from declared probabilities. For physics use [the simulation of `kcare_robot`](https://mtbui2010.github.io/kcare_robot/simulation/); for the real robot use [kcare_robot](kcare-robot.md). A result from this simulator is a simulated result and must never be presented as a robot result.
 - **No result data in the repository to rely on.** New benchmark runs are not committed. Recorded household runs came with a merge and are read-only data.
 
 ## Household planner layers: `SYMBOLIC_D1_LAYERS`

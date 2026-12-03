@@ -12,7 +12,7 @@ verified_at: {robot_body: 7704fe7 (local main, no remote), robot_agent: 047f973}
     - **A robot is data.** One `RobotProfile` file per robot is the single source for the simulator and the real robot. Every value is `sourced` (with a reference) or `assumed` (with a note).
     - **One backend interface**: MuJoCo, Isaac, symbolic, a fake, and for the real robot a `HardwareBackend` with an injected `Transport`. The real transport is not in this repo.
     - **Shared run rules**: a ports registry and `mk/robot.mk`, so every robot repo answers to `make run`, `terminate`, `status`, `logs`.
-    - The repo has no GitHub remote yet, so the code links on this page point at `main` and are **not checked on GitHub**. Nothing here touched a real robot.
+    - The code links on this page point at `main`, not at a pinned commit, and their line numbers were not checked again. Nothing here touched a real robot.
 
 !!! code "Where in the code"
     - Package `robot_body/` (stdlib and `pyyaml` only): `profile/`, `backend/`, `service/`, `ports/`, `door/`; shared make fragments in `mk/`; tests in `tests/`; docs in `docs/*.md`.
