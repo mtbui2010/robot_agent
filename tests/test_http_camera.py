@@ -93,3 +93,10 @@ def test_ws_camera_refuses_http_without_is_camera(monkeypatch, dm, fake_server):
     with _camera_client(monkeypatch, dm) as client:
         with client.websocket_connect(f"/ws/camera/{cid}") as ws:
             assert ws.receive_json() == {"error": "Not a camera client"}
+
+
+def test_ws_camera_with_stream_hz_sends_pictures_nobody_asked_for(monkeypatch, dm, fake_server):
+    cid = _add_http(dm, fake_server, is_camera=True, stream_hz=20)  # live view without ROS
+    with _camera_client(monkeypatch, dm) as client:
+        with client.websocket_connect(f"/ws/camera/{cid}") as ws:
+            assert [ws.receive_json()["rgb"] for _ in range(3)] == [FAKE_RGB] * 3

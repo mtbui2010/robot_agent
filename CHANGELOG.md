@@ -18,6 +18,8 @@ manifest format, the event schema). See `docs/contract.md`.
 - `RobotBus.call_service`: `request` may be a zero-argument callable, called only after the service is known to be there (the order of the old `align_shoes._ik`). `ROBOT_AGENT_ROS_PROFILE_STRICT=1`: an unknown `ROS_DISTRO` is a `BusConfigError`. `docs/bus.md`: "Adding a release" checklist.
 
 ## Unreleased
+- An `http` camera connection may set `stream_hz`: the camera socket then polls it while somebody watches, so a dashboard
+  shows a live view without ROS. Without the key nothing changes (one picture per `capture`).
 ### Uniform robot behaviour: codes `busy` / `unsupported`, an emergency stop, capabilities in the manifest
 - `FailureCode.BUSY` (`busy`: recovery wait_health 2 then stop) and `FailureCode.UNSUPPORTED` (`unsupported`: stop, never retried). New `contract.NOT_RUN_CODES`; a sensor answering one of them is no reading. Additive for robots; a client that lists the codes must add the two.
 - A skill that returns a code its manifest `errors` does not list is warned about (`$ROBOT_AGENT_SKILL_ERRORS=warn|strict|off`, default warn: results unchanged). `core/skill_errors.py`.

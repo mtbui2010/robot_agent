@@ -326,6 +326,24 @@ def _run_ondemand(stream: _Stream) -> None:
         _fanout(subs, lambda st, d=data: _decode_frame(d, st))
 
 
+def _run_polled(stream: _Stream, hz: float) -> None:
+    """http camera with `stream_hz`: one request per period while somebody watches (a live view without ROS)."""
+    period = 1.0 / min(max(hz, 0.1), 20.0)   # never faster than the topic cameras
+    while not stream.stop.is_set():
+        if _retire(stream):
+            return
+        started = time.time()
+        subs = _snapshot(stream)
+        entry = current().dm.get_connect(stream.connect_id) if subs else None
+        if entry is not None:
+            data = entry.client.send({})
+            if data is None:             # HttpClient answers None when the request failed
+                _broadcast(stream, {'error': 'no picture from the camera'})
+            else:
+                _fanout(subs, lambda st, d=data: _decode_frame(d, st))
+        stream.stop.wait(max(period - (time.time() - started), 0.01))
+
+
 def _run_stream(stream: _Stream) -> None:
     try:
         entry = current().dm.get_connect(stream.connect_id)
@@ -335,6 +353,8 @@ def _run_stream(stream: _Stream) -> None:
             _run_topic(stream)
         elif entry.type == 'webrtc':
             _run_webrtc(stream)
+        elif entry.type == 'http' and entry.config.get('stream_hz'):
+            _run_polled(stream, float(entry.config['stream_hz']))
         else:
             _run_ondemand(stream)
     except Exception as e:
