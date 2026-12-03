@@ -10,8 +10,9 @@ pytest.importorskip('fastapi')
 pytest.importorskip('httpx')          # starlette's TestClient needs it
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
+from starlette.websockets import WebSocketDisconnect
 
-from robot_agent.api import agent as agent_api
+from robot_agent.api import agent as agent_api, dashboards
 from robot_agent.core import run_control
 from robot_agent.interact.run_manager import reset_manager
 
@@ -56,6 +57,17 @@ def client(monkeypatch):
         yield c
     ua.release.set()
     reset_manager()
+
+
+@pytest.fixture
+def guarded(client, monkeypatch, tmp_path):
+    """The same agent behind the dashboard guard, called from a machine of the local network."""
+    monkeypatch.setenv('ROBOT_API_FILE', str(tmp_path / 'api.local'))
+    app = FastAPI()
+    app.include_router(agent_api.router)
+    dashboards.install(app)
+    with TestClient(app, client=('192.168.1.20', 5000)) as c:
+        yield c
 
 
 def _until(ws, pred, limit=50):
@@ -143,3 +155,23 @@ def test_normal_finish(client):
     r = client.get(f'/runs/{rid}').json()
     assert r['state'] == 'done' and r['outcome'] == 'success'
     assert client.get('/runs').json()['active'] is None
+
+
+FOREIGN = {'Origin': 'http://evil.example'}
+
+
+def test_a_page_that_is_not_trusted_may_pause_but_not_resume_or_speak(guarded):
+    client = guarded
+    """Pause only holds the run; whatever lets it move again, or gives it words, stays guarded."""
+    with client.websocket_connect('/ws/agent') as ws:
+        ws.send_json({'prompt': 'bring the cup', 'user_id': 'alice'})
+        rid = ws.receive_json()['run_id']
+        assert client.post(f'/runs/{rid}/pause', headers=FOREIGN).json()['action'] == 'paused'
+        assert client.post(f'/runs/{rid}/resume', headers=FOREIGN).status_code == 403
+        assert client.post(f'/runs/{rid}/inject', headers=FOREIGN, json={'text': 'stop'}).status_code == 403
+        assert client.get(f'/runs/{rid}').json()['state'] == 'paused'
+        with pytest.raises(WebSocketDisconnect):
+            with client.websocket_connect('/ws/agent', headers=FOREIGN):
+                pass
+        assert client.post(f'/runs/{rid}/cancel', headers=FOREIGN).json()['action'] == 'cancelled'
+        assert client.post(f'/runs/{rid}/pause', headers=FOREIGN).json()['action'] == 'ignored'   # a cancel is not undone

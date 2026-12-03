@@ -18,7 +18,7 @@ FOREIGN = {'Origin': 'http://evil.example'}
 TRUSTED = {'Origin': 'http://localhost:3007'}
 
 # the whole set of what a page of another web site (and a public address) may do besides reading
-OPEN = {('POST', '/robot/estop'), ('POST', '/agent/cancel'), ('POST', '/runs/{run_id}/cancel'),
+OPEN = {('POST', '/robot/estop'), ('POST', '/agent/cancel'), ('POST', '/runs/{run_id}/cancel'), ('POST', '/runs/{run_id}/pause'),
         (WEBSOCKET, '/ws/events'), (WEBSOCKET, '/ws/camera/{connect_id:path}')}
 
 
