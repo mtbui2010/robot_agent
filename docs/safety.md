@@ -135,7 +135,7 @@ A software stop of the agent for every robot and backend. It does **not** replac
 | Route | Does |
 |---|---|
 | `GET /robot/estop` | `{estopped, hook}`; changes nothing |
-| `POST /robot/estop` | latches, calls the pack's `estop` hook, cancels the run, ROS goals, listens and teleop |
+| `POST /robot/estop` | latches, sends declared stop commands, calls the pack's `estop` hook, cancels the run, ROS goals, listens and teleop |
 | `POST /robot/estop/clear` | calls the pack's `estop_clear` hook and releases the latch only when it accepted |
 
 Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, run_id?}` with HTTP 200; read `ok`.
@@ -145,6 +145,7 @@ Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, run_id?}` 
 | stop confirmed | true | `""` | on |
 | the pack has no `estop` hook (only the agent stopped; the robot may still move) | false | `unsupported` | on |
 | the stop hook raised or answered `ok: false` / did not answer in 5 s | false | `hw_fault` or its code / `timeout` | on |
+| the hook confirmed but a declared stop command did not go out | false | `hw_fault` | on |
 | clear accepted (or a pack with no hook at all) | true | `""` | off |
 | the pack has a stop hook but no clear hook (clear the robot on the robot) | false | `unsupported` | off |
 | the clear hook failed | false | its code | stays |
@@ -167,13 +168,36 @@ from its own thread, so it cannot hold up a stop. **An agent restarted while lat
 heard `true` stays latched until somebody presses clear on the new agent (or the controller is restarted). It is a message,
 not a safety circuit.
 
-A skill still running at the press publishes nothing through a topic agent (`TopicAgent.send` / `publish`,
-`connect/stop_gate.py`). The core cannot tell a stop message from a motion message, so only the stop path passes: the
-pack's `estop` / `estop_clear` hooks and the node's cancel hooks (threads of `run_parallel` included, other threads a hook
-starts are not). A pack whose skills must publish to stop has to do that in one of these hooks.
-Not covered: robot bus command channels, controller switches, services and actions (`connect/ros/bus.py`), and raw
-publishers (`agent.raw`). A bus-driven skill may publish a hold at its current position to stop; refusing that could let a
-forward controller drive on to its last target.
+**Nothing a skill sends gets out while latched.** One gate (`connect/stop_gate.py`) stands before every send: topic agents
+(`TopicAgent.send` / `publish`), the robot bus (`publish`, `call_service`, `send_action`, controller switches; `Ros2Bus`
+and `FakeBus`) and the sending methods of `agent.raw`. The bus and `raw` raise `BusEstopped` (a `BusRejected`); reads
+(cameras, joint states, tf) are not affected. The core cannot tell a stop message from a motion message, so what passes is:
+
+| Passes while latched | Why |
+|---|---|
+| the pack's `estop` / `estop_clear` hooks, the node's cancel hooks, each agent's `cancel` (a `cancel_func` too) | the stop path |
+| threads started from those, only while that hook is still running (join them) | a hook may work in parallel |
+| a controller switch that activates nothing; a call to `.../_action/cancel_goal` | a disable or a cancel can only stop |
+| the stop command a running skill declared (below), once | the only thing a skill can get out |
+
+**A skill that drives a command channel itself** (a forward position controller keeps driving to its last target) declares
+what stops it:
+
+```python
+from robot_agent.core import estop
+with estop.stop_command(lambda: [(CommandChannelSpec('arm', topic), measured_positions())]):
+    drive()
+```
+
+A press while the block is open calls the builder once and publishes its vectors once, through `get_bus()`. The builder
+runs outside the stop path, so it can read but not send; a vector with a NaN or infinite value is not sent; a builder that
+raises, or is not ready in 5 s, is reported (`ok: false`, `errors.stop_command`) and does not delay the hook. Nothing is
+repeated by a later press, and a block opened while already latched sends nothing. Limits (clipping) and freshness of the
+values are the skill's job. A press first waits up to 0.2 s for sends already under way, so that no older target follows.
+
+`stop_gate.stop_path()` is the core's: a pack or skill does not call it. Not covered: a skill that reaches past these doors
+(`agent.executor`, its own rclpy node or `get_bus()` in another process), and goals a skill sent with `send_action`
+before the press (the node's cancel does not know them).
 
 A run the stop ends says so: its `stopped` / `done` events carry `msg: "Stopped by the emergency stop"` and
 `code: "estop"` (also when the latch was cleared before the run ended). A user's cancel keeps

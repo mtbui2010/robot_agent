@@ -22,6 +22,8 @@ bus.controllers(ControllerGroupSpec('arm')).switch(SwitchRequest(activate=('fwd'
 - A controller switch that times out or answers `ok=False` raises `BusRejected` with the old single message
   (`switch <group>: activate [...] / deactivate [...] failed`), so callers that join the messages see identical text.
   `BusTimeout` is raised only by `call_service` / `send_action`. Changing this later is a SemVer-minor with a new golden.
+- While the agent's emergency stop is latched, every send (`publish`, `call_service`, `send_action`, a switch that
+  activates a controller) raises `BusEstopped` ([safety](safety.md#emergency-stop)); a disable and a cancel pass.
 - `send_action` is experimental (no robot code used it before; tested on the stub only).
 
 ## Adapters

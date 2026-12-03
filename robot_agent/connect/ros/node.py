@@ -28,6 +28,7 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
 
+from ...contract.bus import BusEstopped
 from .. import stop_gate
 from ..helpers import Timer, data_info, printif, strftime, update_dict
 from ..serde import write_json
@@ -214,8 +215,12 @@ class NodeAgent:
 
         Returns None for conn_types that do not have an rclpy executor object
         attached (e.g. action_server, service_server, sub).
+
+        Its sending methods (publish, call, call_async, send_goal, send_goal_async)
+        raise ``BusEstopped`` while the emergency stop is latched (``stop_gate``).
         """
-        return getattr(self, 'executor', None)
+        target = getattr(self, 'executor', None)
+        return None if target is None else stop_gate.GatedRaw(target, self.id)
 
 
 class ActionServerAgent(NodeAgent):
@@ -558,15 +563,22 @@ class TopicAgent(NodeAgent):
         the answer then says the message was not sent."""
         assert self.encode_func is not None
         if stop_gate.refuses():
-            print(f'{"=" * 5}{self.id}: not published, the emergency stop is latched')
-            return {'isdone': False, 'code': 'estop', 'msg': f'{self.id}: the emergency stop is latched; clear it first'}
+            return self._not_published()
         if self.do_log_msg:
             print(f'{"=" * 5}{self.id}: Data published')
             self.log_msg(data=data, msg_type='sent')
 
         msg = self.data_interface()
         msg = self.encode_func(data, msg)
-        self.executor.publish(msg)
+        try:
+            with stop_gate.passing(self.id):      # asked again: the press may have come while encoding
+                self.executor.publish(msg)
+        except BusEstopped:
+            return self._not_published()
+
+    def _not_published(self) -> dict:
+        print(f'{"=" * 5}{self.id}: not published, the emergency stop is latched')
+        return {'isdone': False, 'code': 'estop', 'msg': f'{self.id}: the emergency stop is latched; clear it first'}
 
     def publish(self):
         """Publish data to a topic (used for periodic publishing)."""
@@ -582,7 +594,11 @@ class TopicAgent(NodeAgent):
             printif(f'{"=" * 5}{self.id}: Data published', do_print=self.do_log_msg)
             self.is_firstmsg = False
 
-        self.executor.publish(msg)
+        try:
+            with stop_gate.passing(self.id):
+                self.executor.publish(msg)
+        except BusEstopped:
+            return
 
 
 class ServiceServerAgent(NodeAgent):
@@ -978,7 +994,9 @@ class CustomNode(Node):
         # Stop button must not take one timeout per action connection.
         def _cancel_one(name, agent):
             try:
-                if agent.cancel():
+                with stop_gate.stop_path():     # a cancel_func may publish or call to stop: never blocked
+                    done = agent.cancel()
+                if done:
                     cancelled.append(name)
             except Exception as e:
                 errors[name] = str(e)

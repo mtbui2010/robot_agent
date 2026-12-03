@@ -13,6 +13,7 @@ from typing import Any, Dict, List, Mapping, Optional, Sequence, Tuple
 
 import numpy as np
 
+from robot_agent.connect import stop_gate
 from robot_agent.contract.bus import (ActionResult, BUS_API_VERSION, BusConfigError, BusError, BusRejected, BusTimeout,
                                       BusUnavailable, CameraFrame, CameraSpec, CommandChannelSpec,
                                       ControllerGroupSpec, JointState, JointStateSpec, SwitchRequest, Transform)
@@ -141,8 +142,9 @@ class _FakeCommand:
 
     def publish(self, values: Sequence[float]) -> None:
         vec = [float(v) for v in values]
-        self._bus._do("command", "publish", self.spec.name, {"topic": self.spec.topic, "values": vec},
-                      lambda topic, values: None, self.spec.name)
+        with stop_gate.passing(self.spec.topic):
+            self._bus._do("command", "publish", self.spec.name, {"topic": self.spec.topic, "values": vec},
+                          lambda topic, values: None, self.spec.name)
 
 
 class _FakeSwitch:
@@ -152,7 +154,8 @@ class _FakeSwitch:
     def switch(self, request: SwitchRequest) -> None:
         a = {"activate": list(request.activate), "deactivate": list(request.deactivate), "strict": request.strict,
              "activate_asap": request.activate_asap}
-        self._bus._do("switch", "switch", self.group.name, a, lambda **kw: self._answer(request), self.group.name)
+        with stop_gate.passing(self.group.name, stops=not request.activate):
+            self._bus._do("switch", "switch", self.group.name, a, lambda **kw: self._answer(request), self.group.name)
 
     def _answer(self, request: SwitchRequest) -> None:
         s = self._bus._switch
@@ -303,7 +306,8 @@ class FakeBus:
         if callable(request):                       # built only once the service is there (as the ros2 adapter does)
             request = request() if name in self._services else {}
         a = {"request": dict(request), "srv_type": srv_type, "wait_service_s": wait_service_s, "timeout_s": timeout_s}
-        return self._do("service", "call", name, a, run, name)
+        with stop_gate.passing(name, stops=stop_gate.is_cancel(name)):
+            return self._do("service", "call", name, a, run, name)
 
     def send_action(self, name: str, goal: Mapping[str, Any], *, action_type: str, timeout_s: Optional[float] = None,
                     on_feedback=None) -> ActionResult:
@@ -315,8 +319,9 @@ class FakeBus:
             if isinstance(s, Exception):
                 raise s
             return s
-        return self._do("action", "send", name, {"goal": dict(goal), "action_type": action_type, "timeout_s": timeout_s},
-                        run, name)
+        args = {"goal": dict(goal), "action_type": action_type, "timeout_s": timeout_s}
+        with stop_gate.passing(name):
+            return self._do("action", "send", name, args, run, name)
 
     def get_transform(self, target: str, source: str, *, timeout_s: float = 1.0) -> Transform:
         def run(target, source, timeout_s):
