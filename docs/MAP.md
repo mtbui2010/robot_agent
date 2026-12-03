@@ -20,6 +20,11 @@ pictures). Ask the owner again, and report free GPU memory, before that live run
 | 5 | aiworker `find` returns 3D, MiR `find` returns 2D (seen / box / direction) |
 | 6 | Develop with fake servers; one live run at the end, asked for again |
 | 7 | `kcare_robot` is out of scope; it keeps its own `warmup_servers`, which wins over the core one |
+| 8 | Map approved: run T1-T5 without stopping; the defaults below hold; `robot_body` may be changed if depth needs it |
+| 9 | An existing test may change only where behaviour changes as this map says; every such change is listed in the report |
+| 10 | Merge into local `main` without asking once a repo is green (verifier; reviewer too for robot_agent); stop that repo on a red test or a conflict with another session's work |
+| 11 | Final live run allowed if GPU memory is enough: own aiworker / MiR sim containers, calls to the shared servers; no restart, no server configuration change, no model download |
+| 12 | No push |
 
 ## Design
 
