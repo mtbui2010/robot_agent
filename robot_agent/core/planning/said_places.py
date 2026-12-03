@@ -34,10 +34,17 @@ def numbered(name: str, text: str) -> bool:
     return bool(numbers(name)) and numbers(name) <= numbers(text)
 
 
-def _names_of(places, key: str) -> str:
-    """Every word that names ENV key ``key``: head, aliases and room."""
+def _names_of(places, key: str, name: str = "") -> str:
+    """Every word that names ENV key ``key``: head and aliases; its room only when ``name`` holds the whole room name (one word
+    of it, "assembly" of room assembly_b, must not turn an assembly table into the fixture table of that room)."""
     aliases = places.env.get(key, {}).get("aliases") or []
-    return " ".join(words(n) for n in [places.head(key), places.room(key), *aliases])
+    room = words(places.room(key))
+    # a word of the room may qualify the place only when the place itself is named in full ("paint drying rack")
+    whole = [f" {w} " for w in (room, words(places.head(key))) if w]
+    said_room = room if not name or any(w in f" {words(name)} " for w in whole) else ""
+    # an alias "... in the <room>" says the room too: that tail follows the room's rule, not the place's
+    own = [re.sub(rf"\s+(?:in|at|of)\s+(?:the\s+)?{re.escape(room)}$", "", words(a)) if room else words(a) for a in aliases]
+    return " ".join([words(places.head(key)), said_room, *own])
 
 
 def _covers(places, key: str, name: str) -> bool:
@@ -45,7 +52,7 @@ def _covers(places, key: str, name: str) -> bool:
     plain = strip_article(words(name))
     if not plain.isascii():
         return True
-    known = set(re.findall(r"\w+", _names_of(places, key)))
+    known = set(re.findall(r"\w+", _names_of(places, key, plain)))
     said_words = re.findall(r"\w+", plain)
     # a last single letter names one particular place ("rack a"): it is never a filler
     return all(w in known or (w in _FILLERS and not (i == len(said_words) - 1 and len(w) == 1))

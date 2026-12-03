@@ -194,3 +194,22 @@ def test_the_persons_own_name_of_the_place_is_not_generic(make_assist, env, tmp_
     site = {"dining table@kitchen": {"aliases": ["dining table", "식탁"]}, "desk@study": {}}
     goal, question = ground(make_assist, env, tmp_path, move("table", to_said="식탁"), "컵을 식탁에 놔", site)
     assert (goal["to"], question) == ("dining table@kitchen", None)
+
+
+def test_one_word_of_a_room_name_does_not_make_another_thing_the_place(make_assist, env, tmp_path):
+    # the aliases the floors really have name the room after the place
+    site = {"fixture table 2@assembly_b": {"aliases": ["fixture table 2", "fixture table 2 in the assembly b"]},
+            "assembly bench 2@assembly_b": {"aliases": ["assembly bench 2"]}, "desk@study": {}}
+    goal, question = ground(make_assist, env, tmp_path, move("assembly table 2", to_said="zubo 2"), "dak the cup mo zubo 2", site)
+    assert question is not None and goal["to"] != "fixture table 2@assembly_b"
+
+
+def test_the_whole_room_name_said_with_a_place_still_names_it():
+    found = said_places.candidates(Places({"shelf@store room": {}, "desk@study": {}}), "store room shelf", "zubo", "dak zubo")
+    assert found == ["shelf@store room"]
+
+
+def test_a_room_word_may_qualify_a_place_named_in_full():
+    site = {"drying_rack@paint booth": {"aliases": ["drying rack", "drying rack in the paint booth"]}, "desk@study": {}}
+    found = said_places.candidates(Places(dict(site)), "paint drying rack", "paint drying rack", "on the paint drying rack")
+    assert found == ["drying_rack@paint booth"]
