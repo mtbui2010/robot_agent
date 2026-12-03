@@ -48,11 +48,12 @@ Return JSON:
   Places: a plain lower case English name of the place the user said ("fridge", "storage shelf 2", "charging dock"), never an
   id, never a room or a detail the user did not say; a room the user says with the place is part of it ("desk in room a");
   "from_said" / "to_said": the user's own words for that place, in their language.
-  Name a place with the everyday English for the words said, never a more specific kind than the word said. A word in a
-  place's name ("locked cabinet") only names the place: whether it is open, locked or full is not judged here.
+  Name a place with the everyday English for the words said, never a more specific kind than the word said. In a place's
+  name, \uc120\ubc18 and k\u1ec7 are a "shelf", never a "rack" (but \uc120\ubc18 \uae30\uacc4 is a lathe); b\u00e0n is a "table", never a "bench".
+  A word in a place's name ("locked cabinet") only names the place: whether it is open, locked or full is not judged here.
 
 Task: {task}{original}
 {dialogue}"""
 
-SHA256 = "1cf7be66955b0edf1451bb8ed67bb913188c109fbc9a250ea16d17a9b39e0ff7"
-LENGTH = 3986
+SHA256 = "c2fd00f495109175442a1ff3a0bf815640a2674c038492dffa84e0daf392ba53"
+LENGTH = 4106

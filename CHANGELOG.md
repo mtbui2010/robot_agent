@@ -36,6 +36,8 @@ manifest format, the event schema). See `docs/contract.md`.
 - New always-on option `user_commands`: a stop cancels the run; a prohibition drops goals, blocks plan steps and is told to
   the planner; `done` may carry `refusal: "prohibition"` and `prohibitions`. New hook `on_understood`.
 - A model trained on the earlier prompt format (places list) has to be checked or retrained before use.
+- 2026-12-04 (owner decision) The understand prompt names two Korean / third-language place words: shelf, never rack (the
+  Korean lathe word excepted); table, never bench.
 ### Fix: an action connection can report an ABORTED goal as a failure (2026-12-03)
 - 2026-12-03 New per-connection key `fail_on_abort` (default false) for `ros_action` client connections: `ActionClientAgent.result_callback` then answers an ABORTED goal with `{'isdone': False, 'msg': '<id>: goal aborted'}` and forgets the goal, instead of running `decode_func` on the empty result (a nav2 `NavigateToPose` decode that returns `isdone: True` turned a failed navigation into a success). `DeviceManager.add_connect` forwards the key. Without the key nothing changes (a gripper still aborts on a normal stall). Tests: `tests/test_action_fail_on_abort.py` (2 of 6 fail without the fix). Not run on a robot.
 ### An `http` client connection can be a camera (2026-12-02)

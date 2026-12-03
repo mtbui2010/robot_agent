@@ -134,7 +134,7 @@
  "recorded": {
   "llm_calls": [
    {
-    "prompt": "046dca881dfc085e",
+    "prompt": "b9971865f2747962",
     "format": "bd8839868b5a18bb",
     "head": "You turn a household robot task into goals. The robot is an assembly-lin",
     "answer": "{\"status\": \"clear\", \"reason\": \"\", \"question\": \"\", \"goals\": [{\"type\": \"on\", \"object\": \"bracket\", \"from\": \"bin\", \"to\": \"jig\"}]}"
