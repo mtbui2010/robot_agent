@@ -105,21 +105,12 @@ _BRIDGE: RecorderBridge | None = None
 def bridge() -> RecorderBridge:
     global _BRIDGE
     if _BRIDGE is None:
-        from .teleop import RosTransport
-        cache: dict = {}
+        from .teleop import node_transport
 
         def cfg():
             from ..state import current
             return current().cm.get('RECORDER')
 
-        def transport():
-            from ..state import current
-            node = getattr(current().dm, '_ros_node', None)
-            if node is None:
-                return None
-            if cache.get('node') is not node:
-                cache['node'], cache['tr'] = node, RosTransport(node)
-            return cache['tr']
         def base():
             """The robot package's repo root (the folder above the package): a relative data_dir is taken from here."""
             import importlib
@@ -129,5 +120,5 @@ def bridge() -> RecorderBridge:
                 return Path(importlib.import_module(current().robot_pkg).__file__).resolve().parent.parent
             except Exception:
                 return None
-        _BRIDGE = RecorderBridge(cfg, transport, base)
+        _BRIDGE = RecorderBridge(cfg, node_transport(), base)
     return _BRIDGE

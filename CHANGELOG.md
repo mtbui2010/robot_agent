@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (a sim node without ROS topics)
+- **Fix:** a node without ROS topics (a sim's own node) counts as no ROS: `GET /teleop` and `GET /recorder` answered 500 and every teleop stop logged a warning.
+
 ## 0.3.0, 2026-12-05
 `robot_agent.__version__` 0.3.0: the dated entries below, down to 0.2.1, are in it (among them behaviour changes of the contract).
 - No behaviour change: long functions split; three English regexes moved to `lang/en.json` `patterns` (`leading_determiner`, `room_tail`, `speaker_place`).
