@@ -7,6 +7,7 @@ import re
 from pathlib import Path
 from typing import Any
 
+from ...connect import key_names
 from ..env_file import read_variables, set_variable, use_variable
 
 # the HTTP stack (connect/pool.py) is imported inside the functions: the card package must load without it
@@ -25,9 +26,9 @@ def default_name(kind: str, line: dict) -> str:
 
 def names_read(kind: str, line: dict) -> tuple:
     """The variables whose value this line sends to its server (() for a line that sends none)."""
-    from ...connect.pool import CLOUD, KEY_ENV, KEY_NAME, provider_of
+    from ...connect.pool import CLOUD, KEY_ENV, provider_of
     named = line.get('api_key_env')
-    if named and not KEY_NAME.fullmatch(str(named)):        # a card reads key variables only
+    if named and not key_names.allowed(str(named)):         # a card reads allowed variables only
         return ()
     if kind == 'voices':
         return (named,) if named else ()
@@ -42,7 +43,7 @@ def key_set(kind: str, line: dict) -> bool:
 
 def _take(kind: str, line: dict) -> tuple:
     """(the line without ``api_key`` and with its variable named, name, value); a ValueError never holds the key."""
-    from ...connect.pool import KEY_NAME     # the names a card may store under: never PATH or another variable
+    from ...connect.pool import key_refusal
     value = line.pop('api_key')
     if not default_name(kind, line):
         raise ValueError('this server takes no key: only openai, gemini, anthropic and speech servers do')
@@ -51,10 +52,11 @@ def _take(kind: str, line: dict) -> tuple:
     if not value.strip('*'):                            # the dashboard's '****' must not replace a stored key
         raise ValueError('that is the mask of a key, not a key: leave the field empty to keep the stored one')
     name = str(line.get('api_key_env') or default_name(kind, line))
-    if not KEY_NAME.fullmatch(name):
-        raise ValueError('to store a key, api_key_env must be upper case and end in _KEY or _TOKEN '
-                         '(e.g. OPENAI_API_KEY)')
-    return dict(line, api_key_env=name), name, value
+    line = dict(line, api_key_env=name)
+    why = key_refusal(kind, line)                       # a key that could not be sent is not stored
+    if why:
+        raise ValueError(why)
+    return line, name, value
 
 
 def take_keys(kind: str, servers: list) -> tuple:
@@ -66,7 +68,8 @@ def take_keys(kind: str, servers: list) -> tuple:
             continue
         line, name, value = _take(kind, dict(raw))
         if keys.setdefault(name, value) != value:
-            raise ValueError(f'two servers give {name} two different keys: name another variable for one')
+            raise ValueError('two servers give one api_key_env two different keys: name another variable '
+                             'for one')
         lines.append(line)
     return lines, keys
 
@@ -78,7 +81,7 @@ def store_keys(dm: Any, keys: dict) -> str:
             set_variable(Path(dm.location_dir) / '.env', name, value)
         except (OSError, ValueError) as e:
             why = getattr(e, 'strerror', None) or type(e).__name__
-            return f'the card is saved, but {name} could not be written to .env ({why})'
+            return f'the card is saved, but its key could not be written to .env ({why})'
         for kind, _, pool in dm.pools():
             pool.forget([i for i, line in enumerate(pool.servers) if name in names_read(kind, line)])
     return ''

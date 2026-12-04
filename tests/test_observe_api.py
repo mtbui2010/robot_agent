@@ -77,7 +77,7 @@ def test_post_skills_is_registered_once(client):
 
 
 def test_response_models_keep_the_json(client, app_state):
-    assert client.get('/skills').json() == SKILLS
+    assert client.get('/skills').json() == [dict(s, headers_set=[]) for s in SKILLS]   # docs/secrets.md
     assert client.get('/agent/world').json() == app_state.world.to_dict()
     assert client.get('/skill-configs').json() == {'ENV': {'desk': {'loc': {'x': 1}}}}
     mgr = run_control.manager()

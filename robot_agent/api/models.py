@@ -266,7 +266,8 @@ class SkillInfo(_Open):
     url: Optional[str] = None
     timeout: Optional[float] = None
     method: Optional[str] = None
-    headers: Optional[dict] = None
+    headers: Optional[dict] = None          # values are '' (docs/secrets.md)
+    headers_set: list[str] = []             # the headers that have a stored value
     plan: Optional[str] = None
     aliases: list[str] = []
 

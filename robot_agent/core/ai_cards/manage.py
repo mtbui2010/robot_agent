@@ -7,6 +7,7 @@ import re
 from typing import Any, Optional
 
 from ...connect import pool as _pool
+from .. import secret_keep, secret_views
 from . import declared as D
 from . import keys as K
 from . import models
@@ -28,9 +29,11 @@ def _line_view(line: dict, state: Optional[Any] = None, kind: str = '') -> dict:
     view = {key: line.get(key) for key in LINE_KEYS}
     # every other stored setting goes out too (slow_sec, ...), so that a save of what was read keeps it
     view.update(_pool.without_secrets([line])[0])
+    view = secret_views.hide(view)[0]
+    error = (state.error if state else '') or _pool.key_refusal(kind, line)       # why its key is not sent
     view.update(enabled=enabled, provider=_pool.provider_of(line) if kind == 'vlms' else None, status=status,
-                error=state.error if state else '', last_sec=state.last_sec if state else None,
-                key_set=K.key_set(kind, line))
+                error=secret_views.scrub(error, secret_views.secret_values(line)),
+                last_sec=state.last_sec if state else None, key_set=K.key_set(kind, line))
     return view
 
 
@@ -141,21 +144,26 @@ def _name_error(dm: Any, name: str, new_name: str, kind: str) -> str:
     if new_name != name and name in LOCKED_CARDS:
         return f"'{name}' is locked: it cannot be renamed"
     if (new_name != name or not exists) and not valid_name(new_name):
-        return f'the name {new_name!r} must be 1 to 40 characters of a-z, 0-9, _ and -'
+        return 'the name must be 1 to 40 characters of a-z, 0-9, _ and -'
     other = dm.get_all_ids().get(new_name)
     if other is not None and other not in KINDS:
-        return f"'{new_name}' is the name of a {other} connection that is not a card"
+        return 'name: a connection that is not a card already has it'
     if new_name != name and other is not None:
-        return f"a card '{new_name}' already exists"
+        return 'name: a card of that name already exists'
     if RESERVED_KINDS.get(new_name, kind) != kind:
-        return f"'{new_name}' must be a {RESERVED_KINDS[new_name]} card"
+        return f'name: a card of this name must be of kind {RESERVED_KINDS[new_name]}'
     return ''
 
 
 def _save(dm: Any, name: str, kind: str, config: dict) -> dict:
     _, error = dm.add_connect(conn_type=kind, name=name, config=config)
-    warnings = [models.line_warning(kind, s) for s in config['servers']] if not error else []
+    warnings = [_line_warning(kind, s) for s in config['servers']] if not error else []
     return _done(name, error, '; '.join(dict.fromkeys(w for w in warnings if w)))
+
+
+def _line_warning(kind: str, line: dict) -> str:
+    """A saved line whose key is not sent says so; else what its server answers."""
+    return _pool.key_refusal(kind, line) or models.line_warning(kind, line)
 
 
 @_locked_edit
@@ -163,17 +171,20 @@ def put_card(dm: Any, name: str, kind: str, servers: list, new_name: Optional[st
     """Create or replace card *name*; with *new_name* it is renamed. ``{ok, name, error, warning}``."""
     target = new_name or name
     if kind not in KINDS:
-        return _done(name, f"kind {kind!r} is not one of {', '.join(KINDS)}")
+        return _done(name, f"kind must be one of {', '.join(KINDS)}")
     error = _name_error(dm, name, target, kind)
     if error:
         return _done(name, error)
+    old = dm.card_entry(name)
+    old = old if old is not None and old.id == name else None
+    if old is not None:             # what the listing hid or the editor left out comes from the stored line
+        stored = {'servers': old.config.get('servers') or []}
+        servers = secret_keep.keep({'servers': servers or []}, stored)['servers']
     try:
         keyless, keys = K.take_keys(kind, servers or [])        # stored only once the card is saved
         lines = _pool.normalize_servers(kind, [_clean_line(kind, s) for s in keyless])
     except ValueError as e:
         return _done(name, str(e))
-    old = dm.card_entry(name)
-    old = old if old is not None and old.id == name else None
     config = {'agent_name': target, 'servers': lines}
     for key in ('aliases', 'cooldown_sec'):
         if old is not None and old.config.get(key):
@@ -193,7 +204,7 @@ def delete_card(dm: Any, name: str) -> dict:
         return {'ok': False, 'error': f"'{name}' is locked: edit its servers, it cannot be deleted"}
     entry = dm.card_entry(name)
     if entry is None or entry.id != name:
-        return {'ok': False, 'error': f"there is no card '{name}'"}
+        return {'ok': False, 'error': 'name: there is no card of that name'}
     dm.remove_connect(name)
     return {'ok': True, 'error': ''}
 
@@ -203,10 +214,10 @@ def restore_card(dm: Any, name: str) -> dict:
     """Create the missing declared card *name* from the robot's lines."""
     card = dm.declared_cards().get(name)
     if card is None:
-        return _done(name, f"the robot declares no card '{name}'")
+        return _done(name, 'name: the robot declares no card of that name')
     other = dm.get_all_ids().get(name)
     if other is not None:
-        return _done(name, f"a connection '{name}' already exists")
+        return _done(name, 'name: a connection of that name already exists')
     result = _save(dm, name, card['kind'], D.new_item(name, card)['config'])
     if result['ok']:
         D.undismiss(dm.location_dir, name)

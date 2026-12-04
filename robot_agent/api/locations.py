@@ -108,7 +108,8 @@ def delete_location(name: str):
 # connections.json / .env / overrides stay behind their own endpoints.
 _SERVABLE = {'.png': 'image/png', '.jpg': 'image/jpeg', '.jpeg': 'image/jpeg', '.webp': 'image/webp',
              '.svg': 'image/svg+xml', '.json': 'application/json'}
-_PRIVATE = {'connections.json', 'skill_configs_override.json', 'ai_cards.json'}
+_PRIVATE = {'connections.json', 'skill_configs_override.json', 'ai_cards.json',
+            'skills.json'}                      # skill headers (a layout without site folders)
 
 
 @router.get('/config/locations/{name}/files/{path:path}')

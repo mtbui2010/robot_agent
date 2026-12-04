@@ -111,7 +111,7 @@ def test_a_model_that_is_not_downloaded_is_saved_with_a_warning(api, servers, mo
     monkeypatch.setattr(models.requests, 'get', lambda url, **_: Reply(
         [{'name': 'det-a', 'state': 'not_downloaded'}, {'name': 'det-b', 'state': 'loaded'}]))
     got = client.put('/ai/cards/mine', json={'kind': 'visions', 'servers': [{'url': VISION, 'model': 'det-a'}]}).json()
-    assert got['ok'] is True and 'det-a' in got['warning'] and 'download' in got['warning']
+    assert got['ok'] is True and 'download' in got['warning'] and 'det-a' not in got['warning']   # no echo
     got = client.put('/ai/cards/mine', json={'kind': 'visions', 'servers': [{'url': VISION, 'model': 'det-b'}]}).json()
     assert got['warning'] == ''
 

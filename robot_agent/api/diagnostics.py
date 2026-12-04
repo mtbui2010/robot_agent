@@ -10,6 +10,7 @@ import sys
 
 from fastapi import APIRouter
 
+from ..core.secret_views import connection_view, scrub
 from ..state import current
 
 router = APIRouter()
@@ -48,7 +49,7 @@ def diagnostics_boot():
     state = current()
     return {
         'count':  len(state.boot_errors),
-        'errors': state.boot_errors,
+        'errors': scrub(state.boot_errors),          # no url password
     }
 
 
@@ -124,5 +125,5 @@ def _devices_status():
         'count':     len(devs),
         'connected': connected,
         'by_type':   by_type,
-        'details':   devs,
+        'details':   [connection_view(d) for d in devs],
     }

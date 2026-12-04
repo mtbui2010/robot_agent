@@ -16,7 +16,7 @@ from robot_agent.core import env_file
 from robot_agent.core.ai_cards import manage
 
 KEY = 'sk-test-0123456789abcdef'
-NAMES = ('OPENAI_API_KEY', 'GOOGLE_API_KEY', 'GEMINI_API_KEY', 'WHISPER_API_KEY', 'LAB_TOKEN')
+NAMES = ('OPENAI_API_KEY', 'GOOGLE_API_KEY', 'GEMINI_API_KEY', 'WHISPER_API_KEY', 'AI_LAB_TOKEN')
 CHAT = {'messages': [{'role': 'user', 'content': 'q'}]}
 REAL_MAKE_CLIENT = pool_mod.ServerPool._make_client             # taken before any fixture replaces it
 
@@ -90,7 +90,7 @@ def test_a_stored_unsafe_speech_line_makes_no_client(robot, monkeypatch):
         REAL_MAKE_CLIENT(pool, pool.servers[0])
 
 
-@pytest.mark.parametrize('name', ['GOOGLE_API_KEY', 'GEMINI_API_KEY', 'LAB_TOKEN'])
+@pytest.mark.parametrize('name', ['GOOGLE_API_KEY', 'GEMINI_API_KEY', 'AI_LAB_TOKEN'])
 def test_a_key_variable_name_is_read(robot, monkeypatch, name):
     dm, servers = robot(card_item('llm', 'vlms',cloud(provider='gemini', api_key_env=name)))
     monkeypatch.setenv(name, KEY)
@@ -102,13 +102,14 @@ def test_a_key_variable_name_is_read(robot, monkeypatch, name):
 def test_another_variable_is_not_a_key(robot):
     dm, _ = robot(card_item('llm', 'vlms',cloud(api_key_env='HOME')))
     assert manage.list_cards(dm)['cards'][0]['servers'][0]['key_set'] is False
-    assert manage.put_card(dm, 'llm', 'vlms', [cloud(api_key_env='HOME')])['ok'] is False
+    got = manage.put_card(dm, 'llm', 'vlms', [cloud(api_key_env='HOME')])       # kept; its key is not sent
+    assert got['ok'] is True and 'AI_KEY_NAMES' in got['warning']
 
 
 def test_a_pool_without_cards_calls_as_before(monkeypatch):
     servers = install_servers(monkeypatch)
-    monkeypatch.setenv('LAB_TOKEN', KEY)
-    pool = pool_mod.make_pool('vlm', 'vlms', [cloud('http://192.168.0.6:1', 'gemini', api_key_env='LAB_TOKEN')])
+    monkeypatch.setenv('AI_LAB_TOKEN', KEY)
+    pool = pool_mod.make_pool('vlm', 'vlms', [cloud('http://192.168.0.6:1', 'gemini', api_key_env='AI_LAB_TOKEN')])
     pool.chat(CHAT)
     assert len(servers.calls) == 1
 
@@ -145,10 +146,10 @@ def umask():
 
 def test_a_new_env_file_is_private_and_an_old_one_keeps_its_mode(tmp_path, umask):
     path = tmp_path / '.env'
-    env_file.set_variable(path, 'LAB_TOKEN', KEY)
+    env_file.set_variable(path, 'AI_LAB_TOKEN', KEY)
     assert mode(path) == 0o600
     path.chmod(0o640)
-    env_file.set_variable(path, 'LAB_TOKEN', KEY + '2')
+    env_file.set_variable(path, 'AI_LAB_TOKEN', KEY + '2')
     assert mode(path) == 0o640
 
 
@@ -157,8 +158,8 @@ def test_a_failed_write_leaves_no_temp_file_and_no_variable(tmp_path, monkeypatc
         raise OSError(28, 'No space left')
     monkeypatch.setattr(env_file.os, 'replace', broken)
     with pytest.raises(OSError):
-        env_file.set_variable(tmp_path / '.env', 'LAB_TOKEN', KEY)
-    assert list(tmp_path.iterdir()) == [] and 'LAB_TOKEN' not in os.environ
+        env_file.set_variable(tmp_path / '.env', 'AI_LAB_TOKEN', KEY)
+    assert list(tmp_path.iterdir()) == [] and 'AI_LAB_TOKEN' not in os.environ
 
 
 def test_two_writes_at_once_keep_both_keys(tmp_path, monkeypatch):
@@ -177,9 +178,9 @@ def test_two_writes_at_once_keep_both_keys(tmp_path, monkeypatch):
     path.write_text('A=1\n')
     monkeypatch.setattr(env_file, 'read_fresh', slow)
     writers = [threading.Thread(target=env_file.set_variable, args=(path, name, KEY))
-               for name in ('LAB_TOKEN', 'WHISPER_API_KEY')]
+               for name in ('AI_LAB_TOKEN', 'WHISPER_API_KEY')]
     [w.start() for w in writers], [w.join() for w in writers]
-    assert set(real(path).split()) == {'A=1', f'LAB_TOKEN={KEY}', f'WHISPER_API_KEY={KEY}'}
+    assert set(real(path).split()) == {'A=1', f'AI_LAB_TOKEN={KEY}', f'WHISPER_API_KEY={KEY}'}
 
 
 # ── another site ─────────────────────────────────────────────────────────────

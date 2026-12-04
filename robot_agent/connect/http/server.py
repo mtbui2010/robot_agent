@@ -39,7 +39,7 @@ class HttpServer(BaseServer):
         self.active = True
         self._server = None
         self.app = self._build_app()
-        print(f"Server configured on http://{self.host}:{self.port}{self.path}")
+        print("HTTP server configured")
 
     def _build_app(self):
         from fastapi import FastAPI, Request

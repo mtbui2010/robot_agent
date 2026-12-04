@@ -36,7 +36,7 @@ class TcpIpServer(BaseServer):
         self.sock.bind((self.host, self.port))
         self.sock.listen(num_connect)
         self.active = True
-        print(f"Server running on {self.host}:{self.port}")
+        print("TCP server running")
 
     def listen(self, run_thread=False):
         def func():

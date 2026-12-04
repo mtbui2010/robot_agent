@@ -1,6 +1,7 @@
 import copy, importlib, threading
 from pathlib import Path
 
+from .secret_keep import keep
 from .shared_json import SharedJson
 
 # CALIB_PARAMS, HOME_LOC, LLM_SERVERS, KR2EN, EN2KR were dropped on 2026-10-26 (unused)
@@ -83,6 +84,8 @@ class ConfigManager:
         with self._lock:
             self.refresh(force=True)
             cur = self.get(name)
+            if isinstance(cur, dict):                 # both were read without secrets (docs/secrets.md)
+                base, value = keep(base, cur), keep(value, cur)
             merged = merge_map(base, value, cur) if isinstance(cur, dict) else value
             error = self.update(name, merged)
             return error, (None if error else merged)

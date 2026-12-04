@@ -17,7 +17,7 @@ from robot_agent.api import ai as ai_api                         # noqa: E402
 from robot_agent.connect import pool as pool_mod                 # noqa: E402
 
 KEY = 'sk-test-0123456789abcdef'
-NAMES = ('OPENAI_API_KEY', 'GOOGLE_API_KEY', 'ANTHROPIC_API_KEY', 'WHISPER_API_KEY', 'MY_TOKEN', 'LAB_API_KEY')
+NAMES = ('OPENAI_API_KEY', 'GOOGLE_API_KEY', 'ANTHROPIC_API_KEY', 'WHISPER_API_KEY', 'AI_MY_TOKEN', 'LAB_API_KEY')
 CLOUD_LINE = {'provider': 'openai', 'model': 'm'}
 
 
@@ -81,10 +81,10 @@ def test_the_default_name_follows_the_provider(api, tmp_path, provider, name):
 
 def test_saving_what_was_read_keeps_the_key(api, tmp_path):
     client, _ = api([])
-    put(client, 'cloud', dict(CLOUD_LINE, api_key=KEY, api_key_env='MY_TOKEN'))
+    put(client, 'cloud', dict(CLOUD_LINE, api_key=KEY, api_key_env='AI_MY_TOKEN'))
     for extra in ({}, {'api_key': ''}):
         assert put(client, 'cloud', dict(lines_of(client, 'cloud')[0], **extra)).json()['ok']
-        assert env_file(tmp_path) == f'MY_TOKEN={KEY}\n' and lines_of(client, 'cloud')[0]['key_set'] is True
+        assert env_file(tmp_path) == f'AI_MY_TOKEN={KEY}\n' and lines_of(client, 'cloud')[0]['key_set'] is True
 
 
 def test_a_line_without_a_value_or_without_a_key_is_not_set(api):
@@ -94,9 +94,9 @@ def test_a_line_without_a_value_or_without_a_key_is_not_set(api):
 
 
 @pytest.mark.parametrize('line, why', [
-    (dict(CLOUD_LINE, api_key=KEY, api_key_env='PATH'), 'upper case'),
-    (dict(CLOUD_LINE, api_key=KEY, api_key_env='LD_PRELOAD'), 'upper case'),
-    (dict(CLOUD_LINE, api_key=KEY, api_key_env='my_api_key'), 'upper case'),
+    (dict(CLOUD_LINE, api_key=KEY, api_key_env='PATH'), 'allowed'),
+    (dict(CLOUD_LINE, api_key=KEY, api_key_env='LD_PRELOAD'), 'allowed'),
+    (dict(CLOUD_LINE, api_key=KEY, api_key_env='my_api_key'), 'allowed'),
     (dict(CLOUD_LINE, api_key=KEY + '\nPATH=/tmp'), 'one line'),
     (dict(CLOUD_LINE, api_key=KEY + '\r'), 'one line'),
     (dict(CLOUD_LINE, api_key=KEY + ' x'), 'one line'),
@@ -115,7 +115,7 @@ def test_a_key_that_cannot_be_stored_is_refused_and_nothing_is_written(api, tmp_
 def test_two_lines_cannot_give_one_name_two_keys(api, tmp_path):
     client, _ = api([])
     got = put(client, 'cloud', dict(CLOUD_LINE, api_key=KEY), dict(CLOUD_LINE, api_key=KEY + '2')).json()
-    assert got['ok'] is False and 'OPENAI_API_KEY' in got['error'] and env_file(tmp_path) == ''
+    assert got['ok'] is False and 'api_key_env' in got['error'] and env_file(tmp_path) == ''
 
 
 def test_a_card_that_is_refused_stores_no_key(api, tmp_path):

@@ -17,9 +17,9 @@ def url_error(url: str) -> str:
         parts = urlsplit(str(url))
         parts.port                                          # raises on a port that is not a number
     except ValueError:
-        return f'{url!r} is not a valid url'
+        return 'url is not a valid url: use http://host:port'
     if parts.scheme not in ('http', 'https') or not parts.hostname or parts.query or parts.fragment:
-        return f'{url!r} is not a url like http://host:port'
+        return 'url must be a url like http://host:port'
     return ''
 
 
@@ -51,9 +51,13 @@ def server_models(kind: str, url: str, provider: str = '') -> dict:
         reply.raise_for_status()
         return {'listable': True, 'models': _rows(kind, reply.json()), 'error': ''}
     except requests.ConnectionError:
-        return {'listable': True, 'models': [], 'error': f'{url} cannot be reached'}
+        return {'listable': True, 'models': [], 'error': 'url: the server cannot be reached'}
+    except requests.HTTPError as e:                         # the exception's own text repeats the url
+        status = getattr(e.response, 'status_code', '?')
+        return {'listable': True, 'models': [], 'error': f'url: the server answered HTTP {status}'}
     except Exception as e:                                  # noqa: BLE001 - any odd answer is a message
-        return {'listable': True, 'models': [], 'error': f'{url}: {str(e)[:120] or type(e).__name__}'}
+        error = f'url: no model list from the server ({type(e).__name__})'
+        return {'listable': True, 'models': [], 'error': error}
 
 
 def _same_model(wanted: str, name: str) -> bool:
@@ -72,5 +76,5 @@ def line_warning(kind: str, line: dict) -> str:
         return ''
     found = next((m for m in got['models'] if _same_model(model, m['name'])), None)
     if found is None or found.get('state') == NOT_DOWNLOADED:
-        return f'{model} is not downloaded on {url} (nothing is downloaded from here)'
+        return 'model: not downloaded on its server (nothing is downloaded from here)'
     return ''

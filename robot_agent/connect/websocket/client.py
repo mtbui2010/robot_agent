@@ -48,7 +48,7 @@ class WebSocketClient(BaseTransport):
     def _connect(self):
         """Open a fresh WebSocket connection to the server."""
         from websockets.sync.client import connect
-        print(f'Client connecting to {self.url} ...')
+        print('Client connecting ...')
         try:
             self.ws = connect(self.url, open_timeout=self.timeout,
                               max_size=None)
@@ -56,7 +56,7 @@ class WebSocketClient(BaseTransport):
             print('Connected.')
             self.send('hello')           # handshake
         except Exception as e:
-            print(f'Connection failed: {e}')
+            print(f'Connection failed: {type(e).__name__}')
             self.server_connected = False
 
     def send(self, data=None):

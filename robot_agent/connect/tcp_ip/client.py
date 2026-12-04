@@ -32,14 +32,14 @@ class TcpIpClient(BaseTransport):
         """Open a fresh socket and connect to the server."""
         self.sock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
         self.sock.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
-        print(f'Client connecting to {self.host}:{self.port} ...')
+        print('Client connecting ...')
         try:
             self.sock.connect((self.host, self.port))
             self.server_connected = True
             print('Connected.')
             self.send('hello')           # handshake
         except OSError as e:
-            print(f'Connection failed: {e}')
+            print(f'Connection failed: {type(e).__name__}')
             self.server_connected = False
 
     def send(self, data=None):

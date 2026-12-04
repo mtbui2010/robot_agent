@@ -31,7 +31,7 @@ def init_llm_client(cfg: dict):
         backend = LLMBackend(name.lower())
     except ValueError:
         supported = [b.value for b in LLMBackend if b != LLMBackend.OPENAI]
-        raise ValueError(f"Unknown LLM backend: '{name}'. Supported: {supported}")
+        raise ValueError(f'Unknown LLM backend (name): use one of {supported}')
 
     if backend == LLMBackend.LLAMA:
         from .llama import LLamaClient

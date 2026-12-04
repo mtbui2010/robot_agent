@@ -2,11 +2,14 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 
+from ..core.secret_keep import keep_skill
+from ..core.secret_views import skill_view
 from ..state import current
 from . import models as M
 from .models import OPEN
+from .no_echo import NoEchoRoute
 
-router = APIRouter()
+router = APIRouter(route_class=NoEchoRoute)
 
 
 class SkillIn(BaseModel):
@@ -38,7 +41,8 @@ class SkillUpdate(BaseModel):
 
 @router.get('/skills', response_model=list[M.SkillInfo], **OPEN)
 def list_skills():
-    return current().sr.all()
+    """Header values are '' here; ``headers_set`` names those that are set (docs/secrets.md)."""
+    return [skill_view(skill) for skill in current().sr.all()]
 
 
 @router.post('/skills/reload', response_model=M.OkCount, **OPEN)
@@ -120,17 +124,26 @@ def add_skill(skill: SkillIn):
                 description=skill.description,
             )
         else:
+            url, headers = _external_target(sr, skill)
             sr.register_external(
                 name=skill.name,
-                url=skill.url,
+                url=url,
                 description=skill.description,
                 timeout=skill.timeout,
                 method=skill.method,
-                headers=skill.headers,
+                headers=headers,
             )
         sr._skills[skill.name].aliases = [a.strip() for a in skill.aliases]
         sr._save()
         return {'ok': True}
+
+
+def _external_target(sr, skill: SkillIn) -> tuple:
+    """(url, headers) of an external skill; a save over an existing one keeps what the listing hid."""
+    old = sr._skills.get(skill.name)
+    if old is None or old.type != 'external':
+        return skill.url, skill.headers
+    return keep_skill(skill.url, skill.headers, old.url, old.headers)
 
 
 @router.put('/skills/{name}', response_model=M.OkName, **OPEN)
@@ -175,6 +188,8 @@ def _update_skill(sr, name: str, body: SkillUpdate):
         error = validate_plan(name, body.plan, sr)
         if error:
             raise HTTPException(status_code=400, detail=error)
+    if existing is not None:                      # '' keeps a header's value; a changed url drops them
+        body.url, body.headers = keep_skill(body.url, body.headers, existing.url, existing.headers)
     ok = sr.update(name, **body.model_dump(exclude_none=True))
     if not ok:
         raise HTTPException(status_code=404, detail=f'Skill "{name}" not found')

@@ -5,6 +5,8 @@ from typing import Any, Literal, Optional
 
 from ..connect import codecs as _codecs
 from ..connect import legacy as _legacy
+from . import connect_secrets as _secrets
+from .typed_echo import without_typed
 from .ai_cards.names import LOCKED_CARDS, MAIN_LLM
 from .shared_json import SharedJson, keyed, merge_list
 
@@ -131,6 +133,7 @@ class DeviceManager:
     def add_connect(self, conn_type: ConnectType, name: str, config: dict) -> tuple[str, str]:
         agent_name = config.get('agent_name') or config.get('conn_name') or str(uuid.uuid4())[:8]
         entry = ConnectEntry(id=agent_name, name=name, type=conn_type, config=config)
+        typed = dict(config, name=name)      # as typed: the branches below change `config`
         error = ''
         try:
             if 'ros' in conn_type:
@@ -261,10 +264,7 @@ class DeviceManager:
             elif conn_type == 'http':
                 if config.get('is_client', True):
                     from ..connect.http.client import HttpClient
-                    token = config.get('token') or (
-                        __import__('os').getenv(config['token_env'])
-                        if config.get('token_env') else None
-                    )
+                    token = _secrets.http_token(config)
                     client = HttpClient(
                         url=config.get('url', ''),
                         method=config.get('method', 'POST'),
@@ -300,7 +300,7 @@ class DeviceManager:
                 entry.client = client
                 entry.connected = client.ping()
                 if not entry.connected:
-                    entry.error = f"no answer from {config['url']}/health"
+                    entry.error = "url: no answer from the server's /health"
 
             elif conn_type == 'switchbot':
                 # A SwitchBot Bot (BLE button pusher). Config only — the robot's
@@ -311,7 +311,7 @@ class DeviceManager:
                 import types as _types
                 mac = str(config.get('mac', '')).strip().upper()
                 if not _re.fullmatch(r'([0-9A-F]{2}:){5}[0-9A-F]{2}', mac):
-                    raise ValueError(f'mac must look like AA:BB:CC:DD:EE:FF, got {mac!r}')
+                    raise ValueError('mac must look like AA:BB:CC:DD:EE:FF')
                 config['mac'] = mac
                 config['loc'] = str(config.get('loc') or name).strip()
                 config['default'] = bool(config.get('default', False))
@@ -335,6 +335,8 @@ class DeviceManager:
             entry.error = str(e)
             error = str(e)
 
+        # a message names the field, never what was typed into it
+        error, entry.error = without_typed(error, typed), without_typed(entry.error, typed)
         with self._lock:
             self._connects[agent_name] = entry
         if conn_type in POOL_KINDS and self.cards_on and not self._loading:
@@ -388,20 +390,20 @@ class DeviceManager:
             entry.client = Client(url)
             entry.connected = entry.client.health()['status'] == 'ok'
         except VisionServeError as e:
-            print(e)
-            entry.error = str(e)
+            entry.error = str(e)          # add_connect takes the typed values out of it
+            print(f'[DeviceManager] visionserve does not answer ({type(e).__name__})')
         else:
             if not entry.connected:
-                entry.error = f'visionserve at {url} is not healthy'
+                entry.error = 'url: the visionserve server is not healthy'
 
     def save_warning(self, cid: str, error: str) -> str:
         """What to tell the operator after a save that WAS made but whose server does not answer (down, model
-        not pulled): the entry's own error. '' when the save itself failed (`error` is then reported as an
-        error) or when the connection works."""
+        not pulled): the entry's own error; also why a line's key is not sent. '' when the save itself failed
+        (`error` is then reported as an error) or when the connection works."""
         entry = self._connects.get(cid)
-        if error or entry is None or entry.connected:
+        if error or entry is None:
             return ''
-        return entry.error
+        return _secrets.key_warning(entry) or ('' if entry.connected else entry.error)
 
     def remove_connect(self, cid: str) -> bool:
         with self._lock:
@@ -422,12 +424,17 @@ class DeviceManager:
                 else:
                     entry.client.stop()
             except Exception as e:
-                print(f'[DeviceManager] Error closing {entry.type} {cid}: {e}')
+                print(f'[DeviceManager] Error closing a {entry.type} connection: {type(e).__name__}')
         self._invalidate_status()
         self._save()
         return True
 
-    def update_connect(self, cid: str, name: str, config: dict) -> tuple[str, str]:
+    def with_stored_secrets(self, conn_type: str, config: dict) -> dict:
+        """*config* of a save that names an existing connection, with the secrets it does not replace."""
+        cid = config.get('agent_name') or config.get('conn_name')
+        return _secrets.with_stored(self._connects.get(cid), conn_type, config)
+
+    def update_connect(self, cid: str, name: str, config: dict, clear_secrets=()) -> tuple[str, str]:
         with self._lock:
             entry = self._connects.get(cid)
         if entry is None:
@@ -435,6 +442,7 @@ class DeviceManager:
         conn_type_ = entry.type
         if self.cards_on and conn_type_ in POOL_KINDS and entry.config.get('aliases') and 'aliases' not in config:
             config = dict(config, aliases=entry.config['aliases'])      # an editor that does not know them
+        config = _secrets.with_stored(entry, conn_type_, config, clear_secrets)
         new_id, error = self.add_connect(conn_type=conn_type_, name=name, config=config)
         if new_id != cid:
             self.remove_connect(cid)

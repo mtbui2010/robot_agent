@@ -6,8 +6,10 @@ from pydantic import BaseModel
 
 from ..state import current
 from ..core.device_manager import ConnectType
+from ..core.secret_views import connection_view
+from .no_echo import NoEchoRoute
 
-router = APIRouter()
+router = APIRouter(route_class=NoEchoRoute)
 
 
 def _editing():
@@ -36,6 +38,7 @@ class AddConnectReq(BaseModel):
 class UpdateConnectReq(BaseModel):
     name: str
     config: dict
+    clear_secrets: list[str] = []      # names as in `secrets_set` of GET /connects
 
 
 @router.get('/ros/scan')
@@ -45,7 +48,8 @@ def scan_ros():
 
 @router.get('/connects')
 def list_connects():
-    return current().dm.get_all()
+    """Every connection, without its secrets; ``secrets_set`` names those that are set (docs/secrets.md)."""
+    return [connection_view(entry) for entry in current().dm.get_all()]
 
 
 @router.get('/connects/status')
@@ -70,7 +74,8 @@ def add_connect(req: AddConnectReq):
     target = req.config.get('agent_name') or req.config.get('conn_name') or ''
     if current().dm.is_locked(target) and req.type != 'vlms':
         return {'id': target, 'error': _locked(target), 'warning': ''}
-    cid, error = current().dm.add_connect(conn_type=req.type, name=req.name, config=req.config)
+    config = current().dm.with_stored_secrets(req.type, req.config)      # a save of what was read
+    cid, error = current().dm.add_connect(conn_type=req.type, name=req.name, config=config)
     return {'id': cid, 'error': error, 'warning': current().dm.save_warning(cid, error)}
 
 
@@ -87,7 +92,8 @@ def remove_connect(cid: str):
 def update_connect(cid: str, req: UpdateConnectReq):
     if current().dm.is_locked(cid) and (req.config.get('agent_name') or req.config.get('conn_name') or '') != cid:
         return {'id': cid, 'error': _locked(cid), 'warning': ''}
-    new_id, error = current().dm.update_connect(cid=cid, name=req.name, config=req.config)
+    new_id, error = current().dm.update_connect(cid=cid, name=req.name, config=req.config,
+                                                clear_secrets=req.clear_secrets)
     return {'id': new_id, 'error': error, 'warning': current().dm.save_warning(new_id, error)}
 
 

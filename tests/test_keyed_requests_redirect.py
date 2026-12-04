@@ -24,7 +24,7 @@ def answer(request, status, headers):
 @pytest.fixture(params=[302, 307])
 def redirecting(request, monkeypatch):
     """(url of a server that redirects to another host, the requests that host received)."""
-    monkeypatch.setenv('OPENAI_API_KEY', KEY)
+    monkeypatch.setenv('AI_ASKED_KEY', KEY)
     received = []
 
     def send(adapter, sent, **_):
@@ -37,7 +37,7 @@ def redirecting(request, monkeypatch):
 
 
 def line(url, provider):
-    return {'provider': provider, 'model': 'm', 'url': url, 'api_key_env': 'OPENAI_API_KEY'}
+    return {'provider': provider, 'model': 'm', 'url': url, 'api_key_env': 'AI_ASKED_KEY'}     # not a vendor's key
 
 
 def assert_refused(error, received):

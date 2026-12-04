@@ -10,6 +10,7 @@ import tempfile
 import threading
 from pathlib import Path
 
+from ..connect.key_names import NAMES_VARIABLE
 from .shared_json import read_fresh
 
 _LOCK = threading.Lock()                # one write of a .env at a time (a write reads the whole file first)
@@ -50,7 +51,9 @@ def _with_variable(lines: list, name: str, value: str) -> list:
 
 
 def use_variable(name: str, value: str) -> None:
-    """Set a variable that comes from the site's ``.env``."""
+    """Set a variable that comes from the site's ``.env``. The names this machine allows as keys are not one."""
+    if name == NAMES_VARIABLE:
+        return
     _BEFORE.setdefault(name, os.environ.get(name))
     os.environ[name] = value
 
@@ -85,6 +88,8 @@ def _replace(path: Path, text: str) -> None:
 
 def set_variable(env_file: Path, name: str, value: str) -> None:
     """``name=value`` in the file and in this process (*value* is one line: the caller checks)."""
+    if name == NAMES_VARIABLE:
+        raise ValueError(f'{NAMES_VARIABLE} is set in the environment of the machine only')
     env_file = Path(env_file)
     env_file.parent.mkdir(parents=True, exist_ok=True)
     with _LOCK:

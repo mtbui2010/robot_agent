@@ -42,7 +42,9 @@ from urllib.parse import urlparse, urlsplit
 
 import requests
 
+from . import key_names
 from .keyed import without_redirect
+from .safe_url import hide_in_text, split_userinfo
 
 KINDS =('vlms', 'visions', 'voices', 'vlas')
 # Older single-server connection types and the kind they belong to.
@@ -63,8 +65,6 @@ CONNECT_TIMEOUT = 3.0
 _OOM = re.compile(r'out of memory|cuda|cublas|memory', re.I)
 # a line only NAMES the variable of its key: a field holding a secret itself is never stored or returned
 SECRET_FIELDS = ('api_key', 'token', 'key', 'authorization')
-# a variable a card may read a key from (the provider defaults all match): never PATH, HOME, ...
-KEY_NAME = re.compile(r'[A-Z][A-Z0-9_]*_(KEY|TOKEN)')
 
 
 class PoolError(RuntimeError):
@@ -113,12 +113,25 @@ def unsafe_key_use(kind: str, server: dict) -> str:
     name = server.get('api_key_env')
     if not ((kind == 'vlms' and provider_of(server) in CLOUD) or (kind == 'voices' and name)):
         return ''
-    if name and not KEY_NAME.fullmatch(str(name)):
-        return 'api_key_env must name a key variable: upper case, ending in _KEY or _TOKEN'
     url = str(server.get('url') or '').strip()
     if url and not _safe_for_key(url):
         return 'a server that is sent a key needs an https url (plain http only on this machine)'
     return ''
+
+
+def key_refusal(kind: str, server: dict) -> str:
+    """Why the key of a line is not sent ('' when it may be, or the line sends none): its variable is not one that may
+    be used, or it is a vendor's key and the address is another. Of every pool, with cards or without."""
+    named, url = server.get('api_key_env'), str(server.get('url') or '').strip()
+    if kind == 'vlms' and provider_of(server) in CLOUD:
+        provider = provider_of(server)
+        names = [str(named)] if named else KEY_ENV[provider]
+        url = url or CLOUD_URL[provider]
+    elif kind == 'voices' and named:
+        names = [str(named)]
+    else:
+        return ''
+    return next(filter(None, (key_names.refusal(name, url) for name in names)), '')
 
 
 def normalize_servers(kind: str, servers) -> list[dict]:
@@ -131,7 +144,7 @@ def normalize_servers(kind: str, servers) -> list[dict]:
         if kind == 'vlms':
             s['provider'] = provider_of(s)
             if s['provider'] not in PROVIDERS:
-                raise ValueError(f"unknown provider {s['provider']!r} (use one of {', '.join(PROVIDERS)})")
+                raise ValueError(f"unknown provider: use one of {', '.join(PROVIDERS)}")
             if s['provider'] == 'ollama' and not s.get('url'):
                 raise ValueError('an Ollama server needs a url, e.g. http://192.168.0.6:11434')
             if s['provider'] in CLOUD and not s.get('model'):
@@ -167,7 +180,8 @@ def legacy_servers(conn_type: str, config: dict) -> list[dict]:
 
 def server_label(kind: str, s: dict) -> str:
     """'qwen3-vl:8b-instruct @ 192.168.0.6' / 'anthropic claude-haiku-5-5' / '192.168.0.6:11435'."""
-    host = urlparse(str(s.get('url', ''))).netloc or s.get('url', '')
+    url = split_userinfo(str(s.get('url', '')), bare=True)[0]             # a label is shown and logged
+    host = urlparse(url).netloc or url
     if kind == 'vlms':
         p = provider_of(s)
         return f"{s.get('model', '?')} @ {host}" if p == 'ollama' else f"{p} {s.get('model', '?')}"
@@ -177,19 +191,25 @@ def server_label(kind: str, s: dict) -> str:
 
 
 def api_key(server: dict) -> str:
+    """The key of a cloud line; PermissionError when there is none or it may not be sent to the line's address."""
+    why = key_refusal('vlms', server)
+    if why:
+        raise PermissionError(why)
     names = [server['api_key_env']] if server.get('api_key_env') else list(KEY_ENV.get(provider_of(server), ()))
     for n in names:
         if os.environ.get(n):
             return os.environ[n]
-    raise PermissionError(f"no API key: set {' or '.join(names)} (Connections panel → the server's key)")
+    wanted = 'the variable api_key_env names' if server.get('api_key_env') else ' or '.join(names)
+    raise PermissionError(f"no API key: set {wanted} (Connections panel → the server's key)")
 
 
 def _hide_keys(text: str) -> str:
-    """A server may echo what it was sent: no key or token of this process goes into a message."""
-    for name, value in list(os.environ.items()):
-        if len(value) >= 8 and name.endswith(('_KEY', '_TOKEN')):
-            text = text.replace(value, '****')
-    return text
+    """A server may echo what it was sent: no key or token of this process, and no url password, goes into a
+    message."""
+    listed = key_names.listed()
+    keys = [value for name, value in list(os.environ.items())
+            if len(value) >= 8 and (name.endswith(('_KEY', '_TOKEN')) or name in listed)]
+    return hide_in_text(text, keys)
 
 
 def _host(url) -> str:
@@ -331,9 +351,13 @@ class ServerPool:
             key = ''
             if s.get('api_key_env'):                 # a server behind a public tunnel (speaches API_KEY)
                 self._guard_key(s)
+                why = key_refusal(self.kind, s)
+                if why:
+                    raise PermissionError(why)
                 key = os.environ.get(s['api_key_env'], '')
                 if not key:
-                    raise PermissionError(f"no API key: set {s['api_key_env']} (Connections panel → the server's key)")
+                    raise PermissionError("no API key: set the variable api_key_env names (Connections panel → the "
+                                          "server's key)")
             return WhisperClient(url=s['url'], model=s.get('model', ''), api_key=key,
                                  timeout=float(s.get('timeout') or DEFAULT_TIMEOUT['voices']))
         return requests.Session()
