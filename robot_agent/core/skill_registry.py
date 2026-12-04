@@ -274,35 +274,8 @@ class SkillRegistry:
                     })
                 return result
         else:
-            try:
-                method = (skill.method or 'POST').upper()
-                import requests            # lazy: only HTTP skills need it
-                resp = requests.request(
-                    method=method,
-                    url=skill.url,
-                    json=params if method in ('POST', 'PUT', 'PATCH') else None,
-                    params=params if method == 'GET' else None,
-                    headers=skill.headers or {},
-                    timeout=skill.timeout or 30.0,
-                )
-                resp.raise_for_status()
-                return resp.json()
-            except Exception as e:
-                tb = traceback.format_exc()
-                logger.error(
-                    f"External skill '{name}' ({skill.method} {skill.url}) "
-                    f"failed: {e}\n{tb}"
-                )
-                result = {'isdone': False, 'msg': str(e)}
-                if debug_response_enabled():
-                    result.update({
-                        'skill': name,
-                        'url': skill.url,
-                        'method': skill.method,
-                        'timeout': skill.timeout,
-                        'traceback': tb,
-                    })
-                return result
+            from .http_skill import call_http_skill     # lazy: only HTTP skills need requests
+            return call_http_skill(skill, name, params)
 
     # ------------------------------------------------------------------
     # Persistence
