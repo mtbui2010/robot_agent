@@ -10,10 +10,9 @@ SECRET_NAMES = ('token', 'api_key', 'apikey', 'password', 'authorization')
 SECRET_ENDINGS = ('token', 'secret', 'password', 'passwd', 'apikey', 'secretkey', 'privatekey', 'accesskey')
 # ... or whose last words are these (``x_api_key``, but not ``hotkey``)
 SECRET_WORDS = ('api_key', 'authorization', 'secret_key', 'private_key', 'access_key', 'pwd')
-# '<one of these>_token' is text a model reads or writes (``eos_token``, ``image_token``), not a credential
-MODEL_TOKEN_WORDS = frozenset(('eos', 'bos', 'pad', 'unk', 'sep', 'cls', 'mask', 'eot', 'eom', 'eod', 'image', 'video',
-                               'audio', 'vision', 'box', 'stop', 'start', 'end', 'first', 'last', 'turn', 'special',
-                               'think', 'thinking', 'call', 'tool', 'channel', 'newline'))
+# text a model reads or writes, not a credential: these exact names only, any other '*_token' stays a secret
+MODEL_TOKEN_NAMES = frozenset(('eos_token', 'bos_token', 'pad_token', 'unk_token', 'stop_token', 'image_token',
+                               'last_token'))
 HEADERS = 'headers'
 URL_FIELDS = ('url', 'host')                                 # may be written without a scheme
 _SHORTEST_SECRET = 4                                         # shorter values would blank ordinary words
@@ -23,17 +22,12 @@ def is_set(value) -> bool:
     return value not in (None, '')
 
 
-def _is_model_token(low: str) -> bool:
-    """Is the word before the final 'token' one of a model's text (``decoder_start_token``, ``eosToken``)?"""
-    return low.endswith('token') and low[:-len('token')].rstrip('_').rsplit('_', 1)[-1] in MODEL_TOKEN_WORDS
-
-
 def is_secret(name, value) -> bool:
     """Is *value* under *name* a secret? (``token_env``, ``max_tokens``, ``key_set`` are not.)"""
     low = str(name).lower().replace('-', '_')
     if low in SECRET_NAMES:
         return True
-    if not isinstance(value, str) or _is_model_token(low):
+    if not isinstance(value, str) or low in MODEL_TOKEN_NAMES:
         return False
     return low.endswith(SECRET_ENDINGS) or any(low == word or low.endswith(f'_{word}') for word in SECRET_WORDS)
 

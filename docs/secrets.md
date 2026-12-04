@@ -21,9 +21,9 @@ Secrets (names read at any depth, in any case, `-` as `_`; `core/secret_views.py
 `token`, `api_key`, `apikey`, `password`, `authorization` (any value); text under a name that ends in `token`, `secret`,
 `password`, `passwd`, `apikey`, `secretkey`, `privatekey`, `accesskey` or whose last words are `api_key`,
 `authorization`, `secret_key`, `private_key`, `access_key`, `pwd` (so `access_token`, `client_secret`, `x-api-key`; not
-`token_env`, `max_tokens`, `key_set`, `key`, nor a model's text tokens: `eos_token`, `image_token`, `stop_token`,
-`last_token` and the like, `MODEL_TOKEN_WORDS`); every value of `headers`; the `user:password@` of a url. The stored
-files and the running connections keep the real values.
+`token_env`, `max_tokens`, `key_set`, `key`, nor exactly these model text tokens: `eos_token`, `bos_token`,
+`pad_token`, `unk_token`, `stop_token`, `image_token`, `last_token`); every value of `headers`; the `user:password@`
+of a url. The stored files and the running connections keep the real values.
 
 | Answer | Shown as |
 |---|---|
@@ -44,8 +44,9 @@ files and the running connections keep the real values.
 - `api_key_env` and `token_env` (often written by hand) stay when a save leaves them out; `""` removes them.
 - **A changed server address** (`port`, `provider`, and any name ending in `url`, `uri`, `endpoint` or `host`, also
   plural; for an `llm` connection also its backend `name`) drops what was stored at its level and below, unless sent
-  anew. It also drops the secrets beside the object that holds the address (`{server: {url}, token}`) when that level has
-  no url of its own. Other sections keep theirs (`{robot: {host}, cloud: {api_key}}`).
+  anew. A changed address further down also drops the secrets of every level above it, and of the sections beside it
+  that name no server of their own (`{server: {url}, auth: {password}}`). This is on the safe side: an unrelated
+  `{robot: {host}, cloud: {api_key}}` loses the key too, and has to be typed again.
 - Two urls are the same server when both read the same way (`connect/safe_url.url_identity`, the parser the request
   uses); the `user:password@` and blanks at the ends do not count. A url with a backslash equals only itself, character
   by character.

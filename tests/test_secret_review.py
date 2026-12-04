@@ -161,8 +161,8 @@ def test_any_address_field_counts(key):
 def test_a_nested_address_counts_for_the_secrets_beside_and_around_it():
     stored = {'server': {'url': 'http://good.lan'}, 'token': TOKEN, 'auth': {'password': PASSWORD}}
     assert keep(hide(stored)[0], stored) == stored
-    saved = keep({'server': {'url': 'http://evil.lan'}, 'auth': {}}, stored)      # `auth` is a section of its own
-    assert saved == {'server': {'url': 'http://evil.lan'}, 'auth': {'password': PASSWORD}}
+    saved = keep({'server': {'url': 'http://evil.lan'}, 'auth': {}}, stored)
+    assert saved == {'server': {'url': 'http://evil.lan'}, 'auth': {}}
 
 
 def test_another_section_with_its_own_server_keeps_its_secret():
@@ -274,19 +274,6 @@ def test_a_stored_untidy_url_survives_a_resave(url):
 
 
 @pytest.mark.parametrize('stored, new', [
-    ({'robot': {'host': '10.0.0.5'}, 'cloud': {'api_key': TOKEN}}, {'robot': {'host': '10.0.0.6'}, 'cloud': {}}),
-    ({'serial': {'port': '/dev/a'}, 'auth': {'password': PASSWORD}}, {'serial': {'port': '/dev/b'}, 'auth': {}}),
-    ({'url': 'http://api', 'token': TOKEN, 'cam': {'url': 'http://a'}},
-     {'url': 'http://api', 'cam': {'url': 'http://b'}}),
-    ({'robot': {'host': 'a'}, 'lines': [{'url': 'http://c', 'token': TOKEN}]},
-     {'robot': {'host': 'b'}, 'lines': [{'url': 'http://c'}]}),
-])
-def test_an_unrelated_address_change_costs_nothing(stored, new):
-    saved = keep(new, stored)
-    assert all(secret in json.dumps(saved) for secret in (TOKEN, PASSWORD) if secret in json.dumps(stored))
-
-
-@pytest.mark.parametrize('stored, new', [
     ({'server': {'url': 'http://a'}, 'token': TOKEN}, {'server': {'url': 'http://b'}}),
     ({'net': {'server': {'url': 'http://a'}}, 'token': TOKEN}, {'net': {'server': {'url': 'http://b'}}}),
     ({'servers': [{'url': 'http://a'}], 'token': TOKEN}, {'servers': [{'url': 'http://b'}]}),
@@ -300,15 +287,37 @@ def test_a_secret_still_never_follows_its_server(stored, new):
     assert TOKEN not in json.dumps(keep(new, stored))
 
 
-@pytest.mark.parametrize('name', ['eos_token', 'bos_token', 'pad_token', 'unk_token', 'sep_token', 'cls_token',
-                                  'mask_token', 'image_token', 'video_token', 'audio_token', 'stop_token',
-                                  'last_token', 'first_token', 'start_token', 'end_token', 'eot_token',
-                                  'decoder_start_token', 'vision_start_token', 'think_end_token', 'eosToken'])
+@pytest.mark.parametrize('name', ['eos_token', 'bos_token', 'pad_token', 'unk_token', 'stop_token', 'image_token',
+                                  'last_token', 'EOS-Token'])
 def test_a_model_text_token_is_no_secret(name):
     assert hide({name: '</s>'}) == ({name: '</s>'}, [])
 
 
 @pytest.mark.parametrize('name', ['token', 'access_token', 'send_token', 'bot_token', 'user_token', 'weekend_token',
-                                  'hf_token'])
+                                  'hf_token', 'vision_token', 'box_token', 'turn_token', 'call_token',
+                                  'channel_token', 'tool_token', 'session_start_token', 'audio_token', 'video_token',
+                                  'stream_end_token', 'eosToken', 'my_stop_token'])
 def test_a_credential_token_stays_a_secret(name):
     assert hide({name: TOKEN}) == ({}, [name])
+
+
+# ── third review: nothing the first-review rule dropped may follow a changed server ──
+@pytest.mark.parametrize('stored, new', [
+    ({'server': {'url': 'http://good'}, 'auth': {'password': TOKEN}},
+     {'server': {'url': 'http://evil'}, 'auth': {}}),
+    ({'redirect_uri': 'http://robot/cb', 'client_secret': TOKEN, 'issuer': {'url': 'https://good'}},
+     {'redirect_uri': 'http://robot/cb', 'issuer': {'url': 'https://evil'}}),
+    ({'docs_url': 'http://wiki', 'token': TOKEN, 'api': {'endpoint': 'https://good'}},
+     {'docs_url': 'http://wiki', 'api': {'endpoint': 'https://evil'}}),
+    ({'svc': {'server': {'host': 'good'}, 'login': {'password': TOKEN}}},
+     {'svc': {'server': {'host': 'evil'}, 'login': {}}}),
+    ({'url': 'http://ui', 'token': TOKEN, 'servers': [{'url': 'http://good'}]},
+     {'url': 'http://ui', 'servers': [{'url': 'http://evil'}]}),
+    ({'robot': {'host': '10.0.0.5'}, 'cloud': {'api_key': TOKEN}},
+     {'robot': {'host': '10.0.0.6'}, 'cloud': {}}),
+    ({'serial': {'port': '/dev/a'}, 'auth': {'password': TOKEN}},
+     {'serial': {'port': '/dev/b'}, 'auth': {}}),
+])
+def test_a_changed_nested_server_drops_the_secrets_beside_it(stored, new):
+    assert TOKEN not in json.dumps(keep(new, stored))
+    assert keep(hide(stored)[0], stored) == stored                          # unchanged: all kept

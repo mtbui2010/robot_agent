@@ -37,24 +37,9 @@ def address(value) -> list:
     return sorted(_addresses(value), key=repr)
 
 
-def _is_section(value) -> bool:
-    """A mapping, or a list of them (a list of texts is a field of its level)."""
-    if isinstance(value, (list, tuple)):
-        return any(isinstance(item, (dict, list, tuple)) for item in value)
-    return isinstance(value, dict)
-
-
 def _own_address(config: dict) -> list:
     """The address fields of this level itself."""
-    return address({k: v for k, v in config.items() if not _is_section(v)})
-
-
-def _sends_elsewhere(new: dict, old: dict) -> bool:
-    """Do the secrets of this level now go to another server? A level with a url of its own says so there; one without
-    (``{server: {url}, token}``) sends them where its sections say."""
-    if any(name not in ADDRESS_NAMES for name, _ in _own_address(new)):
-        return False
-    return address(new) != address(old)
+    return address({k: v for k, v in config.items() if not isinstance(v, (dict, list, tuple))})
 
 
 def _keep_secret(out: dict, key: str, old: dict, cleared: bool) -> None:
@@ -161,8 +146,10 @@ def _keep_url(value: str, stored, key: str, cleared: bool) -> str:
     return stored if unchanged else value
 
 
-def _keep_child(value, stored, clear, name: str):
-    """A nested section or list: its own addresses decide what it keeps."""
+def _keep_child(value, stored, moved: bool, clear, name: str):
+    """A nested section or list. One that names no server itself shares the fate of the level above."""
+    if moved and not address(value) and not address(stored):
+        stored = None
     if isinstance(value, dict):
         return _keep(value, stored if isinstance(stored, dict) else {}, clear, name)
     return _keep_list(value, stored if isinstance(stored, (list, tuple)) else [], clear, name)
@@ -171,7 +158,8 @@ def _keep_child(value, stored, clear, name: str):
 def _keep(new: dict, old: dict, clear, prefix: str = '') -> dict:
     if _own_address(new) != _own_address(old):
         old = {}                                              # another server gets nothing that was stored
-    beside = {} if _sends_elsewhere(new, old) else old        # what this level itself may keep
+    moved = address(new) != address(old)                      # a server somewhere inside or beside changed
+    beside = {} if moved else old                             # ... then this level's secrets are not kept
     out = dict(new)
     for key in dict.fromkeys([*new, *old]):
         low, name = str(key).lower(), f'{prefix}.{key}' if prefix else str(key)
@@ -184,7 +172,7 @@ def _keep(new: dict, old: dict, clear, prefix: str = '') -> dict:
         elif low == HEADERS:
             _connection_headers(out, key, beside, clear, name)
         elif isinstance(value, (dict, list)):
-            out[key] = _keep_child(value, stored, clear, name)
+            out[key] = _keep_child(value, stored, moved, clear, name)
         elif isinstance(value, str):
             out[key] = _keep_url(value, stored, low, f'{name}.userinfo' in clear)
     return out
