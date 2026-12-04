@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## kcare Isaac fixes (not merged; on kc2-issac2)
+- **Fix:** a node without ROS topics (a sim's own node) counts as no ROS: `GET /teleop` and `GET /recorder` answered 500 and every teleop stop logged a warning.
+
 ## 2026-12-04 (plan check; site `.env` limits)
 - **Fix:** after a structured run, `GET /agent/world` and the `world` events say what the hand holds also for packs without an `apply_skill_effect` hook ([docs/guard.md](docs/guard.md)).
 - **New:** `POST /plan/check` ([docs/plan_check.md](docs/plan_check.md)): would a structured plan work on this robot; read only, guarded like every command.

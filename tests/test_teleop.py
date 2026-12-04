@@ -78,6 +78,24 @@ def test_no_ros_means_no_commands():
     assert [r['available'] for r in b.listing()] == [False, False]
 
 
+def test_a_node_without_ros_counts_as_no_ros(monkeypatch, caplog):
+    """A sim's node serves the robot's reads but has no topics: /teleop and /recorder answer, nothing warns."""
+    import types
+    from robot_agent import state
+    from robot_agent.core import recorder as R
+    node = types.SimpleNamespace(agents={})                        # no create_subscription, no create_publisher
+    configs = {'TELEOP': CFG, 'RECORDER': {'data_dir': '/tmp/none'}}
+    running = types.SimpleNamespace(dm=types.SimpleNamespace(_ros_node=node), cm=configs, robot_pkg='robot_agent')
+    monkeypatch.setattr(state, 'current', lambda: running)
+    monkeypatch.setattr(T, '_BRIDGE', None)
+    monkeypatch.setattr(R, '_BRIDGE', None)
+    assert [r['available'] for r in T.bridge().listing()] == [False, False]
+    assert T.bridge().command('arm', 'disable') is False
+    T.bridge().stop_all()
+    assert R.bridge().status()['available'] is False and R.bridge().send({'cmd': 'stop'}) is False
+    assert caplog.records == []
+
+
 def test_a_new_ros_node_resubscribes():
     trs = [FakeTransport(), FakeTransport()]
     cur = {'i': 0}
