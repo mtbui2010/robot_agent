@@ -3,6 +3,11 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## Model steps and the planner `steps` (not merged; on kc3-plan)
+- **New:** a plan step `verb::object.part` runs the model skill and prompt the robot declares in `VLA_CONFIGS` ([docs/model_steps.md](docs/model_steps.md)); an undeclared combination is refused with the supported list.
+- **New:** planner `steps`: a sentence in any language becomes a plan; parts and places the words do not say are not used, they are asked.
+- **Behaviour change:** a failed model step (also the free form of a declared model skill) stops the plan, is not replanned or skipped with `!`, and asks (`stopped` event with `ask: true`).
+
 ## kcare Isaac fixes (not merged; on kc2-issac2)
 - **Fix:** a node without ROS topics (a sim's own node) counts as no ROS: `GET /teleop` and `GET /recorder` answered 500 and every teleop stop logged a warning.
 

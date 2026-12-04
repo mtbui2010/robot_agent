@@ -835,7 +835,7 @@ class ClosedLoop:
                    world=r.world.to_dict())
         code = r.robot.failure_code(res, reason)
         r.failed_with(code, res.device or rec.skill, reason, {"action": action, "object": obj})
-        if r.robot.stops_now(code):
+        if r.robot.stops_now(code) or (res.data or {}).get("model_step"):     # model step: stop and ask
             # e-stop / cancelled / a skill bug: a replan cannot help (recovery policy)
             yield r.ev("recover", at_index=r.i, kind="stop", code=code.value,
                        msg=f"{rec.skill} failed ({code.value}), not retried: {reason}")

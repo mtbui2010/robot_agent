@@ -16,6 +16,7 @@ from typing import Any, Optional
 from robot_agent.contract import (NOT_RUN_CODES, FailureCode, Geometry, Messages, SkillResult, SkillSpec, Unbindable,
                                   VerifySpec, classify_legacy_failure, load_adapter, policy_for)
 from ..pack import actions as action_data, constants as constant_data
+from .. import model_steps
 from . import action_model, concrete
 
 # what the core says when the robot's i18n has no phrase for a key (English, {placeholders}); declared data of the standard
@@ -111,7 +112,7 @@ class RobotView:
         """Is ``name`` a skill of this robot: a manifest / skill-map skill, else one the skill
         registry (``self.registry``) resolves (plan skills, aliases)."""
         names = {s.name for s in self.manifest.skills} | set(self.skill_map.values())
-        return concrete.knows(name, names, self.registry)
+        return concrete.knows(name, names, self.registry) or model_steps.is_action(name)
 
     def name_for(self, action: str, obj: str) -> str:
         """The robot's own name of a step's argument (for announcements)."""

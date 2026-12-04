@@ -311,3 +311,15 @@ def test_the_vietnamese_pack_json_is_plain_utf8_data():
     path = os.path.join(os.path.dirname(langdata.__file__), "lang", "vi.json")
     raw = open(path, encoding="utf-8").read()
     assert json.loads(raw)["lang"] == "vi" and "�" not in raw
+
+
+# ── the planner 'steps' on Vietnamese sentences (recorded replies) ──
+def test_the_steps_planner_reads_a_vietnamese_request(monkeypatch):
+    import test_step_request as t
+    from robot_agent.core import model_steps
+    monkeypatch.setattr(model_steps, 'declared', lambda: t.TABLE)
+    sentence = 'mở ngăn kéo trên rồi lấy cái cốc'
+    out, _ = t.understand(sentence, t.step('open', 'drawer', 'ngăn kéo', 'top', 'trên'), t.step('pick', 'cup', 'cái cốc'))
+    assert out == {'plan': 'open::drawer.top\npick::cup'}
+    out, _ = t.understand('mở ngăn kéo', t.step('open', 'drawer', 'ngăn kéo', 'top', 'trên'))
+    assert 'plan' not in out and 'open::drawer.middle' in out['question']       # no part was said: asked

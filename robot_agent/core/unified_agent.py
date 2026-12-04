@@ -1,6 +1,7 @@
 import asyncio, base64, threading, time
 
-from . import estop
+from . import estop, model_steps
+from .planning.step_request import steps_planner
 from .run_control import begin_run, cancel_requested, wait_if_paused
 from typing import AsyncIterator, Any
 
@@ -351,6 +352,7 @@ class UnifiedAgent:
     # ------------------------------------------------------------------
     # Main async entry — yields events to WebSocket
     # ------------------------------------------------------------------
+    @steps_planner      # planner 'steps': a sentence becomes a plan of skill steps (planning/step_request.py)
     async def run(self, prompt: str, lang: str = 'en',
                   planner: str | None = None,
                   plan_only: bool = False, log_data: bool = False,
@@ -597,13 +599,12 @@ class UnifiedAgent:
                     emit({'event': 'error', 'msg': 'No valid commands found'})
                     return
 
-                emit({'event': 'plan', 'plan': plan,
-                      'say': announcer.announce('plan_ready')})
+                emit({'event': 'plan', 'plan': plan, 'say': announcer.announce('plan_ready')})
                 node = self.device_manager._ros_node
                 ctx: dict = {'isdone': True}
                 _emit_world(emit, node)   # initial Robot State snapshot
 
-                for i, task_group in enumerate(tasks):
+                for i, task_group in enumerate(model_steps.with_preparation(tasks, self.skill_registry, node)):
                     _vo = _verb_obj(task_group)
                     # `%move::wait` (2026-10-28): this step is not narrated — neither its start nor its success;
                     # a failure is still said (a blind user must hear the robot is stuck). The narrated task of
@@ -639,6 +640,7 @@ class UnifiedAgent:
                     _sk = task_group[0][0] if task_group and task_group[0] else None
                     _pa = task_group[0][1] if task_group and len(task_group[0]) > 1 else None
                     _emit_world(emit, node, skill=_sk, params=_pa, result=ret)   # refresh Robot State
+                    if model_steps.stop_and_ask(ret, i + 1, emit, announcer, lang): break
                     if isinstance(ret, dict) and ret.get('isdone', True) and ret.get('stop'):
                         # A step ended the plan here (e.g. check_fall::False): a success, the rest is
                         # skipped, and nothing more is said — the step has said what it had to.
@@ -688,7 +690,7 @@ class UnifiedAgent:
             result = self.skill_registry.execute(action, params, node=node, log_fn=log_fn)
         action = action.rpartition('->')[2].strip()      # 이동->move: the device agent is 'move'
         if 'not registered' not in result.get('msg', ''):
-            if skip_fail:
+            if skip_fail and 'model_step' not in result:      # a failed model step is never ignored
                 result['isdone'] = True
             if make_fail:
                 result['isdone'] = False
