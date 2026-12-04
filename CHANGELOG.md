@@ -3,6 +3,12 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-04 (AI role cards: cloud keys and fixes after the live check)
+- New (cards): a line of `PUT /ai/cards/{name}` takes a write-only `api_key`, kept in the location's `.env` only and read again at start; lines report `key_set` ([contract](docs/ai_cards.md#cloud-keys)).
+- **Fixed (cards):** the SAGE planner's own Ollama calls are recorded on the card line it used; a probe no longer gives a line a time (`last_sec`).
+- **Fixed (every robot):** a site with no places asked "Which X do you mean: ?"; the destination the person said is now kept and nothing is asked.
+- **Fixed (every robot):** a key or token echoed by an AI server is masked in the pool's error texts.
+
 ## 2026-12-04 (AI role cards)
 - **Opt-in:** all of this is active only for a robot that declares `AI_CARDS`; others behave as before (except the removal of `SERVER_CONFIGS`). Old connections are migrated once. New: `CardNotConfigured`.
 - New: every use of an AI server goes through a role card, a named ordered list of lines ([docs/ai_cards.md](docs/ai_cards.md)): kind `vlas`, `core.ai_cards.ai(name)`, robot-declared `AI_CARDS`, per-step cards (`understand`, `translate`, `plan`, `verify`, `dialog`, `repair`), `GET/PUT/DELETE /ai/cards`, `GET /ai/models`. Writing and asking for models: robot computer only.

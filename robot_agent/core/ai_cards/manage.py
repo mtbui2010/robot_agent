@@ -8,12 +8,13 @@ from typing import Any, Optional
 
 from ...connect import pool as _pool
 from . import declared as D
+from . import keys as K
 from . import models
 from .names import KINDS, LOCKED_CARDS, MAIN_LLM, RESERVED_KINDS, valid_name
 
 LINE_KEYS = ('url', 'model', 'provider', 'api_key_env', 'enabled', 'num_ctx', 'keep_alive', 'timeout', 'think')
-VIEW_KEYS = ('status', 'error', 'last_sec')             # runtime state: shown, never saved
-SECRET_KEYS = ('api_key',)                              # never shown, never saved
+VIEW_KEYS = ('status', 'error', 'last_sec', 'key_set')  # runtime state: shown, never saved
+SECRET_KEYS = ('api_key',)                              # write-only (keys.py): never shown, never saved
 NUMBERS = {'num_ctx': int, 'timeout': float, 'slow_sec': float}
 ENV_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # steps whose model an env variable or the manifest's planner.* key may name (it wins over the card)
@@ -29,7 +30,8 @@ def _line_view(line: dict, state: Optional[Any] = None, kind: str = '') -> dict:
     # every other stored setting goes out too (slow_sec, ...), so that a save of what was read keeps it
     view.update({k: v for k, v in line.items() if k not in SECRET_KEYS})
     view.update(enabled=enabled, provider=_pool.provider_of(line) if kind == 'vlms' else None, status=status,
-                error=state.error if state else '', last_sec=state.last_sec if state else None)
+                error=state.error if state else '', last_sec=state.last_sec if state else None,
+                key_set=K.key_set(kind, line))
     return view
 
 
@@ -112,8 +114,6 @@ def _clean_line(kind: str, raw: Any) -> dict:
     """The saved keys of one line of a request; ValueError says what is wrong with it."""
     if not isinstance(raw, dict):
         raise ValueError('every server must be an object')
-    if raw.get('api_key'):
-        raise ValueError('never send the key itself: put the NAME of the environment variable in api_key_env')
     line = {k: v for k, v in raw.items() if k not in VIEW_KEYS + SECRET_KEYS and v not in (None, '')}
     if line.get('api_key_env') and not ENV_NAME.fullmatch(str(line['api_key_env'])):
         raise ValueError('api_key_env is the name of an environment variable (letters, digits, _), not the key')
@@ -166,7 +166,8 @@ def put_card(dm: Any, name: str, kind: str, servers: list, new_name: Optional[st
     if error:
         return _done(name, error)
     try:
-        lines = _pool.normalize_servers(kind, [_clean_line(kind, s) for s in servers or []])
+        keyless, keys = K.take_keys(kind, servers or [])        # stored only once the card is saved
+        lines = _pool.normalize_servers(kind, [_clean_line(kind, s) for s in keyless])
     except ValueError as e:
         return _done(name, str(e))
     old = dm.card_entry(name)
@@ -176,6 +177,8 @@ def put_card(dm: Any, name: str, kind: str, servers: list, new_name: Optional[st
         if old is not None and old.config.get(key):
             config[key] = old.config[key]
     result = _save(dm, target, kind, config)
+    if result['ok'] and (failed := K.store_keys(dm, keys)):
+        return _done(target, failed)
     if result['ok'] and old is not None and target != name:
         dm.remove_connect(name)                             # a declared card renamed is then dismissed
     return result

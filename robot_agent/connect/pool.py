@@ -136,6 +136,19 @@ def api_key(server: dict) -> str:
     raise PermissionError(f"no API key: set {' or '.join(names)} (Connections panel → the server's key)")
 
 
+def _hide_keys(text: str) -> str:
+    """A server may echo what it was sent: no key or token of this process goes into a message."""
+    for name, value in list(os.environ.items()):
+        if len(value) >= 8 and name.endswith(('_KEY', '_TOKEN')):
+            text = text.replace(value, '****')
+    return text
+
+
+def _host(url) -> str:
+    """A url without its scheme, so that 'localhost:1' and 'http://localhost:1/' are the same server."""
+    return str(url or '').split('://', 1)[-1].rstrip('/')
+
+
 def _short(e: Exception) -> str:
     if isinstance(e, requests.ConnectTimeout):
         return f'unreachable (no answer in {CONNECT_TIMEOUT:.0f} s)'
@@ -144,9 +157,9 @@ def _short(e: Exception) -> str:
     if isinstance(e, requests.ConnectionError):
         return 'unreachable'
     if isinstance(e, requests.HTTPError) and e.response is not None:
-        txt = e.response.text.strip().replace('\n', ' ')
+        txt = _hide_keys(e.response.text.strip().replace('\n', ' '))
         return f'HTTP {e.response.status_code}: {txt[:120]}'
-    return str(e)[:160] or type(e).__name__
+    return _hide_keys(str(e))[:160] or type(e).__name__
 
 
 @dataclass
@@ -199,6 +212,25 @@ class ServerPool:
             st.until = time.time() + self.cooldown if status in ('slow', 'down') else 0.0
             if status != 'slow':
                 st.slow_hits = 0
+
+    def forget(self, indexes: list):
+        """These lines changed outside the pool (a new key): drop their clients and what is known about them."""
+        with self._lock:
+            for i in indexes:
+                self._clients.pop(i, None)
+                self.state[i] = ServerState()
+
+    def note_direct(self, url: str, model: str, sec: float, error: Exception | None = None):
+        """A call made to a line's server without the pool (the SAGE planner): record it like the pool's own."""
+        for i in self.enabled():
+            if _host(self.servers[i].get('url')) != _host(url) or self.servers[i].get('model') != model:
+                continue
+            if error is not None:
+                self.mark(i, 'down', _short(error), sec)
+            else:
+                self._after_call(i, sec)
+                self.last_used = i
+            return
 
     def level(self) -> str:
         """ok: the main server works · warn: it does not, another does · error: none does · unknown: not tried."""
@@ -348,7 +380,10 @@ class ServerPool:
             return False
         st = self.state[i]
         if st.status in ('unknown', 'down') or (st.status == 'slow' and st.until <= time.time()):
-            self.mark(i, 'ok', '', time.time() - t0 if st.last_sec is None else None)
+            if self.cards and st.status == 'down':
+                st.last_sec = None          # the time of a failed call is not the time of a load
+            took = time.time() - t0 if st.last_sec is None and not self.cards else None
+            self.mark(i, 'ok', '', took)    # of a card, a probe is no call and no load: it gives no time
         return True
 
     def warm(self, i: int, vision_models=()) -> float:

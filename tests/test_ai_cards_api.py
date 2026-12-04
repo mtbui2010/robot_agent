@@ -18,7 +18,7 @@ from robot_agent.api import ai as ai_api                         # noqa: E402
 DECLARED = {'detector': {'kind': 'visions', 'skills': ['find', 'pick'], 'servers': [{'url': VISION, 'model': 'det-a'}]}}
 CARD_KEYS = {'name', 'kind', 'locked', 'skills', 'aliases', 'level', 'using', 'overridden_by', 'servers'}
 LINE_KEYS = {'url', 'model', 'provider', 'api_key_env', 'enabled', 'num_ctx', 'keep_alive', 'timeout', 'think',
-             'status', 'error', 'last_sec'}
+             'status', 'error', 'last_sec', 'key_set'}
 
 
 @pytest.fixture

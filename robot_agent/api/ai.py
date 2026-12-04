@@ -13,6 +13,9 @@ robot calls.
 from typing import Optional
 
 from fastapi import APIRouter, Depends, HTTPException, Request
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import JSONResponse
+from fastapi.routing import APIRoute
 from pydantic import BaseModel
 
 from ..core.ai_cards import manage, models
@@ -27,7 +30,22 @@ def _opted_in() -> None:
         raise HTTPException(status_code=404, detail='this robot declares no AI_CARDS')
 
 
-router = APIRouter(dependencies=[Depends(_opted_in)])
+class _NoEchoRoute(APIRoute):
+    """A body that cannot be read is answered without repeating it: it may hold a key."""
+
+    def get_route_handler(self):
+        handle = super().get_route_handler()
+
+        async def no_echo(request: Request):
+            try:
+                return await handle(request)
+            except RequestValidationError as e:
+                errors = [{k: v for k, v in error.items() if k in ('type', 'loc', 'msg')} for error in e.errors()]
+                return JSONResponse({'detail': errors}, status_code=422)
+        return no_echo
+
+
+router = APIRouter(route_class=_NoEchoRoute, dependencies=[Depends(_opted_in)])
 
 
 class CardReq(BaseModel):

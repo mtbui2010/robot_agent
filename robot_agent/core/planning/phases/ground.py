@@ -62,7 +62,9 @@ class GroundPhase:
             return g, None
         if not v:
             return g, speech.LocalText("q_where_go" if t == "go" else "q_where_take")
-        c = said_places.candidates(places, v, said_places.spoken(g, "to_said", task), task)
+        if not places.keys:
+            return g, None      # a site without places: no choices to ask about, the said word stays
+        c =said_places.candidates(places, v, said_places.spoken(g, "to_said", task), task)
         if len(c) > 1 and latest and len(places.candidates(v, latest)) == 1:
             c = places.candidates(v, latest)
         if len(c) == 1 and c[0].startswith("@") and len(places.in_room(c[0][1:])) == 1:
@@ -135,8 +137,8 @@ class GroundPhase:
                     c = []                                # a bare "table" as the source: search, do not pick one
                 if len(c) == 1 and not c[0].startswith("@") and not vague:
                     g[slot] = c[0]
-                elif slot == "from" and not c:
-                    g[slot] = ""                      # unknown source: search for it
+                elif (slot == "from" and not c) or not places.keys:     # no places: nothing to choose from
+                    g[slot] = "" if slot == "from" else g[slot]         # source: search; else keep the word
                 else:
                     opts = places.in_room(c[0][1:]) if len(c) == 1 and c[0].startswith("@") else c
                     if slot == "from" and opts:

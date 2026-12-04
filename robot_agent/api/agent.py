@@ -5,6 +5,7 @@ from pydantic import BaseModel
 from typing import Any, Optional
 
 from ..state import current
+from ..core.env_file import set_variable
 from ..core.unified_agent import _serialize_result
 from ..core.languages import set_run_language_auto, start_run_language
 from . import models as M
@@ -106,27 +107,7 @@ def set_api_key(req: ApiKeyWithValueReq):
         return {'ok': False, 'error': f'Unknown provider: {req.provider}'}
     if req.key.splitlines() not in ([], [req.key]) or '\x00' in req.key:      # it becomes a line of the .env file
         return {'ok': False, 'error': 'the key must be one line'}
-    os.environ[env_var] = req.key
-    env_file = _env_file()
-    env_file.parent.mkdir(parents=True, exist_ok=True)
-    # The site's .env may be shared with another machine: read it fresh (an
-    # sshfs read can come back cut short) and replace it in one step.
-    from ..core.shared_json import read_fresh
-    try:
-        lines: list[str] = read_fresh(env_file).splitlines()
-    except FileNotFoundError:
-        lines = []
-    updated = False
-    for i, line in enumerate(lines):
-        if line.startswith(f'{env_var}='):
-            lines[i] = f'{env_var}={req.key}'
-            updated = True
-            break
-    if not updated:
-        lines.append(f'{env_var}={req.key}')
-    tmp = env_file.with_name(f'.env.tmp.{os.getpid()}')
-    tmp.write_text('\n'.join(lines) + '\n')
-    os.replace(tmp, env_file)
+    set_variable(_env_file(), env_var, req.key)
     return {'ok': True}
 
 

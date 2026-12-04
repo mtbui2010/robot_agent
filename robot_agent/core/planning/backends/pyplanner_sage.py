@@ -26,6 +26,7 @@ import dataclasses
 import inspect
 import logging
 import os
+import time
 from typing import Any
 
 log = logging.getLogger(__name__)
@@ -103,6 +104,28 @@ def _metrics_to_dict(metrics: Any) -> dict:
     return out
 
 
+def _noted(backend, chat):
+    """Run one embodiplan LLM call and record it on the AI card line it went to: it does not go through the card."""
+    started = time.time()
+    try:
+        out = chat()
+    except Exception as e:
+        _note_on_card(backend, time.time() - started, e)
+        raise
+    _note_on_card(backend, time.time() - started)
+    return out
+
+
+def _note_on_card(backend, sec: float, error=None) -> None:
+    if getattr(backend, "provider", None) != "ollama":
+        return
+    try:
+        from robot_agent.state import current
+        current().dm.note_planner_call(backend.host, backend.model, sec, error)
+    except Exception:                                    # no live agent (tools, tests): nothing to record
+        log.debug("planner call not recorded on a card", exc_info=True)
+
+
 def _observe_llm(embodiplan) -> None:
     """Route embodiplan's LLM calls through ``robot_agent.observe.llm.call``:
     recorded on the current run (prompt messages, model, seed, temperature,
@@ -124,7 +147,7 @@ def _observe_llm(embodiplan) -> None:
         temp = temperature if temperature is not None else getattr(self, "temperature", None)
         return call(
             "embodiplan",
-            lambda: chat(self, messages, temperature),
+            lambda: _noted(self, lambda: chat(self, messages, temperature)),
             {"messages": messages, "temperature": temp},
             model=getattr(self, "model", None),
             backend=getattr(self, "provider", None),

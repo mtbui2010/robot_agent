@@ -587,6 +587,12 @@ class DeviceManager:
         _INTERNAL = {'agent_name', 'conn_name', 'conn_type', 'is_active'}
         return {k: v for k, v in active.config.items() if k not in _INTERNAL}
 
+    def note_planner_call(self, url: str, model: str, sec: float, error: Optional[Exception] = None) -> None:
+        """The SAGE planner talked to Ollama itself: record it on the card line it used (``plan``, else ``llm``)."""
+        entry = self._llm_entry('plan') if self.cards_on else None
+        if entry is not None and entry.type == 'vlms' and entry.pool is not None:
+            entry.pool.note_direct(url, model, sec, error)
+
     def set_active(self, cid: str) -> bool:
         """Mark a single type='llm' entry as active and clear the flag on its
         peers. Persists immediately. Returns False if `cid` is not an llm entry."""
@@ -855,6 +861,9 @@ class DeviceManager:
             self._loading = False
             if not self._keep_file:
                 self._save()
+        if self.cards_on:
+            from .ai_cards import keys as _keys
+            _keys.load_keys(self)                    # keys pasted in a card survive a restart
 
     def _to_dict(self, e: ConnectEntry) -> dict:
         return {
