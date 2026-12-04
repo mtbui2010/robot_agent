@@ -20,8 +20,8 @@ def with_stored(entry: Any, conn_type: str, config: dict, clear=()) -> dict:
     return keep(config, entry.config, clear)
 
 
-def check_urls(config: dict) -> None:
-    """ValueError when the connection, or one of its server lines, sends a secret to a url with a backslash."""
+def url_refusal(config: dict) -> str:
+    """Why the connection is refused: it, or one of its server lines, sends a secret to a url with a backslash."""
     servers = config.get('servers')
     for line in [config, *(servers if isinstance(servers, list) else [])]:
         if not isinstance(line, dict):
@@ -30,7 +30,14 @@ def check_urls(config: dict) -> None:
         for key in ('url', 'host'):
             refused = backslash_refusal(line.get(key), secret)
             if refused:
-                raise ValueError(refused)
+                return refused
+    return ''
+
+
+def check_urls(config: dict) -> None:
+    refused = url_refusal(config)
+    if refused:
+        raise ValueError(refused)
 
 
 def http_token(config: dict) -> Optional[str]:

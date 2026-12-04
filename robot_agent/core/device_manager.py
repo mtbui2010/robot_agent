@@ -159,6 +159,7 @@ class DeviceManager:
                     else:
                         from ..connect.ros.configs import get_service_server_configs
                         get_configs_func = get_service_server_configs
+
                 overrides = {}
                 for key in ('data_interface', 'encode_func', 'decode_func',
                             'cancel_func', 'timeout', 'fail_on_abort'):
@@ -337,13 +338,19 @@ class DeviceManager:
 
         # a message names the field, never what was typed into it
         error, entry.error = without_typed(error, typed), without_typed(entry.error, typed)
+        self._register(entry)
+        return agent_name, error
+
+    def _register(self, entry: 'ConnectEntry') -> None:
+        """List and save *entry*. A refused one is not saved; one read from the file stays listed with its error."""
+        if not self._loading and _secrets.url_refusal(entry.config):
+            return
         with self._lock:
-            self._connects[agent_name] = entry
-        if conn_type in POOL_KINDS and self.cards_on and not self._loading:
-            self._keep_card(agent_name)                             # the user has the card (again)
+            self._connects[entry.id] = entry
+        if entry.type in POOL_KINDS and self.cards_on and not self._loading:
+            self._keep_card(entry.id)                               # the user has the card (again)
         self._invalidate_status()
         self._save()
-        return agent_name, error
 
     def _keep_card(self, name: str) -> None:
         """A card that exists is no longer dismissed."""
@@ -443,6 +450,9 @@ class DeviceManager:
         if self.cards_on and conn_type_ in POOL_KINDS and entry.config.get('aliases') and 'aliases' not in config:
             config = dict(config, aliases=entry.config['aliases'])      # an editor that does not know them
         config = _secrets.with_stored(entry, conn_type_, config, clear_secrets)
+        refused = _secrets.url_refusal(config)
+        if refused:
+            return cid, refused                  # the stored connection stays as it is
         new_id, error = self.add_connect(conn_type=conn_type_, name=name, config=config)
         if new_id != cid:
             self.remove_connect(cid)

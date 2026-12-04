@@ -21,8 +21,9 @@ Secrets (names read at any depth, in any case, `-` as `_`; `core/secret_views.py
 `token`, `api_key`, `apikey`, `password`, `authorization` (any value); text under a name that ends in `token`, `secret`,
 `password`, `passwd`, `apikey`, `secretkey`, `privatekey`, `accesskey` or whose last words are `api_key`,
 `authorization`, `secret_key`, `private_key`, `access_key`, `pwd` (so `access_token`, `client_secret`, `x-api-key`; not
-`token_env`, `max_tokens`, `key_set`, `key`); every value of `headers`; the `user:password@` of a url. The stored files
-and the running connections keep the real values.
+`token_env`, `max_tokens`, `key_set`, `key`, nor a model's text tokens: `eos_token`, `image_token`, `stop_token`,
+`last_token` and the like, `MODEL_TOKEN_WORDS`); every value of `headers`; the `user:password@` of a url. The stored
+files and the running connections keep the real values.
 
 | Answer | Shown as |
 |---|---|
@@ -42,18 +43,23 @@ and the running connections keep the real values.
   `clear_secrets`: a stored secret is removed by removing what holds it, or by changing its server.
 - `api_key_env` and `token_env` (often written by hand) stay when a save leaves them out; `""` removes them.
 - **A changed server address** (`port`, `provider`, and any name ending in `url`, `uri`, `endpoint` or `host`, also
-  plural; for an `llm` connection also its backend `name`) drops everything stored for it, unless sent anew. This holds
-  for the secrets beside the address and in sections around it that name no server of their own.
-- Two urls are the same server only when both read the same way (`connect/safe_url.url_identity`, the parser the
-  request uses). A url with a backslash, space or control character equals only itself, character by character.
+  plural; for an `llm` connection also its backend `name`) drops what was stored at its level and below, unless sent
+  anew. It also drops the secrets beside the object that holds the address (`{server: {url}, token}`) when that level has
+  no url of its own. Other sections keep theirs (`{robot: {host}, cloud: {api_key}}`).
+- Two urls are the same server when both read the same way (`connect/safe_url.url_identity`, the parser the request
+  uses); the `user:password@` and blanks at the ends do not count. A url with a backslash equals only itself, character
+  by character.
 - In a list, an item with an address takes the secrets of the stored item with that address; one without an address
   only those of an otherwise identical stored item. When two stored items fit and the list changed length, neither.
 - `PUT` / `PATCH /skill-configs/{name}` answer with `warning` (names only) when a stored secret was not kept.
 
 ## A backslash in a url
 
-`http://other\@good` goes to `other`. A connection (any type, and each server line) or skill that has a secret and a
-backslash in its url is refused, a skill written by hand is not called, and no key is sent to such a url.
+`http://other\@good` goes to `other`. A connection (any type, and each server line) that has a secret and a backslash
+in its url is refused and not saved: a stored one stays as it is, one written into the file by hand is listed with the
+error and not connected. A skill is refused likewise (HTTP 400; written by hand it is not called). No key is sent to a
+url with a backslash, space or control character. Shown and logged urls drop everything before the last `@` of the
+address, backslash or not.
 
 ## Messages and logs
 
@@ -69,7 +75,6 @@ outside this machine a warning is logged.
 ## Not covered
 
 A secret inside a url's query string, in `run_func` source, in a field of another name, or in a mapping or list under a
-name of the second group above (`secrets: {...}`); a url written by hand with a backslash is shown as written; the
-`warning` follows list items by position (a reordered list may name the wrong one); a server that echoes a
+name of the second group above (`secrets: {...}`); the `warning` follows list items by position (a reordered list may name the wrong one); a server that echoes a
 header in a successful answer; the web server's own access log (it holds the query of `GET /ai/models`); `GET
 /ai/models` does not add a stored url password to the url it is given.

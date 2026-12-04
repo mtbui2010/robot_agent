@@ -24,13 +24,16 @@ from robot_agent.core.skill_registry import SkillRegistry                       
 GOOD = 'http://good.lan:9000/run'
 # each is another server (or one nobody can be sure of) although it looks like GOOD to some parser
 CONFUSING = [
-    'http://evil.lan\\@good.lan:9000/run', 'http://good.lan:9000\\@evil.lan/run', 'http://evil.lan\t@good.lan:9000/run',
-    'http://evil.lan\n@good.lan:9000/run', 'http://evil.lan @good.lan:9000/run', ' http://good.lan:9000/run',
-    'http://good.lan:9000/run\t', 'http://good\t.lan:9000/run', 'http://evil.lan#@good.lan:9000/run',
+    'http://evil.lan\\@good.lan:9000/run', 'http://good.lan:9000\\@evil.lan/run', 'http://good\t.lan:9000/run', 'http://evil.lan#@good.lan:9000/run',
     'http://evil.lan?@good.lan:9000/run', 'http://good.lan%40evil.lan:9000/run', 'http://good.lan.:9000/run',
     'http://[::ffff:1.2.3.4]:9000/run', 'http://gооd.lan:9000/run', 'good.lan:9000/run', '//good.lan:9000/run',
     'evil.lan\\@good.lan:9000/run',
 ]
+
+
+# not tidy, but the request goes to GOOD's server
+SAME_SERVER = [' http://good.lan:9000/run', 'http://good.lan:9000/run\t', 'http://good.lan:9000/run\n',
+               'http://x\t@good.lan:9000/run', 'http://x y@good.lan:9000/run']
 
 
 def sent_secrets(wire):
@@ -62,9 +65,9 @@ def test_a_backslash_url_gets_no_secret_and_is_not_shown_as_another_host(monkeyp
     shown = client.get('/connects').json()[0]['config']
     wire.sent.clear()
     url = 'http://evil.lan\\@good.lan:9000/run'
-    client.put('/connects/cam', json={'name': 'cam', 'config': dict(shown, url=url)})
-    dm.get_client('cam') and dm.get_client('cam').send({})
-    assert sent_secrets(wire) == [] and client.get('/connects').json()[0]['config']['url'] == url
+    got = client.put('/connects/cam', json={'name': 'cam', 'config': dict(shown, url=url)}).json()
+    assert 'backslash' in got['error'] and wire.sent == []
+    assert client.get('/connects').json()[0]['config']['url'] == GOOD                    # refused: not saved
 
 
 @pytest.mark.parametrize('url', ['http://evil.lan\\@good.lan/x', 'http://good.lan\\x'])
@@ -158,8 +161,8 @@ def test_any_address_field_counts(key):
 def test_a_nested_address_counts_for_the_secrets_beside_and_around_it():
     stored = {'server': {'url': 'http://good.lan'}, 'token': TOKEN, 'auth': {'password': PASSWORD}}
     assert keep(hide(stored)[0], stored) == stored
-    saved = keep({'server': {'url': 'http://evil.lan'}, 'auth': {}}, stored)
-    assert saved == {'server': {'url': 'http://evil.lan'}, 'auth': {}}
+    saved = keep({'server': {'url': 'http://evil.lan'}, 'auth': {}}, stored)      # `auth` is a section of its own
+    assert saved == {'server': {'url': 'http://evil.lan'}, 'auth': {'password': PASSWORD}}
 
 
 def test_another_section_with_its_own_server_keeps_its_secret():
@@ -213,3 +216,99 @@ def test_more_names_are_secrets(name):
                                          ('secretary', 'kim'), ('keep_alive', '30m'), ('hotkey', 'q')])
 def test_these_are_no_secrets(name, value):
     assert hide({name: value}) == ({name: value}, [])
+
+
+# ── second review ────────────────────────────────────────────────────────────
+BACKSLASH_PW = 'http://admin:Pa\\ssFAKE@10.0.0.9/cam'
+
+
+def test_a_password_with_a_backslash_is_never_shown():
+    from robot_agent.connect.safe_url import hide_in_text, split_userinfo
+    shown, names = hide({'url': BACKSLASH_PW})
+    assert shown == {'url': 'http://10.0.0.9/cam'} and names == ['url.userinfo']
+    assert split_userinfo(BACKSLASH_PW, bare=True)[0] == 'http://10.0.0.9/cam'
+    assert split_userinfo('admin:Pa\\ssFAKE@10.0.0.9', bare=True)[0] == '10.0.0.9'
+    assert 'FAKE' not in hide_in_text(f'error for {BACKSLASH_PW}')
+
+
+@pytest.mark.parametrize('cid', ['cam', 'other'])
+def test_a_refused_save_changes_nothing(monkeypatch, tmp_path, cid):
+    Wire().install(monkeypatch)
+    dm = DeviceManager(tmp_path)
+    client = client_of(monkeypatch, devices_api, dm=dm)
+    client.post('/connects', json={'type': 'http', 'name': 'cam', 'config': dict(stored_config(), agent_name='cam')})
+    before = (tmp_path / 'connections.json').read_text()
+    config = {'agent_name': cid, 'url': BACKSLASH_PW}
+    for got in (client.put('/connects/cam', json={'name': cid, 'config': config}),          # `other`: a rename
+                client.post('/connects', json={'type': 'http', 'name': cid, 'config': config})):
+        assert 'backslash' in got.json()['error'] and 'FAKE' not in got.text
+    assert (tmp_path / 'connections.json').read_text() == before
+    assert [e['id'] for e in dm.get_all()] == ['cam'] and dm.get_connect('cam').config['token'] == TOKEN
+
+
+def test_a_hand_written_refused_connection_stays_in_the_file(monkeypatch, tmp_path):
+    wire = Wire().install(monkeypatch)
+    item = {'type': 'http', 'name': 'cam', 'config': {'agent_name': 'cam', 'url': BACKSLASH_PW}}
+    (tmp_path / 'connections.json').write_text(json.dumps([item]))
+    dm = DeviceManager(tmp_path)
+    dm.load_saved()
+    assert wire.sent == [] and 'backslash' in dm.get_connect('cam').error
+    assert json.loads((tmp_path / 'connections.json').read_text())[0]['config'] == item['config']
+
+
+@pytest.mark.parametrize('url', SAME_SERVER)
+def test_an_untidy_url_of_the_same_server_keeps_the_secrets(url):
+    import requests
+    from urllib3.util import parse_url
+    assert parse_url(requests.Request('GET', url).prepare().url).host == 'good.lan'      # where it really goes
+    assert keep({'url': url}, stored_config())['token'] == TOKEN
+
+
+@pytest.mark.parametrize('url', [' http://u:PWfake1@10.0.0.9:80/x', 'http://u:PWfake1@10.0.0.9/x?q=a b',
+                                 'http://u:PWfake1@10.0.0.9/x\n', 'http://u:PW fake1@10.0.0.9/x'])
+def test_a_stored_untidy_url_survives_a_resave(url):
+    stored = {'url': url, 'token': TOKEN, 'headers': {'X-K': HEADER}}
+    shown = hide(stored)[0]
+    assert 'fake1' not in json.dumps(shown) and keep(shown, stored) == stored
+    assert keep(dict(shown, url=shown['url'].strip()), stored) == stored              # an editor that trims
+
+
+@pytest.mark.parametrize('stored, new', [
+    ({'robot': {'host': '10.0.0.5'}, 'cloud': {'api_key': TOKEN}}, {'robot': {'host': '10.0.0.6'}, 'cloud': {}}),
+    ({'serial': {'port': '/dev/a'}, 'auth': {'password': PASSWORD}}, {'serial': {'port': '/dev/b'}, 'auth': {}}),
+    ({'url': 'http://api', 'token': TOKEN, 'cam': {'url': 'http://a'}},
+     {'url': 'http://api', 'cam': {'url': 'http://b'}}),
+    ({'robot': {'host': 'a'}, 'lines': [{'url': 'http://c', 'token': TOKEN}]},
+     {'robot': {'host': 'b'}, 'lines': [{'url': 'http://c'}]}),
+])
+def test_an_unrelated_address_change_costs_nothing(stored, new):
+    saved = keep(new, stored)
+    assert all(secret in json.dumps(saved) for secret in (TOKEN, PASSWORD) if secret in json.dumps(stored))
+
+
+@pytest.mark.parametrize('stored, new', [
+    ({'server': {'url': 'http://a'}, 'token': TOKEN}, {'server': {'url': 'http://b'}}),
+    ({'net': {'server': {'url': 'http://a'}}, 'token': TOKEN}, {'net': {'server': {'url': 'http://b'}}}),
+    ({'servers': [{'url': 'http://a'}], 'token': TOKEN}, {'servers': [{'url': 'http://b'}]}),
+    ({'provider': 'x', 'server': {'url': 'http://a'}, 'token': TOKEN},
+     {'provider': 'x', 'server': {'url': 'http://b'}}),
+    ({'url': 'http://a', 'auth': {'token': TOKEN}}, {'url': 'http://b', 'auth': {}}),
+    ({'urls': ['http://a'], 'cam': {'url': 'http://c'}, 'token': TOKEN},
+     {'urls': ['http://b'], 'cam': {'url': 'http://c'}}),
+])
+def test_a_secret_still_never_follows_its_server(stored, new):
+    assert TOKEN not in json.dumps(keep(new, stored))
+
+
+@pytest.mark.parametrize('name', ['eos_token', 'bos_token', 'pad_token', 'unk_token', 'sep_token', 'cls_token',
+                                  'mask_token', 'image_token', 'video_token', 'audio_token', 'stop_token',
+                                  'last_token', 'first_token', 'start_token', 'end_token', 'eot_token',
+                                  'decoder_start_token', 'vision_start_token', 'think_end_token', 'eosToken'])
+def test_a_model_text_token_is_no_secret(name):
+    assert hide({name: '</s>'}) == ({name: '</s>'}, [])
+
+
+@pytest.mark.parametrize('name', ['token', 'access_token', 'send_token', 'bot_token', 'user_token', 'weekend_token',
+                                  'hf_token'])
+def test_a_credential_token_stays_a_secret(name):
+    assert hide({name: TOKEN}) == ({}, [name])

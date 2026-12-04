@@ -3,11 +3,11 @@ from __future__ import annotations
 
 import re
 
-# The user part is what stands before the last '@' of the address. The address ends at '/', '?', '#' and, for the
-# library that connects (urllib3), at a backslash: 'http://other\\@good' goes to `other`.
-_WHOLE = re.compile(r'^(\s*(?:[A-Za-z][A-Za-z0-9+.-]*:)?//)([^/?#\\]*)@')
-_BARE = re.compile(r'^(\s*)([^/?#\\\s]*)@')                 # a 'host' field: no scheme
-_UNCLEAR = re.compile(r'[\\\x00-\x20\x7f]')                  # parsers read these differently
+# The user part, to hide it: all that stands before the last '@' ahead of '/', '?' or '#'. A backslash in it does not
+# stop this (it may be part of a password); `url_identity` is what decides which server a url names.
+_WHOLE = re.compile(r'^(\s*(?:[A-Za-z][A-Za-z0-9+.-]*:)?//)([^/?#]*)@')
+_BARE = re.compile(r'^(\s*)([^/?#\s]*)@')                   # a 'host' field: no scheme
+_UNCLEAR = re.compile(r'[\\\x00-\x20\x7f]')                  # not for a server that is sent a key
 _IN_TEXT = re.compile(r'([A-Za-z][A-Za-z0-9+.-]*://)([^/?#\s\'"]*)@')
 
 
@@ -33,16 +33,17 @@ def is_unclear(url: str) -> bool:
 
 
 def url_identity(value) -> tuple:
-    """Equal for two urls (or hosts, ports) only when both are sure to name the same server and path; the user part
-    does not count. An unclear or unreadable one equals only itself, character by character."""
+    """Equal for two urls (or hosts, ports) that name the same server and path; the user part and blanks at the ends do
+    not count. One with a backslash (parsers disagree on it) or an unreadable one equals only itself, as typed."""
     from urllib3.util import parse_url                  # lazy: the parser the request itself uses
-    text = str(value if value is not None else '')
-    if is_unclear(text):
-        return 'as typed', text
+    typed = str(value if value is not None else '')
+    if '\\' in typed:
+        return 'as typed', typed
+    text = typed.strip()
     try:
         parts = parse_url(text) if text else None
     except ValueError:
-        return 'as typed', text
+        return 'as typed', typed
     shown = split_userinfo(text, bare=True)[0].rstrip('/')
     server = (parts.scheme, parts.host, parts.port) if parts else (None, None, None)
     return ('read', shown, *map(str, server))
