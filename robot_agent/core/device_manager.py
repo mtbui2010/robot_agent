@@ -136,6 +136,7 @@ class DeviceManager:
         typed = dict(config, name=name)      # as typed: the branches below change `config`
         error = ''
         try:
+            _secrets.check_urls(config)      # before anything is sent
             if 'ros' in conn_type:
                 is_client = config.get('is_client', True)
                 if is_client:
@@ -158,7 +159,6 @@ class DeviceManager:
                     else:
                         from ..connect.ros.configs import get_service_server_configs
                         get_configs_func = get_service_server_configs
-
                 overrides = {}
                 for key in ('data_interface', 'encode_func', 'decode_func',
                             'cancel_func', 'timeout', 'fail_on_abort'):

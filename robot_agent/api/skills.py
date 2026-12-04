@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 
+from ..connect.safe_url import backslash_refusal
 from ..core.secret_keep import keep_skill
 from ..core.secret_views import skill_view
 from ..state import current
@@ -141,9 +142,17 @@ def add_skill(skill: SkillIn):
 def _external_target(sr, skill: SkillIn) -> tuple:
     """(url, headers) of an external skill; a save over an existing one keeps what the listing hid."""
     old = sr._skills.get(skill.name)
-    if old is None or old.type != 'external':
-        return skill.url, skill.headers
-    return keep_skill(skill.url, skill.headers, old.url, old.headers)
+    url, headers = skill.url, skill.headers
+    if old is not None and old.type == 'external':
+        url, headers = keep_skill(url, headers, old.url, old.headers)
+    _check_target(url, headers)
+    return url, headers
+
+
+def _check_target(url: str, headers) -> None:
+    refused = backslash_refusal(url, bool(headers))
+    if refused:
+        raise HTTPException(status_code=400, detail=refused)
 
 
 @router.put('/skills/{name}', response_model=M.OkName, **OPEN)
@@ -190,6 +199,8 @@ def _update_skill(sr, name: str, body: SkillUpdate):
             raise HTTPException(status_code=400, detail=error)
     if existing is not None:                      # '' keeps a header's value; a changed url drops them
         body.url, body.headers = keep_skill(body.url, body.headers, existing.url, existing.headers)
+        _check_target(existing.url if body.url is None else body.url,
+                      existing.headers if body.headers is None else body.headers)
     ok = sr.update(name, **body.model_dump(exclude_none=True))
     if not ok:
         raise HTTPException(status_code=404, detail=f'Skill "{name}" not found')

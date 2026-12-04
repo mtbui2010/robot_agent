@@ -4,8 +4,12 @@ from __future__ import annotations
 
 from ..connect.safe_url import hide_in_text, split_userinfo
 
-# a value under one of these names (any depth, any case) is a secret
+# A name is read in lower case with '-' as '_', at any depth. These hold a secret whatever the value is:
 SECRET_NAMES = ('token', 'api_key', 'apikey', 'password', 'authorization')
+# these only for a text value (``max_token: 7`` is a number): a name that ends so ...
+SECRET_ENDINGS = ('token', 'secret', 'password', 'passwd', 'apikey', 'secretkey', 'privatekey', 'accesskey')
+# ... or whose last words are these (``x_api_key``, but not ``hotkey``)
+SECRET_WORDS = ('api_key', 'authorization', 'secret_key', 'private_key', 'access_key', 'pwd')
 HEADERS = 'headers'
 URL_FIELDS = ('url', 'host')                                 # may be written without a scheme
 _SHORTEST_SECRET = 4                                         # shorter values would blank ordinary words
@@ -13,6 +17,16 @@ _SHORTEST_SECRET = 4                                         # shorter values wo
 
 def is_set(value) -> bool:
     return value not in (None, '')
+
+
+def is_secret(name, value) -> bool:
+    """Is *value* under *name* a secret? (``token_env``, ``max_tokens``, ``key_set`` are not.)"""
+    low = str(name).lower().replace('-', '_')
+    if low in SECRET_NAMES:
+        return True
+    if not isinstance(value, str):
+        return False
+    return low.endswith(SECRET_ENDINGS) or any(low == word or low.endswith(f'_{word}') for word in SECRET_WORDS)
 
 
 def _hide_headers(value, name: str, names: list):
@@ -37,7 +51,7 @@ def _hide(value, key: str, name: str, names: list):
         out = {}
         for child, held in value.items():
             low, path = str(child).lower(), f'{prefix}{child}'
-            if low in SECRET_NAMES and is_set(held):
+            if is_secret(low, held) and is_set(held):
                 names.append(path)
             elif low == HEADERS and is_set(held):
                 shown = _hide_headers(held, path, names)
@@ -71,7 +85,7 @@ def _strings(value):
 def secret_values(value, key: str = '') -> set:
     """Every secret string held in *value*, so that an error text can be cleared of it."""
     found: set = set()
-    if key in SECRET_NAMES or key == HEADERS:
+    if key == HEADERS or is_secret(key, value):
         for text in _strings(value):
             found.update([text, *text.split()[1:]])           # 'Bearer abc' may be echoed as 'abc'
     elif isinstance(value, dict):

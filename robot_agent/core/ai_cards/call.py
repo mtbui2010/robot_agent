@@ -5,6 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
+from ...connect.safe_url import split_userinfo
 from .names import MAIN_LLM, STEP_CARDS
 
 
@@ -42,7 +43,8 @@ class Card:
             return
         for i in self.pool.enabled():
             if not self.pool.servers[i].get('model'):
-                raise CardError(f"card '{self.name}': line {i + 1} ({self.pool.servers[i].get('url')}) names no model")
+                url = split_userinfo(str(self.pool.servers[i].get('url') or ''), bare=True)[0]      # no password
+                raise CardError(f"card '{self.name}': line {i + 1} ({url}) names no model")
 
     def _call(self, fn, what: str):
         """``fn(line, client)`` on the first line that answers."""

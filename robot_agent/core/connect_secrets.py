@@ -6,7 +6,9 @@ import os
 from typing import Any, Optional
 
 from ..connect import key_names
-from .secret_keep import keep
+from ..connect.safe_url import backslash_refusal
+from .secret_keep import VARIABLE_NAMES, keep
+from .secret_views import hide
 
 
 def with_stored(entry: Any, conn_type: str, config: dict, clear=()) -> dict:
@@ -16,6 +18,19 @@ def with_stored(entry: Any, conn_type: str, config: dict, clear=()) -> dict:
     if conn_type == 'llm' and config.get('name') != entry.config.get('name'):
         return config                    # `name` is the backend: another vendor gets nothing that was stored
     return keep(config, entry.config, clear)
+
+
+def check_urls(config: dict) -> None:
+    """ValueError when the connection, or one of its server lines, sends a secret to a url with a backslash."""
+    servers = config.get('servers')
+    for line in [config, *(servers if isinstance(servers, list) else [])]:
+        if not isinstance(line, dict):
+            continue
+        secret = bool(hide(line)[1]) or any(line.get(name) for name in VARIABLE_NAMES)
+        for key in ('url', 'host'):
+            refused = backslash_refusal(line.get(key), secret)
+            if refused:
+                raise ValueError(refused)
 
 
 def http_token(config: dict) -> Optional[str]:

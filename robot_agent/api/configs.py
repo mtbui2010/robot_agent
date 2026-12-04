@@ -1,6 +1,6 @@
 import copy
 from fastapi import APIRouter, HTTPException
-from ..core.secret_keep import keep
+from ..core.secret_keep import keep, lost_secrets
 from ..core.secret_views import hide
 from ..state import current
 from ..skill_configs import PROXY_REGISTRY
@@ -10,6 +10,15 @@ from .models import OPEN
 from .no_echo import NoEchoRoute
 
 router = APIRouter(route_class=NoEchoRoute)
+
+
+def _with_warning(answer: dict, before, after) -> dict:
+    """*answer*, plus ``warning`` when the save did not keep a stored secret (its server or item changed)."""
+    lost = lost_secrets(before, after)
+    if lost:
+        answer['warning'] = (f"stored secrets were not kept, type them again: {', '.join(lost)} "
+                             '(the server address or the item changed)')
+    return answer
 
 
 def _resolve(name: str):
@@ -49,7 +58,7 @@ async def update_config(name: str, body: dict):
     error = current().cm.update(name, body)
     if error:
         raise HTTPException(status_code=400, detail=error)
-    return {'ok': True}
+    return _with_warning({'ok': True}, stored, body)
 
 
 @router.patch('/skill-configs/{name}', response_model=M.OkValue, **OPEN)
@@ -60,7 +69,8 @@ async def merge_config(name: str, body: dict):
     base, value = body.get('base'), body.get('value')
     if not isinstance(base, dict) or not isinstance(value, dict):
         raise HTTPException(status_code=400, detail='body must be {"base": {...}, "value": {...}}')
+    stored = current().cm.get(name)
     error, saved = current().cm.merge_update(name, base, value)
     if error:
         raise HTTPException(status_code=400, detail=error)
-    return {'ok': True, 'value': hide(saved)[0]}
+    return _with_warning({'ok': True, 'value': hide(saved)[0]}, stored, saved)

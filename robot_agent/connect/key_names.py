@@ -5,6 +5,8 @@ import os
 import re
 from urllib.parse import urlsplit
 
+from .safe_url import is_unclear
+
 # the machine's own list of further names; no .env of a site and no API call sets it (core/env_file.py)
 NAMES_VARIABLE = 'AI_KEY_NAMES'
 _VENDOR_GEMINI = 'generativelanguage.googleapis.com'
@@ -38,7 +40,7 @@ def _is_official(url: str, host: str) -> bool:
         port = parts.port
     except ValueError:
         return False
-    plain = '@' not in parts.netloc and '\\' not in url
+    plain = '@' not in parts.netloc and not is_unclear(url)
     return plain and parts.scheme == 'https' and parts.hostname == host and port in (None, 443)
 
 
@@ -50,4 +52,6 @@ def vendor_refusal(name: str, url: str) -> str:
 
 def refusal(name: str, url: str) -> str:
     """Why the key in the variable *name* may not be sent to *url*; '' when it may."""
+    if is_unclear(url):
+        return 'url: a server that is sent a key needs a url without backslash or spaces'
     return vendor_refusal(name, url) if allowed(name) else NOT_ALLOWED

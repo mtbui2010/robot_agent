@@ -9,6 +9,7 @@ Details: [docs/secrets.md](docs/secrets.md).
 - **API change:** no answer holds a stored secret (`/connects`, `/skills`, `/skill-configs`, `/ai/cards`, `/diagnostics`, `/agent/llm-config`, run records). New: `secrets_set`, `headers_set`, `clear_secrets`; a save keeps what it does not replace; a changed server drops it.
 - **Behaviour change:** error messages of `/ai/*` and `/connects*` name the field, never the typed value.
 - **Behaviour change:** an HTTP connection or skill with a token or header follows a redirect only to the same scheme, host and port.
+- After the security review: a url with a backslash no longer passes as the same server (`http://other\\@good` went to `other` with the stored token) and is refused where it has a secret; more secret and address field names; urls and items in lists keep only their own secrets; a card error shows no url password; `/skill-configs` saves may answer `warning`.
 - Old tests changed on purpose: `test_ai_cards_keys` and `test_ai_cards_security` (key names are now `AI_*`; another variable is saved with a warning instead of refused; messages no longer repeat the name), `test_keyed_requests_redirect` (a test host gets an `AI_*` key, not OpenAI's), `test_ai_cards_api` (the warning no longer repeats the model), `test_observe_api` (`GET /skills` has `headers_set`).
 
 ## 2026-12-04 (AI role cards: cloud keys and fixes after the live check)

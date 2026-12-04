@@ -1,7 +1,7 @@
 import io
 import requests
 from ..keyed import RedirectRefused, SameOriginSession, carries_secret, warn_plain_http
-from ..safe_url import hide_in_text
+from ..safe_url import backslash_refusal, hide_in_text
 from ..transport import BaseTransport
 
 
@@ -42,6 +42,9 @@ class HttpClient(BaseTransport):
         self.method = method.upper()
         self.timeout = timeout
         secret = carries_secret(url, headers, token)
+        refused = backslash_refusal(url, secret)
+        if refused:
+            raise ValueError(refused)
         # with a secret, a redirect stays on the same server
         self.session = SameOriginSession() if secret else requests.Session()
         if secret:

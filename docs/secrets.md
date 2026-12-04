@@ -17,8 +17,12 @@ For every AI card and every older AI connection (`connect/key_names.py`, `pool.k
 
 ## What an answer never holds
 
-Names (any depth, any case): `token`, `api_key`, `apikey`, `password`, `authorization`; every value of `headers`; the
-`user:password@` of a url. The stored files and the running connections keep the real values.
+Secrets (names read at any depth, in any case, `-` as `_`; `core/secret_views.py`):
+`token`, `api_key`, `apikey`, `password`, `authorization` (any value); text under a name that ends in `token`, `secret`,
+`password`, `passwd`, `apikey`, `secretkey`, `privatekey`, `accesskey` or whose last words are `api_key`,
+`authorization`, `secret_key`, `private_key`, `access_key`, `pwd` (so `access_token`, `client_secret`, `x-api-key`; not
+`token_env`, `max_tokens`, `key_set`, `key`); every value of `headers`; the `user:password@` of a url. The stored files
+and the running connections keep the real values.
 
 | Answer | Shown as |
 |---|---|
@@ -37,8 +41,19 @@ Names (any depth, any case): `token`, `api_key`, `apikey`, `password`, `authoriz
 - Global configs (`PUT`, `PATCH`), card lines, `/agent/llm-config`: absent or `""` keeps. These have no
   `clear_secrets`: a stored secret is removed by removing what holds it, or by changing its server.
 - `api_key_env` and `token_env` (often written by hand) stay when a save leaves them out; `""` removes them.
-- **A changed server address** (`url`, `host`, `port`, `provider`; for an `llm` connection also its backend `name`)
-  drops everything stored for it, unless sent anew.
+- **A changed server address** (`port`, `provider`, and any name ending in `url`, `uri`, `endpoint` or `host`, also
+  plural; for an `llm` connection also its backend `name`) drops everything stored for it, unless sent anew. This holds
+  for the secrets beside the address and in sections around it that name no server of their own.
+- Two urls are the same server only when both read the same way (`connect/safe_url.url_identity`, the parser the
+  request uses). A url with a backslash, space or control character equals only itself, character by character.
+- In a list, an item with an address takes the secrets of the stored item with that address; one without an address
+  only those of an otherwise identical stored item. When two stored items fit and the list changed length, neither.
+- `PUT` / `PATCH /skill-configs/{name}` answer with `warning` (names only) when a stored secret was not kept.
+
+## A backslash in a url
+
+`http://other\@good` goes to `other`. A connection (any type, and each server line) or skill that has a secret and a
+backslash in its url is refused, a skill written by hand is not called, and no key is sent to such a url.
 
 ## Messages and logs
 
@@ -53,6 +68,8 @@ outside this machine a warning is logged.
 
 ## Not covered
 
-A secret inside a url's query string, in `run_func` source, or in a field of another name; a server that echoes a
+A secret inside a url's query string, in `run_func` source, in a field of another name, or in a mapping or list under a
+name of the second group above (`secrets: {...}`); a url written by hand with a backslash is shown as written; the
+`warning` follows list items by position (a reordered list may name the wrong one); a server that echoes a
 header in a successful answer; the web server's own access log (it holds the query of `GET /ai/models`); `GET
 /ai/models` does not add a stored url password to the url it is given.

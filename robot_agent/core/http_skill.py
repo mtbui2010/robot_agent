@@ -8,7 +8,7 @@ import traceback
 import requests
 
 from ..connect.keyed import SameOriginSession, carries_secret, warn_plain_http
-from ..connect.safe_url import split_userinfo
+from ..connect.safe_url import backslash_refusal, split_userinfo
 from ..logging_config import debug_response_enabled
 from .secret_views import scrub, secret_values
 
@@ -42,6 +42,9 @@ def _failure(skill, name: str, error: Exception, trace: str) -> dict:
 
 def call_http_skill(skill, name: str, params: dict) -> dict:
     """The decoded answer of the skill's server, or ``{isdone: False, msg}``."""
+    refused = backslash_refusal(skill.url, bool(skill.headers))      # e.g. written into skills.json by hand
+    if refused:
+        return {'isdone': False, 'msg': refused}
     try:
         reply = _send(skill, params)
         reply.raise_for_status()

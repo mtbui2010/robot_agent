@@ -68,6 +68,15 @@ No change to the wire contract. Added where the decisions were silent (the safer
 - `POST /connects` of an existing id keeps secrets like `PUT`.
 - Contract note: skill listing has no flag for a url's `user:pass@`; saving the shown url keeps it.
 
+After the security review (all additive or stricter than the wire contract):
+- Contract addition: `PUT` and `PATCH /skill-configs/{name}` may answer `warning` (string, names of secrets that were
+  not kept). A client that ignores it works as before.
+- Contract change: more names are hidden and listed in `secrets_set` ([secrets.md](secrets.md)).
+- Contract change: "changed server address" covers every `*url` / `*uri` / `*endpoint` / `*host` field, nested ones too,
+  and any url that parsers could read differently (backslash, space, control character).
+- A url with a backslash that has a secret is refused (connection: the save's `error`; skill: HTTP 400).
+- Left for the owner: which variables a site's `.env` may set (`OPENAI_BASE_URL`, proxy variables) is unchanged.
+
 ## Not in scope
 `.env` line endings; moving secrets to another store; a login for the API.
 
