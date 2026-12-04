@@ -54,7 +54,7 @@ class Servers:
         return Reply({'models': [], 'data': []})
 
     def client(self, pool, server):
-        servers, url = self, server['url']
+        servers, url = self, server.get('url', '')            # a cloud line may name no url
         if pool.kind in ('vlms', 'vlas'):
             return types.SimpleNamespace(post=servers.post, close=lambda: None)
 

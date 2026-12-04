@@ -352,7 +352,8 @@ class DeviceManager:
         """An AI role card. No network here: servers are tried when called, probed by the status poll and loaded by
         warmup_servers."""
         from ..connect import pool as _pool
-        config['servers'] = _pool.normalize_servers(entry.type, config.get('servers'))
+        config['servers'] = _pool.without_secrets(config.get('servers'))     # also of lines refused below
+        config['servers'] = _pool.normalize_servers(entry.type, config['servers'])
         entry.pool = _pool.make_pool(entry.id, entry.type, config['servers'], config.get('cooldown_sec') or 60)
         entry.pool.cards = self.cards_on                            # the line settings and the planner's probe
         if entry.type == 'vlms':

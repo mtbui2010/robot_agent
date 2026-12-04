@@ -14,7 +14,6 @@ from .names import KINDS, LOCKED_CARDS, MAIN_LLM, RESERVED_KINDS, valid_name
 
 LINE_KEYS = ('url', 'model', 'provider', 'api_key_env', 'enabled', 'num_ctx', 'keep_alive', 'timeout', 'think')
 VIEW_KEYS = ('status', 'error', 'last_sec', 'key_set')  # runtime state: shown, never saved
-SECRET_KEYS = ('api_key',)                              # write-only (keys.py): never shown, never saved
 NUMBERS = {'num_ctx': int, 'timeout': float, 'slow_sec': float}
 ENV_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # steps whose model an env variable or the manifest's planner.* key may name (it wins over the card)
@@ -28,7 +27,7 @@ def _line_view(line: dict, state: Optional[Any] = None, kind: str = '') -> dict:
     status = (state.status if state else 'unknown') if enabled else 'off'
     view = {key: line.get(key) for key in LINE_KEYS}
     # every other stored setting goes out too (slow_sec, ...), so that a save of what was read keeps it
-    view.update({k: v for k, v in line.items() if k not in SECRET_KEYS})
+    view.update(_pool.without_secrets([line])[0])
     view.update(enabled=enabled, provider=_pool.provider_of(line) if kind == 'vlms' else None, status=status,
                 error=state.error if state else '', last_sec=state.last_sec if state else None,
                 key_set=K.key_set(kind, line))
@@ -114,7 +113,7 @@ def _clean_line(kind: str, raw: Any) -> dict:
     """The saved keys of one line of a request; ValueError says what is wrong with it."""
     if not isinstance(raw, dict):
         raise ValueError('every server must be an object')
-    line = {k: v for k, v in raw.items() if k not in VIEW_KEYS + SECRET_KEYS and v not in (None, '')}
+    line = {k: v for k, v in _pool.without_secrets([raw])[0].items() if k not in VIEW_KEYS and v not in (None, '')}
     if line.get('api_key_env') and not ENV_NAME.fullmatch(str(line['api_key_env'])):
         raise ValueError('api_key_env is the name of an environment variable (letters, digits, _), not the key')
     for key, number in NUMBERS.items():
@@ -128,6 +127,8 @@ def _clean_line(kind: str, raw: Any) -> dict:
             raise ValueError(f'{key} must be true or false')
     if line.get('url') and models.url_error(line['url']):
         raise ValueError(models.url_error(line['url']))
+    if why := _pool.unsafe_key_use(kind, line):
+        raise ValueError(why)
     if kind != 'vlms':
         line.pop('provider', None)                      # only an LLM line has one
     return line
@@ -177,10 +178,10 @@ def put_card(dm: Any, name: str, kind: str, servers: list, new_name: Optional[st
         if old is not None and old.config.get(key):
             config[key] = old.config[key]
     result = _save(dm, target, kind, config)
-    if result['ok'] and (failed := K.store_keys(dm, keys)):
-        return _done(target, failed)
     if result['ok'] and old is not None and target != name:
         dm.remove_connect(name)                             # a declared card renamed is then dismissed
+    if result['ok'] and (failed := K.store_keys(dm, keys)):     # after the rename: never two cards
+        return _done(target, failed)
     return result
 
 

@@ -40,6 +40,7 @@ import re
 import shutil
 from pathlib import Path
 
+from .core import env_file as site_env
 from .core.device_manager import DeviceManager
 from .core.skill_registry import SkillRegistry
 from .core.unified_agent import UnifiedAgent
@@ -292,6 +293,8 @@ class AgentState:
         if name == self.location:
             return self.location
         self.location = name
+        if self.dm.cards_on:
+            site_env.forget_site()          # a card must not send the key of the site just left
         self.dm.reload_from(target)
         self.cm.reload_from(target)
         self._reload_env(target)
@@ -309,7 +312,7 @@ class AgentState:
             for line in env_file.read_text().splitlines():
                 m = _ENV_INLINE_RE.match(line)
                 if m:
-                    os.environ[m.group(1).strip()] = m.group(2).strip()
+                    site_env.use_variable(m.group(1).strip(), m.group(2).strip())
         except Exception as e:
             print(f'[AgentState] could not reload .env: {e}')
 

@@ -132,7 +132,13 @@ keeps what is there. The dashboard shows a set key as `****` (from `key_set`) an
 * A name used to store a key is upper case and ends in `_KEY` (so `_API_KEY` too) or `_TOKEN`, so that a card cannot
   overwrite `PATH` or another variable. The value is one line of visible ASCII without spaces; two lines of one save
   cannot give one name two values; a value of only `*` (the mask) is refused.
-* The key is never in `connections.json` or `ai_cards.json`, never in an answer, a log or an error text.
+* The key is never in `connections.json` or `ai_cards.json`, never in an answer, a log or an error text. A server line
+  field `api_key`, `token`, `key` or `authorization` is dropped before anything is stored.
+* Where a key may go (a save refuses, and nothing is sent): a cloud `vlms` line, and a `voices` line naming a variable,
+  reads only a variable of the name form above (also without a new key), and its `url`, when given, is `https`, or
+  plain `http` to this machine only.
+* A new `.env` is readable by its user only (0600); an existing one keeps its mode. A location switch takes back the
+  variables of the site left.
 * `GET` lines carry `key_set: bool`: the variable the line reads has a value (`false` for a line that takes no key).
 
 ### Access and model lists

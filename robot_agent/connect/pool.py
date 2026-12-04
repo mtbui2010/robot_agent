@@ -31,13 +31,14 @@ from the environment (the site's ``.env``, set from the Connections panel): ``OP
 """
 from __future__ import annotations
 
+import ipaddress
 import json
 import os
 import re
 import threading
 import time
 from dataclasses import dataclass
-from urllib.parse import urlparse
+from urllib.parse import urlparse, urlsplit
 
 import requests
 
@@ -58,6 +59,10 @@ DEFAULT_TIMEOUT = {'vlms': 60.0, 'visions': 30.0, 'voices': 30.0, 'vlas': 60.0}
 LOAD_TIMEOUT = 300.0                       # s; the first load of a large VLA checkpoint takes minutes
 CONNECT_TIMEOUT = 3.0
 _OOM = re.compile(r'out of memory|cuda|cublas|memory', re.I)
+# a line only NAMES the variable of its key: a field holding a secret itself is never stored or returned
+SECRET_FIELDS = ('api_key', 'token', 'key', 'authorization')
+# a variable a card may read a key from (the provider defaults all match): never PATH, HOME, ...
+KEY_NAME = re.compile(r'[A-Z][A-Z0-9_]*_(KEY|TOKEN)')
 
 
 class PoolError(RuntimeError):
@@ -73,10 +78,51 @@ def provider_of(server: dict) -> str:
     return _PROVIDER_ALIAS.get(p, p)
 
 
+def without_secrets(servers):
+    """The server lines without the fields that would hold a secret itself."""
+    if not isinstance(servers, list):
+        return servers
+    return [{k: v for k, v in s.items() if str(k).lower() not in SECRET_FIELDS} if isinstance(s, dict) else s
+            for s in servers]
+
+
+def _loopback(host: str) -> bool:
+    try:
+        return host == 'localhost' or ipaddress.ip_address(host).is_loopback
+    except ValueError:
+        return False
+
+
+def _safe_for_key(url: str) -> bool:
+    """https, or plain http to this machine. A backslash or '@' is refused: HTTP libraries disagree on the host."""
+    if not re.fullmatch(r'[\x21-\x7e]+', url) or '\\' in url:
+        return False
+    try:
+        parts = urlsplit(url)
+    except ValueError:
+        return False
+    if '@' in parts.netloc or not parts.hostname:
+        return False
+    return parts.scheme == 'https' or (parts.scheme == 'http' and _loopback(parts.hostname))
+
+
+def unsafe_key_use(kind: str, server: dict) -> str:
+    """Why a card line may not send its key ('' when it may, or sends none): checked on a save and before a send."""
+    name = server.get('api_key_env')
+    if not ((kind == 'vlms' and provider_of(server) in CLOUD) or (kind == 'voices' and name)):
+        return ''
+    if name and not KEY_NAME.fullmatch(str(name)):
+        return 'api_key_env must name a key variable: upper case, ending in _KEY or _TOKEN'
+    url = str(server.get('url') or '').strip()
+    if url and not _safe_for_key(url):
+        return 'a server that is sent a key needs an https url (plain http only on this machine)'
+    return ''
+
+
 def normalize_servers(kind: str, servers) -> list[dict]:
     """The `servers` list as saved, cleaned: dicts with a url (Ollama, visionserve, Whisper) or a model (cloud)."""
     out = []
-    for s in servers or []:
+    for s in without_secrets(servers) or []:
         if not isinstance(s, dict):
             continue
         s = {k: v for k, v in s.items() if v not in (None, '')}
@@ -207,7 +253,7 @@ class ServerPool:
         with self._lock:
             st = self.state[i]
             st.status, st.error, st.checked = status, error, time.time()
-            if sec is not None:
+            if sec is not None and not (self.cards and status == 'down'):    # of a card: a failure is no load
                 st.last_sec = round(sec, 2)
             st.until = time.time() + self.cooldown if status in ('slow', 'down') else 0.0
             if status != 'slow':
@@ -267,6 +313,12 @@ class ServerPool:
                 self._clients[i] = self._make_client(self.servers[i])
             return self._clients[i]
 
+    def _guard_key(self, s: dict):
+        """Raise before a card line sends a key it may not (a pool without cards is as before)."""
+        why = unsafe_key_use(self.kind, s) if self.cards else ''
+        if why:
+            raise PermissionError(why)
+
     def _make_client(self, s: dict):
         if self.kind == 'visions':
             from visionserve import Client
@@ -276,6 +328,7 @@ class ServerPool:
             from .stt import WhisperClient
             key = ''
             if s.get('api_key_env'):                 # a server behind a public tunnel (speaches API_KEY)
+                self._guard_key(s)
                 key = os.environ.get(s['api_key_env'], '')
                 if not key:
                     raise PermissionError(f"no API key: set {s['api_key_env']} (Connections panel → the server's key)")
@@ -380,8 +433,6 @@ class ServerPool:
             return False
         st = self.state[i]
         if st.status in ('unknown', 'down') or (st.status == 'slow' and st.until <= time.time()):
-            if self.cards and st.status == 'down':
-                st.last_sec = None          # the time of a failed call is not the time of a load
             took = time.time() - t0 if st.last_sec is None and not self.cards else None
             self.mark(i, 'ok', '', took)    # of a card, a probe is no call and no load: it gives no time
         return True
@@ -405,6 +456,7 @@ class ServerPool:
                     if cpu:
                         raise _OnCpu(cpu)
                 else:
+                    self._guard_key(s)
                     _cloud_model_check(s)
             elif self.kind == 'voices':
                 import numpy as np
@@ -616,6 +668,7 @@ class VlmPool(ServerPool):
             t = float(timeout or s.get('timeout') or DEFAULT_TIMEOUT['vlms'])
             if not self.cards:                          # a card's line settings only
                 s = {k: v for k, v in s.items() if k not in ('keep_alive', 'think')}
+            self._guard_key(s)
             return _CHAT[provider_of(s)](sess, s, body, t)
         return self.call(one)
 

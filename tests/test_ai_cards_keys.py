@@ -156,7 +156,7 @@ def test_a_new_key_reaches_a_card_that_already_has_a_client(api, monkeypatch):
     client, dm = api([])
     monkeypatch.setattr(pool_mod.ServerPool, '_make_client',
                         lambda pool, s: type('C', (), {'key': os.environ.get(s.get('api_key_env', ''), '')})())
-    line = {'url': VOICE, 'api_key': KEY}
+    line = {'url': VOICE.replace('http:', 'https:'), 'api_key': KEY}      # a key needs https
     put(client, 'stt', line, kind='voices')
     assert lines_of(client, 'stt')[0]['api_key_env'] == 'WHISPER_API_KEY'
     pool = dm.card_entry('stt').pool

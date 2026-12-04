@@ -5,6 +5,7 @@ manifest format, the event schema). See `docs/contract.md`.
 
 ## 2026-12-04 (AI role cards: cloud keys and fixes after the live check)
 - New (cards): a line of `PUT /ai/cards/{name}` takes a write-only `api_key`, kept in the location's `.env` only and read again at start; lines report `key_set` ([contract](docs/ai_cards.md#cloud-keys)).
+- **Security (cards):** a line sends a key only to an https url (http: this machine) and only from a `*_KEY` / `*_TOKEN` variable; secret fields of server lines are never stored; a location switch takes back the old site's `.env` variables. Every robot: `.env` is written 0600 / its old mode, one write at a time.
 - **Fixed (cards):** the SAGE planner's own Ollama calls are recorded on the card line it used; a probe no longer gives a line a time (`last_sec`).
 - **Fixed (every robot):** a site with no places asked "Which X do you mean: ?"; the destination the person said is now kept and nothing is asked.
 - **Fixed (every robot):** a key or token echoed by an AI server is masked in the pool's error texts.
