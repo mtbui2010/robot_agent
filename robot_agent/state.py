@@ -126,7 +126,7 @@ class AgentState:
         self.common_dir.mkdir(parents=True, exist_ok=True)
         self.location_dir.mkdir(parents=True, exist_ok=True)
 
-        self.dm = DeviceManager(data_dir=self.location_dir, node_name=node_name)
+        self.dm = DeviceManager(data_dir=self.location_dir, node_name=node_name, robot_pkg=robot_pkg)
         self.sr = SkillRegistry(data_dir=self.common_dir)
         self.cm = ConfigManager(data_dir=self.location_dir, robot_pkg=robot_pkg)
         self.bm = ButtonManager(data_dir=self.common_dir)
@@ -238,7 +238,7 @@ class AgentState:
             src = self.locations_dir / _safe_location_name(copy_from)
             if not src.is_dir():
                 raise ValueError(f'source location {copy_from!r} does not exist')
-            for fn in ('connections.json', 'skill_configs_override.json', '.env'):
+            for fn in ('connections.json', 'skill_configs_override.json', '.env', 'ai_cards.json'):
                 s = src / fn
                 if s.exists():
                     shutil.copy2(s, target / fn)

@@ -26,6 +26,7 @@ LOCAL_ONLY = {
     ('PUT', '/skill-configs/{name}'), ('PATCH', '/skill-configs/{name}'),
     ('POST', '/config/locations'), ('PUT', '/config/locations/{name}'), ('DELETE', '/config/locations/{name}'),
     ('POST', '/config/locations/{name}/activate'),
+    ('PUT', '/ai/cards/{name}'), ('DELETE', '/ai/cards/{name}'), ('POST', '/ai/cards/{name}/restore'),
     ('POST', '/agent/api-key'), ('POST', '/agent/llm-config'), ('PUT', '/robot/languages'), ('POST', '/map/snapshot'),
 }
 

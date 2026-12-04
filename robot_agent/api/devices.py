@@ -7,6 +7,10 @@ from ..core.device_manager import ConnectType
 router = APIRouter()
 
 
+def _locked(cid: str) -> str:
+    return f"'{cid}' is locked: edit its servers, it cannot be deleted or renamed"
+
+
 class AddConnectReq(BaseModel):
     type: ConnectType
     name: str
@@ -46,17 +50,24 @@ def connects_servers():
 
 @router.post('/connects')
 def add_connect(req: AddConnectReq):
+    target = req.config.get('agent_name') or req.config.get('conn_name') or ''
+    if current().dm.is_locked(target) and req.type != 'vlms':
+        return {'id': target, 'error': _locked(target), 'warning': ''}
     cid, error = current().dm.add_connect(conn_type=req.type, name=req.name, config=req.config)
     return {'id': cid, 'error': error, 'warning': current().dm.save_warning(cid, error)}
 
 
 @router.delete('/connects/{cid:path}')
 def remove_connect(cid: str):
+    if current().dm.is_locked(cid):
+        return {'ok': False, 'error': _locked(cid)}
     return {'ok': current().dm.remove_connect(cid)}
 
 
 @router.put('/connects/{cid:path}')
 def update_connect(cid: str, req: UpdateConnectReq):
+    if current().dm.is_locked(cid) and (req.config.get('agent_name') or req.config.get('conn_name') or '') != cid:
+        return {'id': cid, 'error': _locked(cid), 'warning': ''}
     new_id, error = current().dm.update_connect(cid=cid, name=req.name, config=req.config)
     return {'id': new_id, 'error': error, 'warning': current().dm.save_warning(new_id, error)}
 

@@ -31,6 +31,7 @@ OPEN_WHEN = (('POST', r'/teleop/[^/]+/enable', {'on': False}),)
 # robot computer itself, whatever the page or the list says.
 LOCAL_ONLY = tuple((method, pattern) for methods, pattern in (
     (('POST', 'PUT', 'DELETE', 'PATCH'), r'/connects(/.*)?'),
+    (('POST', 'PUT', 'DELETE', 'PATCH'), r'/ai(/.*)?'),               # the AI role cards: addresses and models
     (('POST', 'PUT', 'DELETE', 'PATCH'), r'/skills(/.*)?'),           # running a skill is /skill/<name>: not here
     (('POST', 'PUT', 'DELETE', 'PATCH'), r'/skill-configs(/.*)?'),
     (('POST', 'PUT', 'DELETE', 'PATCH'), r'/config/locations(/.*)?'),

@@ -41,7 +41,7 @@ from urllib.parse import urlparse
 
 import requests
 
-KINDS = ('vlms', 'visions', 'voices')
+KINDS = ('vlms', 'visions', 'voices', 'vlas')
 # Older single-server connection types and the kind they belong to.
 LEGACY_KIND = {'llm': 'vlms', 'visionserve': 'visions', 'stt': 'voices'}
 
@@ -53,8 +53,9 @@ KEY_ENV = {'openai': ('OPENAI_API_KEY',), 'gemini': ('GOOGLE_API_KEY', 'GEMINI_A
            'anthropic': ('ANTHROPIC_API_KEY',)}
 CLOUD_URL = {'openai': 'https://api.openai.com', 'gemini': 'https://generativelanguage.googleapis.com',
              'anthropic': 'https://api.anthropic.com'}
-DEFAULT_SLOW = {'vlms': 20.0, 'visions': 8.0, 'voices': 5.0}
-DEFAULT_TIMEOUT = {'vlms': 60.0, 'visions': 30.0, 'voices': 30.0}
+DEFAULT_SLOW = {'vlms': 20.0, 'visions': 8.0, 'voices': 5.0, 'vlas': 30.0}
+DEFAULT_TIMEOUT = {'vlms': 60.0, 'visions': 30.0, 'voices': 30.0, 'vlas': 60.0}
+LOAD_TIMEOUT = 300.0                       # s; the first load of a large VLA checkpoint takes minutes
 CONNECT_TIMEOUT = 3.0
 _OOM = re.compile(r'out of memory|cuda|cublas|memory', re.I)
 
@@ -335,6 +336,8 @@ class ServerPool:
                 h = self.client(i).health()
                 if (h or {}).get('status') != 'ok':
                     raise RuntimeError(f'health: {h}')
+            elif self.kind == 'vlas':
+                requests.get(f"{s['url']}/v1/models", timeout=(CONNECT_TIMEOUT, 3)).raise_for_status()
             else:
                 if not self.client(i).ping():
                     raise RuntimeError(f"no answer from {s['url']}/health")
@@ -372,6 +375,9 @@ class ServerPool:
                 # model never runs — a GPU out of memory answered 200 to the warm-up and 500 to every real phrase
                 # (dev PC 3090, 2026-10-21)
                 self.client(i).transcribe(np.zeros(8000, dtype=np.float32), lang='ko', vad=False)
+            elif self.kind == 'vlas':
+                requests.post(f"{s['url']}/v1/models/load", json={'model': s.get('model')},
+                              timeout=(CONNECT_TIMEOUT, LOAD_TIMEOUT)).raise_for_status()
             else:
                 import numpy as np
                 img = np.full((240, 320, 3), 128, dtype=np.uint8)
@@ -464,6 +470,10 @@ def _chat_ollama(sess, s: dict, body: dict, timeout: float) -> str:
     if s.get('num_ctx'):
         opts['num_ctx'] = int(s['num_ctx'])
     b['options'] = opts
+    if s.get('keep_alive') is not None:
+        b['keep_alive'] = s['keep_alive']              # how long the model stays loaded
+    if s.get('think') is not None:
+        b['think'] = bool(s['think'])                  # a thinking model's reasoning switch
     r = sess.post(f"{s['url']}/api/chat", json=b, timeout=(CONNECT_TIMEOUT, timeout))
     r.raise_for_status()
     out = r.json()
@@ -571,11 +581,14 @@ class VlmPool(ServerPool):
         return self.call(one)
 
     def planner_server(self) -> dict | None:
-        """The first usable Ollama server (the SAGE planner talks to Ollama directly)."""
-        for i in self.order():
-            if provider_of(self.servers[i]) == 'ollama':
-                return self.servers[i]
-        return None
+        """The Ollama server a planner gets for its run (it talks to Ollama itself, so nothing would fall back for it):
+        the first usable one that answers a probe. With only one there is nothing to choose and nothing is probed."""
+        usable = [i for i in self.order() if provider_of(self.servers[i]) == 'ollama']
+        if not usable:
+            return None
+        if len(usable) > 1:
+            usable = [i for i in usable if self.check(i)] or usable
+        return self.servers[usable[0]]
 
 
 def make_pool(cid: str, kind: str, servers: list[dict], cooldown_sec: float = 60.0) -> ServerPool:
@@ -619,6 +632,24 @@ class PoolProxy:
         def call(*a, **kw):
             return self._pool.call(lambda i, c: getattr(c, name)(*a, **kw), what=name)
         return call
+
+
+def vla_post(server: dict, session, path: str, payload=None, timeout=None):
+    """POST ``<url><path>`` of one VLA server (its model sent as ``model``); the decoded JSON answer."""
+    body = dict(payload or {})
+    if server.get('model'):
+        body['model'] = server['model']
+    limit = float(timeout or server.get('timeout') or DEFAULT_TIMEOUT['vlas'])
+    reply = session.post(f"{server['url']}{path}", json=body, timeout=(CONNECT_TIMEOUT, limit))
+    reply.raise_for_status()
+    return reply.json()
+
+
+class VlaProxy(PoolProxy):
+    """The client of a vlas connection: ``post(path, json)`` on the first server that answers."""
+
+    def post(self, path: str, json=None, timeout=None):
+        return self._pool.call(lambda i, session: vla_post(self._pool.servers[i], session, path, json, timeout), what=path)
 
 
 def pool_llm(pool: VlmPool):
@@ -666,7 +697,7 @@ TIDY_ID = {'vlms': 'vlm', 'visions': 'visionserve', 'voices': 'whisper'}
 def _server_key(kind: str, s: dict) -> tuple:
     if kind == 'vlms':
         return provider_of(s), s.get('url', ''), s.get('model', '')
-    return (s.get('url', ''), s.get('model', '') if kind == 'voices' else '')
+    return (s.get('url', ''), s.get('model', ''))
 
 
 def tidy_connections(items: list[dict]) -> tuple[list[dict], list[dict]]:
@@ -679,13 +710,13 @@ def tidy_connections(items: list[dict]) -> tuple[list[dict], list[dict]]:
     groups: dict[str, list[dict]] = {}
     for it in items:
         t = it.get('type')
-        kind = t if t in KINDS else LEGACY_KIND.get(t)
+        kind = t if t in TIDY_ID else LEGACY_KIND.get(t)
         if kind:
             groups.setdefault(kind, []).append(it)
     out, report, placed = [], [], set()
     for it in items:
         t = it.get('type')
-        kind = t if t in KINDS else LEGACY_KIND.get(t)
+        kind = t if t in TIDY_ID else LEGACY_KIND.get(t)
         if not kind:
             out.append(it)
             continue
