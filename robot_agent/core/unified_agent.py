@@ -673,6 +673,7 @@ class UnifiedAgent:
             yield event
 
     def _exec_task_direct(self, task: list, node: Any, ctx: dict, log_fn=None) -> dict:
+        from ..skills import direct_run_scope
         from .plan_skill import parse_step_args
         action, inputs_str = task
         try:
@@ -683,7 +684,8 @@ class UnifiedAgent:
         skip_fail, make_fail = '!' in action, '~' in action
         action = action.replace('!', '').replace('~', '').replace('%', '')     # %: not narrated (run_direct)
 
-        result = self.skill_registry.execute(action, params, node=node, log_fn=log_fn)
+        with direct_run_scope():        # the registry keeps the holding belief (core/direct_belief.py)
+            result = self.skill_registry.execute(action, params, node=node, log_fn=log_fn)
         action = action.rpartition('->')[2].strip()      # 이동->move: the device agent is 'move'
         if 'not registered' not in result.get('msg', ''):
             if skip_fail:
@@ -724,13 +726,13 @@ class UnifiedAgent:
     # Plan parsing
     # ------------------------------------------------------------------
     def _parse_plan(self, plan: str) -> list:
+        from .planning.plan_read import direct_group      # shared with the plan check: one reader of a line
         tasks = []
         for line in plan.replace('\\n', '\n').split('\n'):
             line = line.strip()
             if '::' not in line:
                 continue
-            group = [el.split('::') for el in line.split('&&')
-                     if len(el.split('::')) == 2]
+            group = direct_group(line)
             if group:
                 tasks.append(group)
         return tasks

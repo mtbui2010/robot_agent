@@ -15,6 +15,19 @@ For every AI card and every older AI connection (`connect/key_names.py`, `pool.k
   call say how to allow it. A pasted key that could not be sent is not stored (the save is refused).
 - An HTTP connection's `token_env` may name any variable, but a vendor's key only for the vendor's address.
 
+## What a site's `.env` may not set
+
+These say where a request (with its key) goes and whom it trusts, so only the machine's own environment may set them
+(`core/machine_env.py`); the machine's values keep counting:
+
+- vendor server addresses: `OPENAI_`, `ANTHROPIC_`, `GEMINI_`, `GOOGLE_`, `AZURE_`, `WHISPER_` names ending in
+  `BASE_URL`, `API_BASE`, `API_URL` or `ENDPOINT` (as `OPENAI_BASE_URL`);
+- `HTTP_PROXY`, `HTTPS_PROXY`, `ALL_PROXY`, `NO_PROXY`, in any case;
+- `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `SSL_CERT_FILE`, `SSL_CERT_DIR`.
+
+A line of the site's file with such a name is ignored and logged by name, never by value. The agent writes none either:
+a pasted key under such a name is refused, also when `AI_KEY_NAMES` lists it. The file itself is not edited.
+
 ## What an answer never holds
 
 Secrets (names read at any depth, in any case, `-` as `_`; `core/secret_views.py`):

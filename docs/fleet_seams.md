@@ -6,6 +6,8 @@ exactly what it got before (the default path of `/ws/agent` is pinned by `tests/
 `tests/test_stop_honest_and_empty_ws.py`). Code: `robot_agent/api/robot_info.py`, `robot_agent/api/run_start.py`,
 `robot_agent/api/event_stream.py`, `robot_agent/options/goals_only.py`; tests: `tests/test_fleet_seams.py`.
 
+Also for a fleet: `POST /plan/check` judges a structured plan without running it ([plan_check.md](plan_check.md)).
+
 ## `GET /robot/manifest` (read-only)
 
 ```json

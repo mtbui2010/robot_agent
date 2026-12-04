@@ -33,18 +33,19 @@ def _model():
     return am
 
 
-def check(step, world, **kw):
-    """embodiplan.action_model.check, then the unmet ``pre`` of a declared pack action (after the model's findings)."""
+def check(step, world, *, rules=None, **kw):
+    """embodiplan.action_model.check, then the unmet ``pre`` of a declared pack action (after the model's findings).
+    ``rules``: the declared rules to use outside a run (None: the active run's)."""
     out = _model().check(step, world, **kw)
-    rules = action_rules.active()
+    rules = action_rules.active() if rules is None else rules
     if not rules.declared:
         return out
     return out + [_model().Violation(code, why) for code, why in action_rules.violations(rules, step, world)]
 
 
-def apply(step, world, **kw):
-    """embodiplan.action_model.apply, then the ``effects`` facts of a declared pack action."""
-    rules = action_rules.active()
+def apply(step, world, *, rules=None, **kw):
+    """embodiplan.action_model.apply, then the ``effects`` facts of a declared pack action (``rules``: as in check)."""
+    rules = action_rules.active() if rules is None else rules
     if not rules.declared:
         return _model().apply(step, world, **kw)
     bound = action_rules.binding(rules, step, world)         # read before the step changes the hand

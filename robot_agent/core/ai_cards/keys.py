@@ -9,6 +9,7 @@ from typing import Any
 
 from ...connect import key_names
 from ..env_file import read_variables, set_variable, use_variable
+from ..machine_env import machine_only
 
 # the HTTP stack (connect/pool.py) is imported inside the functions: the card package must load without it
 DEFAULT_NAMES = {'openai': 'OPENAI_API_KEY', 'gemini': 'GOOGLE_API_KEY', 'anthropic': 'ANTHROPIC_API_KEY'}
@@ -53,6 +54,8 @@ def _take(kind: str, line: dict) -> tuple:
         raise ValueError('that is the mask of a key, not a key: leave the field empty to keep the stored one')
     name = str(line.get('api_key_env') or default_name(kind, line))
     line = dict(line, api_key_env=name)
+    if machine_only(name):                              # such a name is never a key, listed or not
+        raise ValueError('that api_key_env is set in the environment of the machine only')
     why = key_refusal(kind, line)                       # a key that could not be sent is not stored
     if why:
         raise ValueError(why)

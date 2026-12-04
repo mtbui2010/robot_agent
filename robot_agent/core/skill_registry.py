@@ -243,7 +243,10 @@ class SkillRegistry:
         with _spoken_scope(said):
             out = self._run_code(skill, name, params, node, log_fn)
         from .skill_errors import checked
-        return checked(skill.name, out)             # its code against the manifest's `errors`
+        from .direct_belief import note_result
+        out = checked(skill.name, out)              # its code against the manifest's `errors`
+        note_result(skill.name, params, out)        # a structured run: what the hand holds now
+        return out
 
     def _run_code(self, skill, name: str, params: dict, node: Any, log_fn) -> dict:
         if skill.type == 'internal':
