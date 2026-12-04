@@ -47,7 +47,8 @@ AI_CARDS = {
 
 At start a declared card that does not exist is created with these lines. A card the user deleted or renamed is not
 created again (it is listed as missing, with a "create" action). The location keeps that in `ai_cards.json`
-(`{"dismissed": ["detector"]}`), copied between locations like `connections.json`. A robot that declares nothing gets
+(`{"dismissed": ["detector"]}`), copied between locations like `connections.json`. A declared card may also give
+`aliases` (older ids it answers to). A robot that declares nothing gets
 nothing; the core holds no model name or address (the locked `llm` card then shows as not configured).
 
 ## Calling a card
@@ -61,7 +62,8 @@ card.used                               # {"line": 0, "label": "...", "model": "
 ```
 
 `vlms`: `.chat(...)` (as the pool client today); `voices`: `.transcribe(...)`; `vlas`: `.post(path, json)`.
-A step card that does not exist (`ai("understand")`) gives `llm`. The planner takes the first healthy line at the
+`.post()` sends the line's model unless the body names one, and returns the decoded JSON. A line is also left on any
+other error of a call (a superset of the rule above). A step card that does not exist (`ai("understand")`) gives `llm`. The planner takes the first healthy line at the
 start of each run and keeps it for that run.
 
 ## Migration (content driven, safe to run at every start)
@@ -74,6 +76,9 @@ start of each run and keeps it for that run.
 * A vision connection that a declared card replaces (same server) keeps working: other connections are not renamed or
   removed. Legacy types (`llm`, `visionserve`, `stt`) that are not merged stay as they are.
 * An old id must keep answering for code that has not changed (`vlm`, `llm`, `visionserve`, `vlaserve`, `stt`).
+  An `http` connection such as `vlaserve` is not converted, so what reads its `config.url` is unchanged.
+* An older `llm` connection that holds its key (`api_key`) is left as it is: a line only names the variable.
+* A saved role that cannot be written as a card (unknown connection, wrong kind, no model) is dropped and logged.
 
 ## HTTP API
 
@@ -89,6 +94,7 @@ start of each run and keeps it for that run.
 overridden_by: str|null, servers: [{url, model, provider, api_key_env, enabled, num_ctx, keep_alive, timeout, think,
 status, error, last_sec}]}`. A line also carries every other stored setting (`slow_sec`, ...; never a key); `PUT` keeps
 what it gets except `status`, `error`, `last_sec`, so reading a card and saving it changes nothing. A locked card that does not exist yet is in `cards` with `servers: []`, level `error`.
+The card is `warn` while another line than the first in the list serves (also when the first is disabled).
 `url` is a full url; the dashboard edits it as host and port. Names: `[a-z0-9_-]`, 1 to 40 characters, and not the id
 of a connection that is not a card. Refusals answer `ok: false` with a sentence a user can act on.
 

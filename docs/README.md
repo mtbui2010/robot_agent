@@ -30,7 +30,8 @@ Core design:
 - [verify.md](verify.md): step verification layers, the manifest's VLM verify, sensor health, the LLM-call budget
 - [guard.md](guard.md): precondition layers (gate, per-step guard, skill), reconcile with the sensors, provenance
 - [search.md](search.md): search with a belief: location prior, one LLM ranking per object, searched places as a hard constraint
-- [server_warmup.md](server_warmup.md): `SERVER_CONFIGS` (models by role), the skills' look-up, the core skill `warmup_servers`
+- [ai_cards.md](ai_cards.md): AI role cards (named server lists), `ai()`, `AI_CARDS`, migration, the `/ai` API
+- [server_warmup.md](server_warmup.md): the core skill `warmup_servers`
 - [observe.md](observe.md): RunRecord, metrics line, replay CLI, `ROBOT_AGENT_DATA_DIR`, `/ws/agent` event schema
 - [trace.md](trace.md): the run trace of option `trace` (one JSONL per run: events, lab entries, LLM calls, recovery decisions), schema 1
 - [action_model_divergence.md](action_model_divergence.md): the one action model and where the old copies differed

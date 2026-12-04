@@ -1,41 +1,11 @@
-# AI server warm-up and `SERVER_CONFIGS`
+# AI server warm-up
 
-The core owns the mechanism, the robot owns the model choice, the connections keep the addresses.
+The core skill `warmup_servers` loads the models of the [AI role cards](ai_cards.md), so the first answer is not slow.
+It moves nothing and says nothing. `SERVER_CONFIGS` and `core/server_configs.py` are gone: a role is a card now, and a
+skill calls it with `ai(name)` ([ai_cards.md](ai_cards.md#calling-a-card)); a saved `SERVER_CONFIGS` is turned into
+cards at the next start.
 
-## `SERVER_CONFIGS`
-
-A config group like the others: the robot gives it in `<pkg>.configs.tasks`, a site's edit (Global Configs) replaces the
-whole group, and the default is `{}`. One entry per role; a skill names the role, so a model name is written once.
-
-```python
-SERVER_CONFIGS = {'<role>': {'kind': 'visions' | 'vlas' | 'vlms', 'connection': '<id>', 'model': '<name>'}}
-```
-
-`connection` is a connection id of the location: a `visions` / `vlms` connection (or the older `visionserve` / `llm`
-form), and for `vlas` any connection with a `config.url` (an `http` one). Nothing checks an entry when it is saved; the
-warm-up and the look-up report a bad one. To declare nothing, leave the entry out: an empty `model` is an error.
-VLM chat and voice need no entry: they come from the `vlms` / `voices` connections.
-
-## Looking a role up (skills)
-
-```python
-from robot_agent.core.server_configs import server_role, ServerRoleError
-
-server_role(role: str, kind: str | None = None) -> ServerRole | None
-```
-
-`ServerRole(role, kind, connection, model, pool, url)`.
-
-- Not declared: `None`. The skill behaves as on a robot without that model.
-- Declared but unusable (badly formed, unknown connection, wrong kind, no enabled server): `ServerRoleError`, naming
-  the role. Report it; do not fall back silently.
-- `visions`: `PoolProxy(found.pool).predict(model=found.model, ...)` (`robot_agent.connect.pool`), with the pool's
-  fallback order.
-- `vlas`: `found.url` (no pool).
-- `vlms`: `found.pool` is the connection's pool. Its `chat` asks each server for the model written in the connection,
-  not for `found.model`.
-
-## `warmup_servers`
+## Registration
 
 A fallback the registry keeps in memory only (`CORE_SKILLS` in `core/skill_registry.py`); it is never written to the
 shared `skills.json`. It is listed and runs by name when nothing registered answers to `warmup_servers`:
@@ -47,26 +17,35 @@ shared `skills.json`. It is listed and runs by name when nothing registered answ
 - A copy of the core entry found in a `skills.json` is ignored (the next save drops it).
 - It cannot be edited or deleted as it is (`PUT` answers 404); add a skill of that name to replace it.
 
-It is not in any manifest and is never offered to a planner. It moves nothing and says nothing.
+It is not in any manifest and is never offered to a planner.
 
-`kinds` (a list or `'a, b'` text of `vlms`, `visions`, `voices`, `vlas`; not given: the first three):
+## What a call warms
 
-| kind | what is called |
+| argument | meaning |
 |---|---|
-| `vlms` | every enabled server of every `vlms` connection, plus each declared `vlms` model on the enabled servers of its connection that have the main server's provider |
-| `voices` | every enabled server of every `voices` connection |
-| `visions` | each declared model on every enabled server of its connection; a connection without an entry is not called |
-| `vlas` | `POST <url>/v1/models/load` with `{"model": ...}`, once per (url, model) |
+| `kinds` | a list or `'a, b'` text of `vlms`, `visions`, `voices`, `vlas`; not given: the first three (with `cards`: the kinds of those cards) |
+| `cards` | card names (list or text; an older connection id counts); not given: every card |
+| `all_lines` | every enabled line; not given: line 1 (the first enabled) only |
 
-Result: `{isdone, level, kinds: {kind: {level, servers}}, skipped, msg}`; a server row is
-`{connection, idx, label, primary, ok, sec, error}`, one per server.
+| kind | what is called on a line |
+|---|---|
+| `vlms` | the line's model is loaded (a cloud line: key and model are checked) |
+| `voices` | half a second of silence is transcribed |
+| `visions` | one prediction with the line's model; a line without a model is not called |
+| `vlas` | `POST <url>/v1/models/load` with `{"model": ...}`, one line after the other; no model: not called |
 
-- Kind level: `error` nothing worked; `warn` a main server or an entry failed and something else works; `ok` otherwise.
-- A chosen kind with nothing to load is not in `kinds`; it is in `skipped` (`no model declared`) and in `msg`. The
-  overall level is then at least `warn`, and `isdone` stays true. The dashboard shows `—` for that kind.
-- A bad entry is a failed row naming the role (negative `idx`). An entry with no usable `kind` is shown under the first
-  chosen kind a role may have; when none is chosen (only `voices`), `SERVER_CONFIGS` is not read.
-- `kinds` that cannot be read (unknown name, not a list or text): `isdone` false, `level` `error`, `kinds` `{}`.
-- `isdone` is false only when some kind is at `error`.
+Older `llm` / `visionserve` / `stt` connections that are not cards are warmed as one-line cards of their kind.
+
+## Result
+
+The shape is in [ai_cards.md "Warm-up"](ai_cards.md#warm-up).
+
+- Kind level: `error` nothing worked; `warn` a line 1 failed and something else works; `ok` otherwise.
+- A chosen kind with nothing to load is in `skipped` (`no model declared`) and in `msg`. The overall level is then at
+  least `warn`, and `isdone` stays true. The dashboard shows `—` for that kind.
+- `isdone` is false when some kind is at `error`, or the call cannot be read (unknown kind or card).
+
+A robot's own `warmup_servers` replaces all of this, including what `cards` and `all_lines` mean (a skill that ignores
+them warms what it always did).
 
 Tests (fake servers): `tests/test_core_warmup.py`, `tests/test_core_warmup_registration.py`.

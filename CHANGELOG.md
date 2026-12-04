@@ -3,6 +3,13 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-04 (AI role cards)
+- New: every use of an AI server goes through a role card, a named ordered list of lines ([docs/ai_cards.md](docs/ai_cards.md)): kind `vlas`, `core.ai_cards.ai(name)`, robot-declared `AI_CARDS`, per-step cards (`understand`, `translate`, `plan`, `verify`, `dialog`, `repair`), `GET/PUT/DELETE /ai/cards`, `GET /ai/models`. Writing and asking for models: robot computer only.
+- **Behaviour change:** at start the active LLM connection becomes the locked card `llm` (the others' servers as disabled lines, old ids as aliases); several speech connections become `stt`. `llm` cannot be deleted or renamed, also through `/connects`.
+- **Behaviour change:** `warmup_servers` warms line 1 of every card (before: every enabled server); `cards` and `all_lines` are new arguments.
+- **Removed:** `SERVER_CONFIGS` and `core/server_configs.py` (`server_role`); a saved override becomes cards at the next start.
+- **Fixed:** the utility LLM client (translation, phrasing) was kept for the whole process; an edit of the connection now takes effect.
+
 ## 2026-12-04 (`SERVER_CONFIGS` and a core `warmup_servers`)
 - New config group `SERVER_CONFIGS` (default `{}`): the models a robot uses, by role (`{role: {kind, connection, model}}`); skills read it with `core.server_configs.server_role` ([docs/server_warmup.md](docs/server_warmup.md)).
 - New core skill `warmup_servers`, the fallback of a robot with no saved skill or alias of that name: it warms the `vlms` / `voices` connections and every declared model. A chosen kind with nothing to load is `skipped: no model declared`, not ready.
