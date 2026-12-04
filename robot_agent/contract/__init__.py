@@ -16,10 +16,10 @@ from .manifest import Manifest, ManifestError, load_manifest
 from .recovery import DEFAULT_RECOVERY, STEP_LADDER, Recovery, RecoveryPolicy, RecoveryRule, policy_for, step_rung
 from .types import (NOT_RUN_CODES, FailureCode, Geometry, Messages, Observation, SkillResult, SkillSpec, VerifySpec,
                     VERIFY_KINDS)
-from .verdict import confirmed, skill_verdict, step_answer
+from .verdict import NoAnswer, confirmed, skill_verdict, step_answer
 
 __all__ = [
-    "confirmed", "skill_verdict", "step_answer", "NOT_RUN_CODES", "FailureCode", "SkillResult", "VerifySpec", "SkillSpec", "Manifest", "ManifestError", "load_manifest",
+    "NoAnswer", "confirmed", "skill_verdict", "step_answer", "NOT_RUN_CODES", "FailureCode", "SkillResult", "VerifySpec", "SkillSpec", "Manifest", "ManifestError", "load_manifest",
     "RobotAdapter", "Unbindable", "Observation", "Geometry", "Messages", "VERIFY_KINDS",
     "classify_legacy_failure", "is_software_error", "SOFTWARE_ERR",
     "Recovery", "RecoveryRule", "RecoveryPolicy", "DEFAULT_RECOVERY", "policy_for", "STEP_LADDER", "step_rung",

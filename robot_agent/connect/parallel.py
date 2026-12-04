@@ -7,7 +7,7 @@ and by the plan executor for ``a::x && b::y`` parallel task groups.
 import logging
 import threading
 
-from ..contract import skill_verdict
+from ..contract import NoAnswer, skill_verdict
 from . import stop_gate
 
 
@@ -56,5 +56,5 @@ def _answering(func):
             return func()
         except Exception as e:      # noqa: BLE001 - reported as the step's failure
             logging.getLogger(__name__).exception('a parallel call raised')
-            return {'isdone': False, 'msg': f'{type(e).__name__}: {e}'}
+            return NoAnswer(isdone=False, msg=f'{type(e).__name__}: {e}')
     return call

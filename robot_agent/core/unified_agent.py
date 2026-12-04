@@ -3,6 +3,7 @@ import asyncio, base64, threading, time
 from . import estop
 from .run_control import begin_run, cancel_requested, wait_if_paused
 from ..contract import step_answer
+from .hook_effect import run_effect_hook
 from typing import AsyncIterator, Any
 
 # Direct-mode narration says a step's `inputs` only; these skills' `options` too when they have no
@@ -49,12 +50,12 @@ def _encode_log_image(img: Any) -> str | None:
 
 
 def _flagged(answer):
-    """A dict answer with its failure said in ``isdone``. Anything else is left alone: a plan cannot read it and the
-    run ends with an error (a direct step) or the group's verdict decides (``run_parallel_check``)."""
-    return step_answer(answer) if isinstance(answer, dict) else answer
+    """A dict answer with its failure said in ``isdone``; None is a failed ``NoAnswer``. Anything else is left alone: a
+    plan cannot read it and the run ends with an error (a direct step) or the group's verdict decides."""
+    return step_answer(answer) if answer is None or isinstance(answer, dict) else answer
 
 
-def _emit_world(emit, node, skill=None, params=None, result=None) -> None:
+def _emit_world(emit, node, skill=None, params=None, result=None, group=False) -> None:
     """Update the persisted WorldState and emit a ``world`` event so the
     dashboard's Robot State panel stays current in the open-loop / direct paths
     too (these run raw skills, so there is no symbolic ``apply_effect``).
@@ -78,7 +79,7 @@ def _emit_world(emit, node, skill=None, params=None, result=None) -> None:
                 try:
                     from ..spoken import real_step
                     skill, params = real_step(skill, params)    # 이동->move::식탁->table → move, table
-                    fn(world, skill, params, result, node)
+                    run_effect_hook(fn, world, skill, params, result, node, group)
                 except Exception:
                     pass
         reconcile_world(node, world)
@@ -467,7 +468,7 @@ class UnifiedAgent:
                     emit({'event': 'step_done', 'step': i + 1, 'result': _serialize_result(ret)})
                     _sk = task_group[0][0] if task_group and task_group[0] else None
                     _pa = task_group[0][1] if task_group and len(task_group[0]) > 1 else None
-                    _emit_world(emit, node, skill=_sk, params=_pa, result=ret)   # refresh Robot State
+                    _emit_world(emit, node, skill=_sk, params=_pa, result=ret, group=len(task_group) > 1)  # Robot State
                     if isinstance(ret, dict) and ret.get('isdone', True) and ret.get('stop'):
                         # A step ended the plan here (e.g. check_fall::False): a success, the rest is
                         # skipped, and nothing more is said — the step has said what it had to.
@@ -645,7 +646,7 @@ class UnifiedAgent:
                           'say': _say, 'say_lang': _say_lang})
                     _sk = task_group[0][0] if task_group and task_group[0] else None
                     _pa = task_group[0][1] if task_group and len(task_group[0]) > 1 else None
-                    _emit_world(emit, node, skill=_sk, params=_pa, result=ret)   # refresh Robot State
+                    _emit_world(emit, node, skill=_sk, params=_pa, result=ret, group=len(task_group) > 1)  # Robot State
                     if isinstance(ret, dict) and ret.get('isdone', True) and ret.get('stop'):
                         # A step ended the plan here (e.g. check_fall::False): a success, the rest is
                         # skipped, and nothing more is said — the step has said what it had to.
@@ -752,8 +753,7 @@ class UnifiedAgent:
         except ValueError as e:
             return {'isdone': False, 'msg': str(e)}
         params.update({k: v for k, v in ctx.items() if k != 'node'})
-        answer = self.skill_registry.execute(action, params, node=node, log_fn=log_fn)
-        return step_answer(answer) if answer is None else _flagged(answer)      # None fails an && group too
+        return _flagged(self.skill_registry.execute(action, params, node=node, log_fn=log_fn))
 
     def _exec_parallel(self, task_group: list, node: Any, ctx: dict, log_fn=None) -> dict:
         from ..connect.parallel import run_parallel_check

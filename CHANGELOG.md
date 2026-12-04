@@ -6,7 +6,9 @@ manifest format, the event schema). See `docs/contract.md`.
 ## 2026-12-05 (one reading of a skill's answer; only stricter)
 - **Fix:** a skill answering `{'ok': False}` no longer counts as a successful step: structured and open-loop runs, `&&` groups, plan skills and the CLI stop; `POST /skill/<name>` and `POST /agent/<name>/send` answer `isdone: false`.
 - New: `contract.skill_verdict` / `step_answer` / `confirmed` ([contract](docs/contract.md#failures-and-recovery)). No path counts an answer as success that was a failure or an error before (`tests/test_skill_verdict_never_looser.py`), except the next line.
-- **Behaviour change (the one new yes):** a sensor read of `{'ok': True}` without `isdone` (hand sensor, `drop_search`, the ask skill's answer) now says yes.
+- **Behaviour change (the one new yes):** a sensor read of `{'ok': True}` without `isdone` (hand sensor, `drop_search`) now says yes.
+- **Behaviour change:** `!` also ignores a step that answers `None` (before: an error ended the run); without `!` it is a failed step, not an error.
+- **Fix:** a pack's `apply_skill_effect` hook gets the first skill's own answer of a `&&` group; an answer that never came is `result=None` and, like a failed group, cannot empty the hand ([contract](docs/contract.md#failures-and-recovery)).
 - **Behaviour change:** `None` / `False` from a skill: `POST /skill/<name>` answers `isdone: false`; `None` is a failure in run records; the holding belief errs toward holding (a take is applied, a release is not).
 - **Behaviour change:** `run_parallel_check` (also used inside pack skills): a call that raises, answers `ok: False` or returns `False` or a failed `SkillResult` fails the group. An `&&` group of a structured run now fails on an answer that is not a dict (it was a success).
 - **Behaviour change:** a ROS client / server answer with `ok: false` and no `isdone` is no longer marked `isdone: true`.

@@ -1,7 +1,7 @@
 """The one reading of a skill's answer only made runs STRICTER: path x answer shape, against what main (b51e557) did.
 
 ``MAIN_SUCCESS`` was recorded by running ``verdict()`` below on b51e557; a path may succeed only for shapes listed there.
-The one exception is a sensor read of an explicit ``ok: True`` (``NEW_YES``). This file uses nothing new on purpose."""
+The exceptions are listed in ``NEW_YES``. This file uses nothing new on purpose."""
 
 import asyncio
 import sys
@@ -176,8 +176,9 @@ PATHS = {
     'asked_answer': _asked,
     'ros_reply': _ros,
 }
-# sensor reads of an explicit {'ok': True} (main looked at isdone only): the one place a "yes" is new
-NEW_YES = {(path, 'ok') for path in ('hand_sensor', 'drop_sensor', 'asked_answer')}
+# the only new "yes": a sensor read of an explicit {'ok': True} (main looked at isdone only), and, asked for,
+# ``!`` also ignoring a step that answers nothing (main: an AttributeError ended the run)
+NEW_YES = {('hand_sensor', 'ok'), ('drop_sensor', 'ok'), ('direct_bang', 'none')}
 
 
 def verdict(path, shape, robot, monkeypatch) -> bool:
@@ -239,5 +240,5 @@ def test_never_a_success_where_main_had_a_failure(robot, monkeypatch, path, shap
 
 
 @pytest.mark.parametrize('path, shape', sorted(NEW_YES))
-def test_an_explicit_ok_true_is_a_yes_for_a_sensor(robot, monkeypatch, path, shape):
+def test_the_listed_new_yes(robot, monkeypatch, path, shape):
     assert verdict(path, shape, robot, monkeypatch)
