@@ -1,6 +1,6 @@
 import asyncio, base64, threading, time
 
-from . import estop, model_steps
+from . import direct_command, estop, model_steps
 from .planning.step_request import steps_planner
 from .run_control import begin_run, cancel_requested, wait_if_paused
 from typing import AsyncIterator, Any
@@ -709,7 +709,10 @@ class UnifiedAgent:
             else:
                 from ..spoken import split_params
                 params, _ = split_params(params)         # the agent gets the real values
-                ret = agent.send(params if params else {})
+                with direct_command.scope(action) as refused:     # the pack's say on who may move
+                    if refused:                          # as it is: '!' does not turn a refusal into success
+                        return refused
+                    ret = agent.send(params if params else {})
             ret  = ret if isinstance(ret, dict) else {'isdone': True, 'data': ret}
             if skip_fail:
                 ret['isdone'] = True
