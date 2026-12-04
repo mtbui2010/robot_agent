@@ -14,6 +14,8 @@ version = "0.3.0"
 # "compiled against API version 0x10 but this version of numpy is ...".
 dependencies = [
     "fastapi",
+    # fastapi 0.162+ imports opentelemetry-api and takes any newer one; with 1.46 every request fails
+    "opentelemetry-api<1.46",
     "uvicorn[standard]",
     "pydantic",
     "numpy==1.26.4",
