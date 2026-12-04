@@ -47,6 +47,8 @@ def _take(kind: str, line: dict) -> tuple:
         raise ValueError('this server takes no key: only openai, gemini, anthropic and speech servers do')
     if not isinstance(value, str) or not KEY_VALUE.fullmatch(value):
         raise ValueError('the key must be one line of characters without spaces')
+    if not value.strip('*'):                            # the dashboard's '****' must not replace a stored key
+        raise ValueError('that is the mask of a key, not a key: leave the field empty to keep the stored one')
     name = str(line.get('api_key_env') or default_name(kind, line))
     if not KEY_NAME.fullmatch(name):
         raise ValueError('to store a key, api_key_env must be upper case and end in _KEY or _TOKEN '

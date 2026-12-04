@@ -103,6 +103,7 @@ def test_a_line_without_a_value_or_without_a_key_is_not_set(api):
     (dict(CLOUD_LINE, api_key=KEY + '\x00'), 'one line'),
     (dict(CLOUD_LINE, api_key=[KEY]), 'one line'),
     ({'provider': 'ollama', 'url': LLM, 'model': 'm', 'api_key': KEY}, 'takes no key'),
+    (dict(CLOUD_LINE, api_key='****'), 'mask'),                  # what the dashboard shows is not a key
 ])
 def test_a_key_that_cannot_be_stored_is_refused_and_nothing_is_written(api, tmp_path, line, why):
     client, _ = api([])

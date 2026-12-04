@@ -131,7 +131,7 @@ keeps what is there. The dashboard shows a set key as `****` (from `key_set`) an
   and is read again at the next start. Lines (of any card) with the same name share the key.
 * A name used to store a key is upper case and ends in `_KEY` (so `_API_KEY` too) or `_TOKEN`, so that a card cannot
   overwrite `PATH` or another variable. The value is one line of visible ASCII without spaces; two lines of one save
-  cannot give one name two values.
+  cannot give one name two values; a value of only `*` (the mask) is refused.
 * The key is never in `connections.json` or `ai_cards.json`, never in an answer, a log or an error text.
 * `GET` lines carry `key_set: bool`: the variable the line reads has a value (`false` for a line that takes no key).
 
