@@ -372,3 +372,22 @@ class RunRecordOut(_Open):
     live: bool = False
     n_rows: int = 0
     rows: list[dict] = []
+
+
+# --- plan check --------------------------------------------------------------
+class PlanFinding(_Open):
+    line: int                     # from 1, in the given text
+    step: str                     # '' for a line that is no step
+    message: str
+    code: Optional[str] = None    # problems only: syntax | unknown_skill | precondition | holding_at_end
+
+
+class PlanCheck(_Open):
+    ok: bool                      # no problem, nothing held at the end, no missing skill
+    checked: bool                 # every step could be judged
+    problems: list[PlanFinding]
+    unchecked: list[PlanFinding]
+    skills: list[str]
+    missing_skills: list[str]
+    places: list[str]
+    holding_at_end: list[str]

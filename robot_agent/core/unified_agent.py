@@ -724,13 +724,13 @@ class UnifiedAgent:
     # Plan parsing
     # ------------------------------------------------------------------
     def _parse_plan(self, plan: str) -> list:
+        from .planning.plan_read import direct_group      # shared with the plan check: one reader of a line
         tasks = []
         for line in plan.replace('\\n', '\n').split('\n'):
             line = line.strip()
             if '::' not in line:
                 continue
-            group = [el.split('::') for el in line.split('&&')
-                     if len(el.split('::')) == 2]
+            group = direct_group(line)
             if group:
                 tasks.append(group)
         return tasks

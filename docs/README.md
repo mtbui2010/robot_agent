@@ -33,6 +33,7 @@ Core design:
 - [ai_cards.md](ai_cards.md): AI role cards (named server lists), `ai()`, `AI_CARDS`, migration, the `/ai` API
 - [secrets.md](secrets.md): keys, tokens and passwords: allowed key variables, what answers hide, saving back, redirects
 - [server_warmup.md](server_warmup.md): the core skill `warmup_servers`
+- [plan_check.md](plan_check.md): `POST /plan/check`: would a structured plan work on this robot (read only), what it does not judge
 - [observe.md](observe.md): RunRecord, metrics line, replay CLI, `ROBOT_AGENT_DATA_DIR`, `/ws/agent` event schema
 - [trace.md](trace.md): the run trace of option `trace` (one JSONL per run: events, lab entries, LLM calls, recovery decisions), schema 1
 - [action_model_divergence.md](action_model_divergence.md): the one action model and where the old copies differed
