@@ -1,8 +1,9 @@
 """What a pack's ``apply_skill_effect`` hook is told after a step of a run, and what of its doing is kept.
 
 A ``&&`` group tells the hook the first skill's own answer. An answer that never came (``contract.NoAnswer``, None) is
-told as ``result=None``, which a hook reads as success, so everything it changed is undone; only a hand that was empty
-and is now full stays full (the belief errs toward holding). What a skill releases in a group that failed stays held.
+told as ``result=None``, which a hook reads as success, so the hook gets a copy of the world and only a hand that was
+empty and that it filled is taken over (the belief errs toward holding). What a skill releases in a group that failed
+stays held. A value written from outside while the hook ran (operator PUT, reconcile) is not overwritten.
 """
 from __future__ import annotations
 
@@ -13,7 +14,7 @@ from typing import Any
 from ..contract import NoAnswer
 
 _HAND = ('holding', 'holding_since', 'holding_pose')
-_LOCK = threading.RLock()       # an undo must not take back what a parallel step's hook did meanwhile
+_LOCK = threading.RLock()       # one hook at a time: a restore must not take back a parallel step's effect
 
 
 def run_effect_hook(fn, world, skill: str, params: Any, result: Any, node: Any, group: bool = False) -> None:
@@ -22,27 +23,41 @@ def run_effect_hook(fn, world, skill: str, params: Any, result: Any, node: Any, 
     if group and isinstance(result, dict) and result.get('rets'):
         group_failed = not result.get('isdone')
         result = result['rets'][0]
-    unanswered = result is None or isinstance(result, NoAnswer)
     with _LOCK:
+        if result is None or isinstance(result, NoAnswer):
+            _run_on_a_copy(fn, world, skill, params, node)
+            return
         before = copy.deepcopy(vars(world))
         try:
-            fn(world, skill, params, None if unanswered else result, node)
+            fn(world, skill, params, result, node)
         finally:
-            if unanswered:
-                _undo_all_but_a_filled_hand(world, before)
-            elif group_failed and before.get('holding') and not world.holding:
-                _restore(world, {name: before.get(name) for name in _HAND})
+            if group_failed and before.get('holding') and not world.holding and not _operator_emptied(world, before):
+                for name in _HAND:
+                    setattr(world, name, before.get(name))
 
 
-def _undo_all_but_a_filled_hand(world, before: dict) -> None:
-    if not before.get('holding') and getattr(world, 'holding', None):
-        before = {name: value for name, value in before.items() if name not in _HAND}
-    _restore(world, before)
+def _run_on_a_copy(fn, world, skill: str, params: Any, node: Any) -> None:
+    """No answer came: the hook changes a copy, so *world* keeps every write made from outside meanwhile."""
+    before, scratch = _hand_state(world), copy.deepcopy(world)
+    try:
+        fn(scratch, skill, params, None, node)
+    finally:
+        # take over only a hand the hook filled, and only if nobody wrote the hand while it ran
+        if not before[0] and getattr(scratch, 'holding', None) and _hand_state(world) == before:
+            for name in _HAND:
+                setattr(world, name, getattr(scratch, name, None))
 
 
-def _restore(world, values: dict) -> None:
-    for name, value in values.items():
-        setattr(world, name, value)
+def _hand_state(world) -> list:
+    """A snapshot of the hand fields (``holding`` first) and of who last wrote ``holding``."""
+    values = [getattr(world, name, None) for name in _HAND]
+    return copy.deepcopy(values + [getattr(world, 'provenance', {}).get('holding')])
+
+
+def _operator_emptied(world, before: dict) -> bool:
+    """Did an operator edit of ``holding`` arrive while the hook ran?"""
+    entry = getattr(world, 'provenance', {}).get('holding') or {}
+    return entry.get('source') == 'operator' and entry != (before.get('provenance') or {}).get('holding')
 
 
 __all__ = ['run_effect_hook']

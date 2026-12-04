@@ -171,8 +171,8 @@ answer without `isdone` gets it from `ok`.
 The believed hand errs toward holding (`core/hook_effect.py`). A pack's
 `apply_skill_effect` hook is told the first skill's own answer of a `&&` group,
 and `result=None` for an answer that never came (`contract.NoAnswer`: None, a
-raised call), and everything the hook then changes is undone, except that an empty
-hand that became full stays full. What the first step of a failed group of a run
+raised call), and the hook then works on a copy of the world: only an empty hand
+that it filled is taken over, and a write from outside meanwhile stays. What the first step of a failed group of a run
 releases stays held (inside a plan skill each step tells the hook itself).
 The ask skill's reply counts only with `isdone`.
 
