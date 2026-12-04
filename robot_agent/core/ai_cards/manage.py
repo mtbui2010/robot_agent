@@ -121,7 +121,8 @@ def _clean_line(kind: str, raw: Any) -> dict:
             try:
                 line[key] = number(line[key])
             except (TypeError, ValueError):
-                raise ValueError(f'{key} must be a number, got {line[key]!r}') from None
+                # the value is not echoed: a key may have been typed into this field
+                raise ValueError(f'{key} must be a number') from None
     for key in ('enabled', 'think'):
         if key in line and not isinstance(line[key], bool):
             raise ValueError(f'{key} must be true or false')

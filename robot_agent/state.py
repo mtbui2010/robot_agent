@@ -51,10 +51,6 @@ from .core.planning.base import WorldState
 
 DEFAULT_LOCATION = 'default'
 
-# .env keys we mirror into os.environ when a location is (re)loaded.
-_ENV_INLINE_RE = re.compile(r'^\s*([^#=\s][^=]*)=(.*)$')
-
-
 def _safe_location_name(name: str) -> str:
     """Validate a location name so it can only ever be a single path segment.
 
@@ -305,14 +301,9 @@ class AgentState:
 
     def _reload_env(self, location_dir: Path) -> None:
         """Mirror the location's .env into os.environ (API keys etc.)."""
-        env_file = location_dir / '.env'
-        if not env_file.exists():
-            return
         try:
-            for line in env_file.read_text().splitlines():
-                m = _ENV_INLINE_RE.match(line)
-                if m:
-                    site_env.use_variable(m.group(1).strip(), m.group(2).strip())
+            for name, value in site_env.read_variables(location_dir / '.env').items():
+                site_env.use_variable(name, value)
         except Exception as e:
             print(f'[AgentState] could not reload .env: {e}')
 

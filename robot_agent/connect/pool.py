@@ -42,7 +42,9 @@ from urllib.parse import urlparse, urlsplit
 
 import requests
 
-KINDS = ('vlms', 'visions', 'voices', 'vlas')
+from .keyed import without_redirect
+
+KINDS =('vlms', 'visions', 'voices', 'vlas')
 # Older single-server connection types and the kind they belong to.
 LEGACY_KIND = {'llm': 'vlms', 'visionserve': 'visions', 'stt': 'voices'}
 
@@ -516,16 +518,14 @@ def _log(msg: str):
 def _cloud_model_check(s: dict):
     p, key = provider_of(s), api_key(s)
     base = (s.get('url') or CLOUD_URL[p]).rstrip('/')
+    path = f"/v1beta/models/{s['model']}" if p == 'gemini' else f"/v1/models/{s['model']}"
     if p == 'openai':
-        r = requests.get(f"{base}/v1/models/{s['model']}", headers={'Authorization': f'Bearer {key}'},
-                         timeout=(CONNECT_TIMEOUT, 10))
+        headers = {'Authorization': f'Bearer {key}'}
     elif p == 'gemini':
-        r = requests.get(f"{base}/v1beta/models/{s['model']}", headers={'x-goog-api-key': key},
-                         timeout=(CONNECT_TIMEOUT, 10))
+        headers = {'x-goog-api-key': key}
     else:
-        r = requests.get(f"{base}/v1/models/{s['model']}",
-                         headers={'x-api-key': key, 'anthropic-version': '2023-06-01'}, timeout=(CONNECT_TIMEOUT, 10))
-    r.raise_for_status()
+        headers = {'x-api-key': key, 'anthropic-version': '2023-06-01'}
+    without_redirect(requests.get, base + path, headers=headers, timeout=(CONNECT_TIMEOUT, 10)).raise_for_status()
 
 
 def _mime(b64: str) -> str:
@@ -595,10 +595,11 @@ def _chat_openai(sess, s: dict, body: dict, timeout: float) -> str:
         req['response_format'] = {'type': 'json_object'}
     base = (s.get('url') or CLOUD_URL['openai']).rstrip('/')
     headers = {'Authorization': f'Bearer {api_key(s)}'}
-    r = sess.post(f'{base}/v1/chat/completions', json=req, headers=headers, timeout=(CONNECT_TIMEOUT, timeout))
+    url, limit = f'{base}/v1/chat/completions', (CONNECT_TIMEOUT, timeout)
+    r = without_redirect(sess.post, url, json=req, headers=headers, timeout=limit)
     if r.status_code == 400 and 'temperature' in r.text and 'temperature' in req:
         req.pop('temperature')                       # some models only take the default
-        r = sess.post(f'{base}/v1/chat/completions', json=req, headers=headers, timeout=(CONNECT_TIMEOUT, timeout))
+        r = without_redirect(sess.post, url, json=req, headers=headers, timeout=limit)
     r.raise_for_status()
     return _strip_fences(r.json()['choices'][0]['message'].get('content') or '')
 
@@ -625,8 +626,8 @@ def _chat_gemini(sess, s: dict, body: dict, timeout: float) -> str:
     if system:
         req['systemInstruction'] = {'parts': [{'text': system}]}
     base = (s.get('url') or CLOUD_URL['gemini']).rstrip('/')
-    r = sess.post(f"{base}/v1beta/models/{s['model']}:generateContent", json=req,
-                  headers={'x-goog-api-key': api_key(s)}, timeout=(CONNECT_TIMEOUT, timeout))
+    r = without_redirect(sess.post, f"{base}/v1beta/models/{s['model']}:generateContent", json=req,
+                         headers={'x-goog-api-key': api_key(s)}, timeout=(CONNECT_TIMEOUT, timeout))
     r.raise_for_status()
     cands = r.json().get('candidates') or []
     parts = (cands[0].get('content') or {}).get('parts', []) if cands else []
@@ -649,8 +650,8 @@ def _chat_anthropic(sess, s: dict, body: dict, timeout: float) -> str:
     if 'temperature' in opts:
         req['temperature'] = float(opts['temperature'])
     base = (s.get('url') or CLOUD_URL['anthropic']).rstrip('/')
-    r = sess.post(f'{base}/v1/messages', json=req, timeout=(CONNECT_TIMEOUT, timeout),
-                  headers={'x-api-key': api_key(s), 'anthropic-version': '2023-06-01'})
+    r = without_redirect(sess.post, f'{base}/v1/messages', json=req, timeout=(CONNECT_TIMEOUT, timeout),
+                         headers={'x-api-key': api_key(s), 'anthropic-version': '2023-06-01'})
     r.raise_for_status()
     return _strip_fences(''.join(b.get('text', '') for b in r.json().get('content', []) if b.get('type') == 'text'))
 

@@ -137,6 +137,7 @@ keeps what is there. The dashboard shows a set key as `****` (from `key_set`) an
 * Where a key may go (a save refuses, and nothing is sent): a cloud `vlms` line, and a `voices` line naming a variable,
   reads only a variable of the name form above (also without a new key), and its `url`, when given, is `https`, or
   plain `http` to this machine only.
+* A request that carries a key follows no redirect: it fails and asks for the server's final url.
 * A new `.env` is readable by its user only (0600); an existing one keeps its mode. A location switch takes back the
   variables of the site left.
 * `GET` lines carry `key_set: bool`: the variable the line reads has a value (`false` for a line that takes no key).

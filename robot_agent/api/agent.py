@@ -5,7 +5,7 @@ from pydantic import BaseModel
 from typing import Any, Optional
 
 from ..state import current
-from ..core.env_file import set_variable
+from ..core.env_file import read_variables, set_variable
 from ..core.unified_agent import _serialize_result
 from ..core.languages import set_run_language_auto, start_run_language
 from . import models as M
@@ -113,13 +113,9 @@ def set_api_key(req: ApiKeyWithValueReq):
 
 @router.get('/agent/api-keys', response_model=dict[str, bool])
 def get_api_keys():
-    env_file = _env_file()
+    stored = read_variables(_env_file())        # read as a reload reads it
     return {
-        provider: bool(os.environ.get(env_var) or (
-            env_file.exists() and
-            any(l.startswith(f'{env_var}=') and l.split('=', 1)[1].strip()
-                for l in env_file.read_text().splitlines())
-        ))
+        provider: bool(os.environ.get(env_var) or stored.get(env_var))
         for provider, env_var in _PROVIDER_KEY_MAP.items()
     }
 

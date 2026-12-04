@@ -64,7 +64,7 @@ class GroundPhase:
             return g, speech.LocalText("q_where_go" if t == "go" else "q_where_take")
         if not places.keys:
             return g, None      # a site without places: no choices to ask about, the said word stays
-        c =said_places.candidates(places, v, said_places.spoken(g, "to_said", task), task)
+        c = said_places.candidates(places, v, said_places.spoken(g, "to_said", task), task)
         if len(c) > 1 and latest and len(places.candidates(v, latest)) == 1:
             c = places.candidates(v, latest)
         if len(c) == 1 and c[0].startswith("@") and len(places.in_room(c[0][1:])) == 1:

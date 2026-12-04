@@ -24,6 +24,8 @@ from collections import Counter
 import numpy as np
 import requests
 
+from ..keyed import without_redirect
+
 
 def _wav_bytes(samples, samplerate: int = 16000) -> bytes:
     """float32 mono in [-1, 1] → 16-bit PCM WAV."""
@@ -75,12 +77,13 @@ class WhisperClient:
         self.last_dropped = ''           # the raw text of the last rejected transcript
         self.last_language = ''          # the language Whisper reported for the last call ('ko'; '' when not a code)
         self._session = requests.Session()
+        self._keyed = bool(api_key)      # a keyed request follows no redirect
         if api_key:
             self._session.headers['Authorization'] = f'Bearer {api_key}'
 
     def ping(self) -> bool:
         try:
-            return self._session.get(f'{self.url}/health', timeout=2.0).ok
+            return self._send('get', f'{self.url}/health', timeout=2.0).ok
         except requests.RequestException:
             return False
 
@@ -135,10 +138,14 @@ class WhisperClient:
 
     _prompt_warned = False
 
+    def _send(self, method: str, url: str, **kwargs):
+        send = getattr(self._session, method)
+        return without_redirect(send, url, **kwargs) if self._keyed else send(url, **kwargs)
+
     def _post(self, form, name, data, mime):
-        return self._session.post(f'{self.url}/v1/audio/transcriptions', data=form,
-                                  files={'file': (name, data, mime)},
-                                  timeout=(3.0, self.timeout))   # a dead host fails in 3 s (fallback to the next server)
+        return self._send('post', f'{self.url}/v1/audio/transcriptions', data=form,
+                          files={'file': (name, data, mime)},
+                          timeout=(3.0, self.timeout))   # a dead host fails in 3 s (fallback to the next server)
 
     def close(self):
         self._session.close()
