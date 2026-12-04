@@ -25,6 +25,7 @@ import re
 from typing import Optional
 
 from .. import goals as goal_kinds
+from .. import step_models
 from ..places import strip_article as _strip_article, words
 from ..understand import LLMBadOutput, LLMBudgetExceeded, LLMUnavailable, ask_json, sampling
 from ...pack import goal_semantics
@@ -71,7 +72,7 @@ class UnderstandCall:
             if self._um_for(getattr(self, "_run_lang", "en")):
                 d = self._ask_understand_routed(prompt, budget, sample, call_cancellable, is_cancel)
             else:
-                d = ask_json(self._llm(), prompt, self._understand_schema(), budget=budget, retries=self.cfg["understand_retries"],
+                d = ask_json(self._understand_llm(), prompt, self._understand_schema(), budget=budget, retries=self.cfg["understand_retries"],
                              call=call_cancellable, passthrough=is_cancel, options=self._sampling(sample))
         except LLMBadOutput:
             d = {"unparsed": True}
@@ -104,17 +105,17 @@ class UnderstandCall:
         return "" if not cand or cand == self._planner_model() else cand
 
     def _understand_llm(self):
-        """The client that reads the request (mirrors ``LanguageAdapter.translator``): the planner's own when the model for
-        this run is the planner's, else a client of the understand model (role ``understand``) on ``understand_url``,
-        else ``translate_url``, else the planner's server."""
+        """The client that reads the request (mirrors ``LanguageAdapter.translator``): a named understand model (role
+        ``understand``) on ``understand_url``, else ``translate_url``, else the planner's server; no model named: the
+        ``understand`` card, else the planner's own."""
         um = self._um_for(getattr(self, "_run_lang", "en"))
         if not um:
-            return self._llm()
+            return step_models.understand_llm(self, getattr(self, "_run_lang", "en")) or self._llm()
         clients = self.__dict__.setdefault("_um_clients", {})
         if um not in clients:
             from ....connect.llm import init_llm_client
             url = self.cfg.get("understand_url") or self.cfg.get("translate_url") or (self._llm_cfg or {}).get("url")
-            cfg = dict(self._llm_cfg or {}, model=um, url=url, role="understand")
+            cfg = step_models.direct_cfg(self._llm_cfg, model=um, url=url, role="understand")
             if self.cfg.get("understand_think") is not None:
                 cfg["think"] = self.cfg["understand_think"]
             clients[um] = init_llm_client(cfg=cfg)

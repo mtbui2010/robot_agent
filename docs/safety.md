@@ -261,7 +261,8 @@ can read it. A refused websocket is closed before it opens; `GET /robot/dashboar
 
 **Only on the robot computer itself** (the TCP peer is loopback, whatever the page, the list or the open network; the
 page rule applies on top): what can define code, keys or the robot's settings. `/connects*` (a connect's `run_func` is
-executed), `/skills*` (add, edit, delete, reload), `/skill-configs*`, `/config/locations*`, `POST /agent/api-key` (one line
+executed), `/ai/cards*` (addresses and models of the AI servers) and `GET /ai/models` (the request chooses the
+address the robot calls; checked in the route, no redirect is followed), `/skills*` (add, edit, delete, reload), `/skill-configs*`, `/config/locations*`, `POST /agent/api-key` (one line
 only), `POST /agent/llm-config`, `PUT /robot/languages`, `POST /map/snapshot` (not its `preview`). Another machine gets 403
 `{local_only: true}`. A browser ON the robot must reach the API by a localhost address: through the machine's LAN address
 the peer is not loopback. A proxy or tunnel on the robot computer makes its callers count as the robot computer.

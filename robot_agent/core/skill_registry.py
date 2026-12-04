@@ -31,6 +31,20 @@ class SkillDef:
 _ALIAS_BAD = set(':&!~%#$' + '{},=' + '\'"' + '\n\r\t()')     # %: a step prefix (not narrated)
 
 
+# Skills every robot has without declaring them. They are a fallback kept in memory only, never in
+# skills.json: any registered skill or alias of the same name is used instead.
+CORE_SKILLS = {s.name: s for s in [
+    SkillDef(name='warmup_servers', type='internal', module_path='robot_agent.core.warmup',
+             func_name='warmup_servers', description='Load the models on the AI servers (core)'),
+]}
+
+
+def _is_core_entry(skill: SkillDef) -> bool:
+    """Is ``skill`` (as saved) just a copy of a core skill? Such an entry is ignored."""
+    core = CORE_SKILLS.get(skill.name)
+    return core is not None and (skill.type, skill.module_path) == (core.type, core.module_path)
+
+
 def _norm(name) -> str:
     from ..env_names import normalize
     return normalize(name)
@@ -89,7 +103,16 @@ class SkillRegistry:
     # ------------------------------------------------------------------
     def resolve(self, name: str):
         """Canonical skill name for *name* — the name itself, an alias, or
-        either ignoring case / spacing / Unicode form — or None."""
+        either ignoring case / spacing / Unicode form — or None. A registered
+        skill comes first, then a core skill of that name."""
+        found = self.registered_name(name)
+        if found is not None:
+            return found
+        return next((core for core in CORE_SKILLS if _norm(core) == _norm(name)), None)
+
+    def registered_name(self, name: str):
+        """:meth:`resolve` without the core fallbacks: is *name* taken by a
+        skill of the robot or the operator?"""
         self.refresh()
         if name in self._skills:
             return name
@@ -104,7 +127,7 @@ class SkillRegistry:
 
     def get(self, name: str):
         key = self.resolve(name)
-        return self._skills.get(key) if key else None
+        return (self._skills.get(key) or CORE_SKILLS.get(key)) if key else None
 
     def check_aliases(self, name: str, aliases) -> str:
         """'' when *aliases* can be saved for skill *name*, else why not: an
@@ -157,6 +180,8 @@ class SkillRegistry:
 
     def all(self) -> list[dict]:
         self.refresh()
+        # plus the core fallbacks whose name nothing registered answers to
+        fallbacks = [s for name, s in CORE_SKILLS.items() if self.registered_name(name) is None]
         return [
             {
                 'name': s.name,
@@ -171,7 +196,7 @@ class SkillRegistry:
                 'plan': s.plan,
                 'aliases': list(s.aliases or []),
             }
-            for s in self._skills.values()
+            for s in [*self._skills.values(), *fallbacks]
         ]
 
     # ------------------------------------------------------------------
@@ -249,35 +274,8 @@ class SkillRegistry:
                     })
                 return result
         else:
-            try:
-                method = (skill.method or 'POST').upper()
-                import requests            # lazy: only HTTP skills need it
-                resp = requests.request(
-                    method=method,
-                    url=skill.url,
-                    json=params if method in ('POST', 'PUT', 'PATCH') else None,
-                    params=params if method == 'GET' else None,
-                    headers=skill.headers or {},
-                    timeout=skill.timeout or 30.0,
-                )
-                resp.raise_for_status()
-                return resp.json()
-            except Exception as e:
-                tb = traceback.format_exc()
-                logger.error(
-                    f"External skill '{name}' ({skill.method} {skill.url}) "
-                    f"failed: {e}\n{tb}"
-                )
-                result = {'isdone': False, 'msg': str(e)}
-                if debug_response_enabled():
-                    result.update({
-                        'skill': name,
-                        'url': skill.url,
-                        'method': skill.method,
-                        'timeout': skill.timeout,
-                        'traceback': tb,
-                    })
-                return result
+            from .http_skill import call_http_skill     # lazy: only HTTP skills need requests
+            return call_http_skill(skill, name, params)
 
     # ------------------------------------------------------------------
     # Persistence
@@ -285,8 +283,9 @@ class SkillRegistry:
     @staticmethod
     def _defs(data) -> dict:
         known = set(SkillDef.__dataclass_fields__)
-        return {item['name']: SkillDef(**{k: v for k, v in item.items() if k in known})
-                for item in data or [] if isinstance(item, dict) and item.get('name')}
+        defs = [SkillDef(**{k: v for k, v in item.items() if k in known})
+                for item in data or [] if isinstance(item, dict) and item.get('name')]
+        return {s.name: s for s in defs if not _is_core_entry(s)}     # the fallback stands for those
 
     def _save(self):
         """Merge this process's skills into skills.json and adopt the result

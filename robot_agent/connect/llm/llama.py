@@ -37,7 +37,7 @@ class LLamaClient(LLMobj):
         # token cap): sent only when set, so a client without it makes the same request as before.
         self.think        = None if think is None else bool(think)
         self.chatclient   = Client(host=self.url, timeout=self.timeout).chat
-        print(f"LLaMA client → {self.url}")
+        print("LLaMA client: connecting")
         print(self.chat(prompt="hello"))
 
     def make_msg(self, prompt, rgb=None, rgb_path=None, crop_roi=None, **kwargs):

@@ -4,11 +4,16 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket, WebSocketDisco
 from pydantic import BaseModel
 from typing import Any, Optional
 
+from ..connect.safe_url import hide_in_text
 from ..state import current
+from ..core.env_file import read_variables, set_variable
+from ..core.secret_keep import keep
+from ..core.secret_views import hide
 from ..core.unified_agent import _serialize_result
 from ..core.languages import set_run_language_auto, start_run_language
 from . import models as M
 from .models import OPEN
+from .no_echo import NoEchoRoute
 
 _PROVIDER_KEY_MAP = {
     'chatgpt': 'OPENAI_API_KEY',
@@ -23,7 +28,7 @@ def _env_file() -> Path:
     return current().data_dir / '.env'
 
 
-router = APIRouter()
+router = APIRouter(route_class=NoEchoRoute)
 
 
 # Skills CRUD (GET / POST / PUT / DELETE /skills) lives in skills.py. A second
@@ -39,8 +44,19 @@ class LLMConfigReq(BaseModel):
 
 @router.post('/agent/llm-config', response_model=M.Ok, **OPEN)
 def set_llm_config(req: LLMConfigReq):
-    current().ua.configure_llm(req.config)
+    current().ua.configure_llm(_with_stored_llm_secrets(req.config))
     return {'ok': True}
+
+
+def _with_stored_llm_secrets(config: dict) -> dict:
+    """A save of what GET showed keeps the secrets; another backend or address gets none of them."""
+    if not config:                                             # {} clears the explicit config
+        return config
+    try:
+        old = current().ua.effective_llm_cfg() or {}
+    except Exception:
+        return config
+    return keep(config, old) if config.get('name') == old.get('name') else config
 
 
 @router.get('/agent/llm-config', response_model=dict[str, Any])
@@ -51,8 +67,7 @@ def get_llm_config():
         cfg = current().ua.effective_llm_cfg() or {}
     except Exception:
         cfg = {}
-    _SECRET = {'api_key', 'key', 'token', 'authorization', 'apikey'}
-    return {k: v for k, v in cfg.items() if k.lower() not in _SECRET}
+    return {k: v for k, v in hide(cfg)[0].items() if k.lower() != 'key'}
 
 
 # ------------------------------------------------------------------
@@ -106,39 +121,15 @@ def set_api_key(req: ApiKeyWithValueReq):
         return {'ok': False, 'error': f'Unknown provider: {req.provider}'}
     if req.key.splitlines() not in ([], [req.key]) or '\x00' in req.key:      # it becomes a line of the .env file
         return {'ok': False, 'error': 'the key must be one line'}
-    os.environ[env_var] = req.key
-    env_file = _env_file()
-    env_file.parent.mkdir(parents=True, exist_ok=True)
-    # The site's .env may be shared with another machine: read it fresh (an
-    # sshfs read can come back cut short) and replace it in one step.
-    from ..core.shared_json import read_fresh
-    try:
-        lines: list[str] = read_fresh(env_file).splitlines()
-    except FileNotFoundError:
-        lines = []
-    updated = False
-    for i, line in enumerate(lines):
-        if line.startswith(f'{env_var}='):
-            lines[i] = f'{env_var}={req.key}'
-            updated = True
-            break
-    if not updated:
-        lines.append(f'{env_var}={req.key}')
-    tmp = env_file.with_name(f'.env.tmp.{os.getpid()}')
-    tmp.write_text('\n'.join(lines) + '\n')
-    os.replace(tmp, env_file)
+    set_variable(_env_file(), env_var, req.key)
     return {'ok': True}
 
 
 @router.get('/agent/api-keys', response_model=dict[str, bool])
 def get_api_keys():
-    env_file = _env_file()
+    stored = read_variables(_env_file())        # read as a reload reads it
     return {
-        provider: bool(os.environ.get(env_var) or (
-            env_file.exists() and
-            any(l.startswith(f'{env_var}=') and l.split('=', 1)[1].strip()
-                for l in env_file.read_text().splitlines())
-        ))
+        provider: bool(os.environ.get(env_var) or stored.get(env_var))
         for provider, env_var in _PROVIDER_KEY_MAP.items()
     }
 
@@ -513,7 +504,7 @@ async def agent_ws(websocket: WebSocket):
     except Exception as e:
         outcome.update(ok=False, outcome='error')
         try:
-            await websocket.send_text(json.dumps({'event': 'error', 'msg': str(e),
+            await websocket.send_text(json.dumps({'event': 'error', 'msg': hide_in_text(e),     # no url password
                                                   **({'run_id': run.run_id} if run else {})}))
         except Exception:
             pass

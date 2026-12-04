@@ -77,15 +77,15 @@ class WebRTCClient:
     # --------------------------
     def _connect(self, host: str, port: int, timeout: float = 10.0):
         """Block until the WebRTC data channel is open. Sets self.connected."""
-        print(f"[WebRTCClient] Connecting to {host}:{port} …")
+        print("[WebRTCClient] Connecting …")
         fut = asyncio.run_coroutine_threadsafe(self._async_init(), self.loop)
         try:
             fut.result(timeout=timeout)
             self.connected = True
-            print(f"[WebRTCClient] Connected to {host}:{port}")
+            print("[WebRTCClient] Connected")
         except Exception as e:
             self.connected = False
-            print(f"[WebRTCClient] Not connected to {host}:{port} — {e}")
+            print(f"[WebRTCClient] Not connected: {type(e).__name__}")
 
     async def _async_init(self):
         offer = await self.pc.createOffer()

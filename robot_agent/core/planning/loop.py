@@ -35,7 +35,7 @@ from robot_agent.contract import FailureCode, classify_legacy_failure
 from robot_agent.state import current, host_id
 from ..options.spec import NEXT as _OPT_NEXT, STOP as _OPT_STOP
 from ..pack import action_rules, questions as pack_questions
-from . import episode_memory, robot_prompt
+from . import episode_memory, robot_prompt, step_models
 from .announcer import Announcer
 from .base import WorldState
 from .mapper import ActionMapper, Unmappable
@@ -280,6 +280,8 @@ class ClosedLoop:
             agent.effective_llm_cfg() if hasattr(agent, "effective_llm_cfg")
             else (getattr(agent, "_llm_cfg", {}) or {})
         )
+        # the planner's own: the `plan` card when there is one (chosen once, kept for this run)
+        self._run_plan: dict = step_models.plan_cfg(agent, self._llm_cfg)
         st = current()
         self.robot_pkg: str = st.robot_pkg
         # the robot, through its adapter only (robot_agent.contract.load_adapter)
@@ -330,8 +332,8 @@ class ClosedLoop:
             # sensor_health: a stale camera before a Find / a stale pose after a MoveTo (manifest limits)
             "sensor_health": o.get("sensor_health", env("ROBOT_AGENT_SENSOR_HEALTH", "1") == "1"),
             "max_replans": int(o.get("max_replans", env("ROBOT_AGENT_MAX_REPLANS", "3"))),
-            "host": self._llm_cfg.get("url") or self._llm_cfg.get("host"),
-            "model": self._llm_cfg.get("model"),
+            "host": self._planner_llm_cfg().get("url") or self._planner_llm_cfg().get("host"),
+            "model": self._planner_llm_cfg().get("model"),
             # Per machine (common/ is shared by every robot using this folder).
             # observe.paths: ROBOT_AGENT_DATA_DIR moves them; unset = common/ as before
             "log_dir": Path(o.get("log_dir") or data_dir("task_runs", common, host_id())),
@@ -339,6 +341,10 @@ class ClosedLoop:
             # which successes the planner's memory learns (ROBOT_AGENT_MEMORY_RECORD): observed | belief | off
             "memory_record": episode_memory.record_mode(o.get("memory_record")),
         }
+
+    def _planner_llm_cfg(self) -> dict:
+        """The planner's LLM config (a loop made without ``__init__`` has the core's only)."""
+        return getattr(self, "_run_plan", None) or self._llm_cfg
 
     def _make_planner(self):
         name = self.cfg["planner"]
@@ -360,7 +366,7 @@ class ClosedLoop:
             )
         if name == "llm_direct":
             return get_planner(
-                "llm_direct", llm_cfg=self._llm_cfg, robot_pkg=self.robot_pkg
+                "llm_direct", llm_cfg=self._planner_llm_cfg(), robot_pkg=self.robot_pkg
             )
         # a plug-in ("package.module:Class" / entry point): the config keys its constructor accepts
         return get_planner(name, **self._planner_cfg())
@@ -371,7 +377,7 @@ class ClosedLoop:
             "host": self.cfg.get("host"),
             "model": self.cfg.get("model"),
             "live_path": self.cfg.get("live_path"),
-            "llm_cfg": self._llm_cfg,
+            "llm_cfg": self._planner_llm_cfg(),
             "robot_pkg": self.robot_pkg,
             "capabilities": self.robot.capabilities(),
             "actions": sorted(self.robot.plan_actions),

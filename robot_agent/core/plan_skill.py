@@ -172,8 +172,9 @@ def plan_rename(registry, old: str, new: str):
         return f'"{new}" is not a valid skill name (letters, digits, _ and -)', {}
     if new in registry._skills:
         return f'"{new}" is already a skill', {}
-    if registry.resolve(new) not in (None, old):
-        return f'"{new}" is an alias of skill "{registry.resolve(new)}"', {}
+    taken = registry.registered_name(new)              # a core fallback does not reserve its name
+    if taken not in (None, old):
+        return f'"{new}" is an alias of skill "{taken}"', {}
     updates = {}
     for other in registry.plan_skills():
         if other.name != old and old in called_skills(other.plan):

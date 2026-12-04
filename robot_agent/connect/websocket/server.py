@@ -36,7 +36,7 @@ class WebSocketServer(BaseServer):
         self.run_func = run_func
         self.active = True
         self._server = None
-        print(f"Server configured on ws://{self.host}:{self.port}")
+        print("WebSocket server configured")
 
     def listen(self, run_thread=False):
         from websockets.sync.server import serve

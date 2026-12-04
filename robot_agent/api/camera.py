@@ -3,6 +3,7 @@ import cv2
 import numpy as np
 from fastapi import APIRouter, WebSocket, WebSocketDisconnect
 
+from ..connect.safe_url import hide_in_text
 from ..state import current
 
 router = APIRouter()
@@ -321,7 +322,7 @@ def _run_ondemand(stream: _Stream) -> None:
         try:
             data = entry.client.send({})
         except Exception as e:
-            _broadcast(stream, {'error': str(e)})
+            _broadcast(stream, {'error': hide_in_text(e)})
             continue
         _fanout(subs, lambda st, d=data: _decode_frame(d, st))
 
@@ -358,7 +359,7 @@ def _run_stream(stream: _Stream) -> None:
         else:
             _run_ondemand(stream)
     except Exception as e:
-        _broadcast(stream, {'error': str(e)})
+        _broadcast(stream, {'error': hide_in_text(e)})
     finally:
         stream.stop.set()
         with _streams_lock:

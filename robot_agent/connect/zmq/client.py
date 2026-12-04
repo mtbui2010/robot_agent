@@ -45,14 +45,14 @@ class ZmqClient(BaseTransport):
             self.sock.setsockopt(zmq.RCVTIMEO, int(self.timeout))
             self.sock.setsockopt(zmq.SNDTIMEO, int(self.timeout))
         self.sock.setsockopt(zmq.LINGER, 0)
-        print(f'Client connecting to tcp://{self.host}:{self.port} ...')
+        print('Client connecting ...')
         self.sock.connect(f'tcp://{self.host}:{self.port}')
         try:
             self.send('hello')           # handshake
             self.server_connected = True
             print('Connected.')
         except zmq.ZMQError as e:
-            print(f'Connection failed: {e}')
+            print(f'Connection failed: {type(e).__name__}')
             self.server_connected = False
 
     def send(self, data=None):

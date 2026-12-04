@@ -1,5 +1,7 @@
 import io
 import requests
+from ..keyed import RedirectRefused, SameOriginSession, carries_secret, warn_plain_http
+from ..safe_url import backslash_refusal, hide_in_text
 from ..transport import BaseTransport
 
 
@@ -39,7 +41,15 @@ class HttpClient(BaseTransport):
         self.url = url
         self.method = method.upper()
         self.timeout = timeout
-        self.session = requests.Session()
+        secret = carries_secret(url, headers, token)
+        refused = backslash_refusal(url, secret)
+        if refused:
+            raise ValueError(refused)
+        # with a secret, a redirect stays on the same server
+        self.session = SameOriginSession() if secret else requests.Session()
+        if secret:
+            warn_plain_http(url, 'HTTP connection')
+        self._secrets = [str(v) for v in [token, *(headers or {}).values()] if v and len(str(v)) >= 4]
         if headers:
             self.session.headers.update(headers)
         if token:
@@ -81,7 +91,7 @@ class HttpClient(BaseTransport):
             except ValueError:
                 return r.text
         except requests.RequestException as e:
-            print(f'HTTP send error: {e}')
+            print(f'HTTP send error: {hide_in_text(e, self._secrets)}')
             self.server_connected = False
             return None
 
@@ -151,6 +161,9 @@ class HttpClient(BaseTransport):
             self.session.head(self.url, timeout=min(self.timeout, 5.0),
                               allow_redirects=True)
             self.server_connected = True
+        except RedirectRefused as e:
+            print(f'HTTP ping error: {e}')
+            self.server_connected = False
         except requests.RequestException:
             self.server_connected = False
         return self.server_connected

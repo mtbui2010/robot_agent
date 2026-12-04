@@ -547,10 +547,9 @@ def note_loop(loop: Any, task: str, lang: str = 'en', plan_only: bool = False,
         kind = kind or {'AssistLoop': 'assist', 'ClosedLoop': 'closed'}.get(type(loop).__name__,
                                                                           type(loop).__name__)
         cfg = dict(getattr(loop, 'cfg', {}) or {})
-        llm_cfg = dict(getattr(loop, '_llm_cfg', {}) or {})
-        for k in list(llm_cfg):
-            if k.lower() in ('api_key', 'key', 'token', 'authorization', 'apikey'):
-                llm_cfg.pop(k)
+        from ..core.secret_views import hide
+        llm_cfg = hide(dict(getattr(loop, '_llm_cfg', {}) or {}))[0]       # a record is shown and shared
+        llm_cfg.pop('key', None)
         try:
             from robot_agent.skill_configs import ENV
             env = dict(ENV)

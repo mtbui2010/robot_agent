@@ -1,12 +1,24 @@
 import copy
 from fastapi import APIRouter, HTTPException
+from ..core.secret_keep import keep, lost_secrets
+from ..core.secret_views import hide
 from ..state import current
 from ..skill_configs import PROXY_REGISTRY
 from typing import Any
 from . import models as M
 from .models import OPEN
+from .no_echo import NoEchoRoute
 
-router = APIRouter()
+router = APIRouter(route_class=NoEchoRoute)
+
+
+def _with_warning(answer: dict, before, after) -> dict:
+    """*answer*, plus ``warning`` when the save did not keep a stored secret (its server or item changed)."""
+    lost = lost_secrets(before, after)
+    if lost:
+        answer['warning'] = (f"stored secrets were not kept, type them again: {', '.join(lost)} "
+                             '(the server address or the item changed)')
+    return answer
 
 
 def _resolve(name: str):
@@ -27,7 +39,7 @@ def list_configs():
     for name, proxy in PROXY_REGISTRY.items():
         if name not in result:
             result[name] = copy.deepcopy(proxy._default)
-    return result
+    return hide(result)[0]          # no secret leaves; a save keeps them (docs/secrets.md)
 
 
 @router.get('/skill-configs/{name}')
@@ -35,15 +47,18 @@ def get_config(name: str):
     val = _resolve(name)
     if val is None:
         raise HTTPException(status_code=404, detail=f'Config "{name}" not found')
-    return val
+    return hide(val)[0]
 
 
 @router.put('/skill-configs/{name}', response_model=M.Ok, **OPEN)
 async def update_config(name: str, body: dict):
+    stored = _resolve(name)
+    if isinstance(stored, dict):                # '' or absent keeps the stored secret
+        body = keep(body, stored)
     error = current().cm.update(name, body)
     if error:
         raise HTTPException(status_code=400, detail=error)
-    return {'ok': True}
+    return _with_warning({'ok': True}, stored, body)
 
 
 @router.patch('/skill-configs/{name}', response_model=M.OkValue, **OPEN)
@@ -54,7 +69,8 @@ async def merge_config(name: str, body: dict):
     base, value = body.get('base'), body.get('value')
     if not isinstance(base, dict) or not isinstance(value, dict):
         raise HTTPException(status_code=400, detail='body must be {"base": {...}, "value": {...}}')
+    stored = current().cm.get(name)
     error, saved = current().cm.merge_update(name, base, value)
     if error:
         raise HTTPException(status_code=400, detail=error)
-    return {'ok': True, 'value': saved}
+    return _with_warning({'ok': True, 'value': hide(saved)[0]}, stored, saved)

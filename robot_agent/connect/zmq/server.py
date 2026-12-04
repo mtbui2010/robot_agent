@@ -41,7 +41,7 @@ class ZmqServer(BaseServer):
         self.sock.setsockopt(zmq.RCVTIMEO, 500)
         self.sock.setsockopt(zmq.LINGER, 0)
         self.sock.bind(f'tcp://{self.host}:{self.port}')
-        print(f"Server running on tcp://{self.host}:{self.port}")
+        print("ZMQ server running")
 
     def listen(self, run_thread=False):
         def func():

@@ -11,6 +11,7 @@ from robot_agent.contract import FailureCode, Unbindable
 from robot_agent.core.planning import goals as goal_kinds
 from robot_agent.core.planning import langdata, request_coverage, speech
 from robot_agent.core.planning import reconcile as sensed
+from robot_agent.core.planning import step_models
 from robot_agent.core.planning.loop import _DONE, _NEXT, _STOP, _vr_list
 from robot_agent.core.planning.records import StepRecord, VerifyResult
 from robot_agent.core.planning.robot import run_skill
@@ -104,7 +105,7 @@ class RefExecute:
         steps = [f"{s_.get('action')} {s_.get('object')}" for s_ in r.completed]
         lim = request_coverage.limits(getattr(self.robot.manifest, "planner", None))     # pack data; a cap not declared is no cap
         try:
-            d = ask_json(self._llm(), request_coverage.prompt(" ".join([self.original or r.task] + said),
+            d = ask_json(step_models.card_llm(self, "verify") or self._llm(), request_coverage.prompt(" ".join([self.original or r.task] + said),
                                                               goal_kinds.goal_text(r.goals), steps, lim.get("max_steps")),
                          request_coverage.SCHEMA, budget=r.llm_budget, retries=0, where="request coverage",
                          call=call_cancellable, passthrough=is_cancel, options=self._sampling(0))

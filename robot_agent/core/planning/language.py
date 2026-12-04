@@ -37,7 +37,7 @@ import re
 from dataclasses import dataclass, field
 from typing import Optional
 
-from . import langdata, role_models, speech
+from . import langdata, role_models, speech, step_models
 from .understand import LLMBudgetExceeded
 
 PIVOTS = ("none", "translate", "both")
@@ -185,15 +185,18 @@ class LanguageAdapter:
 
     def translator(self):
         """The client that translates (option / $ROBOT_AGENT_TRANSLATE_MODEL / the manifest's
-        planner.translate_model); the planner's own client when none is set or it is the same model."""
+        planner.translate_model); none set: the ``translate`` card, else the planner's own client (also when the named
+        model is the planner's)."""
         h = self.host
         tm = str((h.cfg or {}).get("translate_model") or "").strip()
-        if not tm or tm == str((h._llm_cfg or {}).get("model") or ""):
+        if not tm:
+            return step_models.card_llm(h, "translate") or h._llm()
+        if tm == str((h._llm_cfg or {}).get("model") or ""):
             return h._llm()
         if getattr(h, "_tr_client", None) is None:
             from ...connect.llm import init_llm_client
             url = h.cfg.get("translate_url") or (h._llm_cfg or {}).get("url")
-            h._tr_client = init_llm_client(cfg=dict(h._llm_cfg or {}, model=tm, url=url))
+            h._tr_client = init_llm_client(cfg=step_models.direct_cfg(h._llm_cfg, model=tm, url=url))
         return h._tr_client
 
     def _model(self) -> str:
@@ -215,7 +218,8 @@ class LanguageAdapter:
         is returned as it is)."""
         dm = self.dialog_model(lg)
         if not dm:
-            return str(_chat(self.translator(), prompt=prompt, temperature=0, seed=0))
+            writer = step_models.dialog_llm(self.host, lg) or self.translator()      # the `dialog` card writes
+            return str(_chat(writer, prompt=prompt, temperature=0, seed=0))
         h = self.host
         cap = (h.cfg or {}).get("dialog_max_tokens")
         out, why = "", ""

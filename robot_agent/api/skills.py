@@ -2,11 +2,15 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 
+from ..connect.safe_url import backslash_refusal
+from ..core.secret_keep import keep_skill
+from ..core.secret_views import skill_view
 from ..state import current
 from . import models as M
 from .models import OPEN
+from .no_echo import NoEchoRoute
 
-router = APIRouter()
+router = APIRouter(route_class=NoEchoRoute)
 
 
 class SkillIn(BaseModel):
@@ -38,7 +42,8 @@ class SkillUpdate(BaseModel):
 
 @router.get('/skills', response_model=list[M.SkillInfo], **OPEN)
 def list_skills():
-    return current().sr.all()
+    """Header values are '' here; ``headers_set`` names those that are set (docs/secrets.md)."""
+    return [skill_view(skill) for skill in current().sr.all()]
 
 
 @router.post('/skills/reload', response_model=M.OkCount, **OPEN)
@@ -101,8 +106,9 @@ def add_skill(skill: SkillIn):
     with sr.lock:                       # one edit at a time; see SkillRegistry
         sr.refresh(force=True)          # validate against what other machines saved
         error = sr.check_aliases(skill.name, skill.aliases)
-        if not error and sr.resolve(skill.name) not in (None, skill.name):
-            error = f'"{skill.name}" is an alias of skill "{sr.resolve(skill.name)}"'
+        taken = sr.registered_name(skill.name)      # a core fallback does not reserve its name
+        if not error and taken not in (None, skill.name):
+            error = f'"{skill.name}" is an alias of skill "{taken}"'
         if error:
             raise HTTPException(status_code=400, detail=error)
         if skill.type == 'plan':
@@ -119,17 +125,34 @@ def add_skill(skill: SkillIn):
                 description=skill.description,
             )
         else:
+            url, headers = _external_target(sr, skill)
             sr.register_external(
                 name=skill.name,
-                url=skill.url,
+                url=url,
                 description=skill.description,
                 timeout=skill.timeout,
                 method=skill.method,
-                headers=skill.headers,
+                headers=headers,
             )
         sr._skills[skill.name].aliases = [a.strip() for a in skill.aliases]
         sr._save()
         return {'ok': True}
+
+
+def _external_target(sr, skill: SkillIn) -> tuple:
+    """(url, headers) of an external skill; a save over an existing one keeps what the listing hid."""
+    old = sr._skills.get(skill.name)
+    url, headers = skill.url, skill.headers
+    if old is not None and old.type == 'external':
+        url, headers = keep_skill(url, headers, old.url, old.headers)
+    _check_target(url, headers)
+    return url, headers
+
+
+def _check_target(url: str, headers) -> None:
+    refused = backslash_refusal(url, bool(headers))
+    if refused:
+        raise HTTPException(status_code=400, detail=refused)
 
 
 @router.put('/skills/{name}', response_model=M.OkName, **OPEN)
@@ -174,6 +197,10 @@ def _update_skill(sr, name: str, body: SkillUpdate):
         error = validate_plan(name, body.plan, sr)
         if error:
             raise HTTPException(status_code=400, detail=error)
+    if existing is not None:                      # '' keeps a header's value; a changed url drops them
+        body.url, body.headers = keep_skill(body.url, body.headers, existing.url, existing.headers)
+        _check_target(existing.url if body.url is None else body.url,
+                      existing.headers if body.headers is None else body.headers)
     ok = sr.update(name, **body.model_dump(exclude_none=True))
     if not ok:
         raise HTTPException(status_code=404, detail=f'Skill "{name}" not found')

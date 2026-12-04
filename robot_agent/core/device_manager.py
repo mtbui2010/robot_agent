@@ -5,6 +5,9 @@ from typing import Any, Literal, Optional
 
 from ..connect import codecs as _codecs
 from ..connect import legacy as _legacy
+from . import connect_secrets as _secrets
+from .typed_echo import without_typed
+from .ai_cards.names import LOCKED_CARDS, MAIN_LLM
 from .shared_json import SharedJson, keyed, merge_list
 
 # Persisted connections.json files may embed `from pyconnect...` snippets and
@@ -43,11 +46,11 @@ def _resolve_dotted(path: str):
 
 ConnectType = Literal['ros_service', 'ros_topic', 'ros_action', 'webrtc', 'llm',
                       'tcp', 'zmq', 'websocket', 'http', 'visionserve', 'switchbot', 'stt',
-                      'vlms', 'visions', 'voices']
+                      'vlms', 'visions', 'voices', 'vlas']
 # AI servers (connect/pool.py): one connection = one role served by an ordered list
 # of servers with fallback. `llm` / `visionserve` / `stt` are the older one-server
 # forms of the same three kinds and keep working.
-POOL_KINDS = ('vlms', 'visions', 'voices')
+POOL_KINDS = ('vlms', 'visions', 'voices', 'vlas')       # the connections that are AI role cards
 
 
 @dataclass
@@ -71,8 +74,11 @@ def _conn_key(item: dict) -> str:
 
 
 class DeviceManager:
-    def __init__(self, data_dir: Path, node_name: str = 'robot_agent'):
+    def __init__(self, data_dir: Path, node_name: str = 'robot_agent', robot_pkg: str = ''):
         self._node_name = node_name
+        self.robot_pkg = robot_pkg          # whose AI_CARDS opt it in ('' = none: no cards at all)
+        self.card_lock = threading.RLock()  # one card edit (check, then write) at a time
+        self._keep_file = False             # connections.json could not be read: a start does not write it
         self.set_data_dir(data_dir)
         self._connects: dict[str, ConnectEntry] = {}
         self._ros_node = None
@@ -127,8 +133,10 @@ class DeviceManager:
     def add_connect(self, conn_type: ConnectType, name: str, config: dict) -> tuple[str, str]:
         agent_name = config.get('agent_name') or config.get('conn_name') or str(uuid.uuid4())[:8]
         entry = ConnectEntry(id=agent_name, name=name, type=conn_type, config=config)
+        typed = dict(config, name=name)      # as typed: the branches below change `config`
         error = ''
         try:
+            _secrets.check_urls(config)      # before anything is sent
             if 'ros' in conn_type:
                 is_client = config.get('is_client', True)
                 if is_client:
@@ -194,16 +202,8 @@ class DeviceManager:
                     if entry.is_camera else client.connected
                 )
 
-            elif conn_type in POOL_KINDS:
-                # No network here: servers are tried when called, probed by the
-                # status poll and loaded by warmup_servers.
-                from ..connect import pool as _pool
-                config['servers'] = _pool.normalize_servers(conn_type, config.get('servers'))
-                entry.pool = _pool.make_pool(agent_name, conn_type, config['servers'],
-                                             config.get('cooldown_sec') or 60)
-                entry.client = (_pool.pool_llm(entry.pool) if conn_type == 'vlms'
-                                else _pool.PoolProxy(entry.pool))
-                entry.connected = True
+            elif conn_type in POOL_KINDS and (conn_type != 'vlas' or self.cards_on):
+                self._connect_pool(entry, config)
 
             elif conn_type == 'llm':
                 self._connect_llm(entry, config)
@@ -265,10 +265,7 @@ class DeviceManager:
             elif conn_type == 'http':
                 if config.get('is_client', True):
                     from ..connect.http.client import HttpClient
-                    token = config.get('token') or (
-                        __import__('os').getenv(config['token_env'])
-                        if config.get('token_env') else None
-                    )
+                    token = _secrets.http_token(config)
                     client = HttpClient(
                         url=config.get('url', ''),
                         method=config.get('method', 'POST'),
@@ -304,7 +301,7 @@ class DeviceManager:
                 entry.client = client
                 entry.connected = client.ping()
                 if not entry.connected:
-                    entry.error = f"no answer from {config['url']}/health"
+                    entry.error = "url: no answer from the server's /health"
 
             elif conn_type == 'switchbot':
                 # A SwitchBot Bot (BLE button pusher). Config only — the robot's
@@ -315,7 +312,7 @@ class DeviceManager:
                 import types as _types
                 mac = str(config.get('mac', '')).strip().upper()
                 if not _re.fullmatch(r'([0-9A-F]{2}:){5}[0-9A-F]{2}', mac):
-                    raise ValueError(f'mac must look like AA:BB:CC:DD:EE:FF, got {mac!r}')
+                    raise ValueError('mac must look like AA:BB:CC:DD:EE:FF')
                 config['mac'] = mac
                 config['loc'] = str(config.get('loc') or name).strip()
                 config['default'] = bool(config.get('default', False))
@@ -339,11 +336,40 @@ class DeviceManager:
             entry.error = str(e)
             error = str(e)
 
+        # a message names the field, never what was typed into it
+        error, entry.error = without_typed(error, typed), without_typed(entry.error, typed)
+        self._register(entry)
+        return agent_name, error
+
+    def _register(self, entry: 'ConnectEntry') -> None:
+        """List and save *entry*. A refused one is not saved; one read from the file stays listed with its error."""
+        if not self._loading and _secrets.url_refusal(entry.config):
+            return
         with self._lock:
-            self._connects[agent_name] = entry
+            self._connects[entry.id] = entry
+        if entry.type in POOL_KINDS and self.cards_on and not self._loading:
+            self._keep_card(entry.id)                               # the user has the card (again)
         self._invalidate_status()
         self._save()
-        return agent_name, error
+
+    def _keep_card(self, name: str) -> None:
+        """A card that exists is no longer dismissed."""
+        from .ai_cards import declared as _declared
+        _declared.undismiss(self._data_dir, name)
+
+    def _connect_pool(self, entry: 'ConnectEntry', config: dict) -> None:
+        """An AI role card. No network here: servers are tried when called, probed by the status poll and loaded by
+        warmup_servers."""
+        from ..connect import pool as _pool
+        config['servers'] = _pool.without_secrets(config.get('servers'))     # also of lines refused below
+        config['servers'] = _pool.normalize_servers(entry.type, config['servers'])
+        entry.pool = _pool.make_pool(entry.id, entry.type, config['servers'], config.get('cooldown_sec') or 60)
+        entry.pool.cards = self.cards_on                            # the line settings and the planner's probe
+        if entry.type == 'vlms':
+            entry.client = _pool.pool_llm(entry.pool)
+        else:
+            entry.client = (_pool.VlaProxy if entry.type == 'vlas' else _pool.PoolProxy)(entry.pool)
+        entry.connected = True
 
     @staticmethod
     def _connect_llm(entry: 'ConnectEntry', config: dict) -> None:
@@ -371,26 +397,29 @@ class DeviceManager:
             entry.client = Client(url)
             entry.connected = entry.client.health()['status'] == 'ok'
         except VisionServeError as e:
-            print(e)
-            entry.error = str(e)
+            entry.error = str(e)          # add_connect takes the typed values out of it
+            print(f'[DeviceManager] visionserve does not answer ({type(e).__name__})')
         else:
             if not entry.connected:
-                entry.error = f'visionserve at {url} is not healthy'
+                entry.error = 'url: the visionserve server is not healthy'
 
     def save_warning(self, cid: str, error: str) -> str:
         """What to tell the operator after a save that WAS made but whose server does not answer (down, model
-        not pulled): the entry's own error. '' when the save itself failed (`error` is then reported as an
-        error) or when the connection works."""
+        not pulled): the entry's own error; also why a line's key is not sent. '' when the save itself failed
+        (`error` is then reported as an error) or when the connection works."""
         entry = self._connects.get(cid)
-        if error or entry is None or entry.connected:
+        if error or entry is None:
             return ''
-        return entry.error
+        return _secrets.key_warning(entry) or ('' if entry.connected else entry.error)
 
     def remove_connect(self, cid: str) -> bool:
         with self._lock:
             if cid not in self._connects:
                 return False
             entry = self._connects.pop(cid)
+        if entry.type in POOL_KINDS and self.cards_on:
+            from .ai_cards import declared as _declared
+            _declared.dismiss(self._data_dir, self.robot_pkg, cid)      # deleted or renamed: do not create it again
         if self._ros_node is not None and entry.type in ('ros_service', 'ros_topic', 'ros_action'):
             self._ros_node.agents.pop(cid, None)
         if entry.pool is not None:
@@ -402,17 +431,28 @@ class DeviceManager:
                 else:
                     entry.client.stop()
             except Exception as e:
-                print(f'[DeviceManager] Error closing {entry.type} {cid}: {e}')
+                print(f'[DeviceManager] Error closing a {entry.type} connection: {type(e).__name__}')
         self._invalidate_status()
         self._save()
         return True
 
-    def update_connect(self, cid: str, name: str, config: dict) -> tuple[str, str]:
+    def with_stored_secrets(self, conn_type: str, config: dict) -> dict:
+        """*config* of a save that names an existing connection, with the secrets it does not replace."""
+        cid = config.get('agent_name') or config.get('conn_name')
+        return _secrets.with_stored(self._connects.get(cid), conn_type, config)
+
+    def update_connect(self, cid: str, name: str, config: dict, clear_secrets=()) -> tuple[str, str]:
         with self._lock:
             entry = self._connects.get(cid)
         if entry is None:
             return cid, 'Client not found'
         conn_type_ = entry.type
+        if self.cards_on and conn_type_ in POOL_KINDS and entry.config.get('aliases') and 'aliases' not in config:
+            config = dict(config, aliases=entry.config['aliases'])      # an editor that does not know them
+        config = _secrets.with_stored(entry, conn_type_, config, clear_secrets)
+        refused = _secrets.url_refusal(config)
+        if refused:
+            return cid, refused                  # the stored connection stays as it is
         new_id, error = self.add_connect(conn_type=conn_type_, name=name, config=config)
         if new_id != cid:
             self.remove_connect(cid)
@@ -426,7 +466,58 @@ class DeviceManager:
             return [self._to_dict(e) for e in self._connects.values()]
 
     def get_connect(self, cid: str) -> Optional[ConnectEntry]:
-        return self._connects.get(cid)
+        return self._connects.get(self.resolve_id(cid))
+
+    # ------------------------------------------------------------------
+    # AI role cards (docs/ai_cards.md)
+    # ------------------------------------------------------------------
+    @property
+    def cards_on(self) -> bool:
+        """Does the robot opt in to the AI role cards (declare ``AI_CARDS``)? If not, everything here is as without."""
+        if not self.robot_pkg:
+            return False
+        from .ai_cards import declared as _declared
+        return _declared.opted_in(self.robot_pkg)
+
+    def resolve_id(self, name: str) -> str:
+        """*name*, or the card that lists it as an alias (an older connection id). A real connection wins."""
+        if name in self._connects or not self.cards_on:
+            return name
+        with self._lock:
+            return next((e.id for e in self._connects.values()
+                         if e.type in POOL_KINDS and name in (e.config.get('aliases') or [])), name)
+
+    def card_entry(self, name: str) -> Optional[ConnectEntry]:
+        """The card *name* (aliases count), None when there is none."""
+        if not self.cards_on:
+            return None
+        entry = self.get_connect(name)
+        return entry if entry is not None and entry.type in POOL_KINDS else None
+
+    def card_entries(self) -> list:
+        """Every card of the location, ``llm`` first."""
+        if not self.cards_on:
+            return []
+        with self._lock:
+            cards = [e for e in self._connects.values() if e.type in POOL_KINDS]
+        return sorted(cards, key=lambda e: e.id != MAIN_LLM)
+
+    def is_locked(self, cid: str) -> bool:
+        entry = self._connects.get(cid)
+        return self.cards_on and cid in LOCKED_CARDS and entry is not None and entry.type == 'vlms'
+
+    def get_all_ids(self) -> dict:
+        """``{connection id: type}``."""
+        with self._lock:
+            return {cid: e.type for cid, e in self._connects.items()}
+
+    def declared_cards(self) -> dict:
+        from .ai_cards import declared as _declared
+        return _declared.declared_cards(self.robot_pkg)
+
+    @property
+    def location_dir(self) -> Path:
+        return self._data_dir
 
     def saved_connect(self, cid: str) -> Optional[dict]:
         """`{type, name, config}` of connection `cid` as saved in
@@ -434,15 +525,22 @@ class DeviceManager:
         them one by one and an unreachable host holds the rest up (~20 s on
         the first robot): a skill run meanwhile found no 'vlm' and fell back to another
         model."""
-        item = keyed(self._store.base or [], _conn_key).get(cid)
+        saved = keyed(self._store.base or [], _conn_key)
+        item = saved.get(cid)
+        if item is None and self.cards_on:
+            item = next((it for it in saved.values() if cid in ((it.get('config') or {}).get('aliases') or [])), None)
         return dict(item) if isinstance(item, dict) else None
 
     def stt_client(self, name: str | None = None):
-        """The speech-to-text client: connection `name`, else the first
-        type 'stt' connection; None when there is none."""
+        """The speech-to-text client: connection `name`, else the `stt` card, else
+        the first speech connection; None when there is none."""
+        if not self.cards_on:
+            return self._stt_without_cards(name)
+        for wanted in (name, 'stt'):
+            entry = self.get_connect(wanted) if wanted else None
+            if entry is not None and entry.type in ('stt', 'voices') and entry.client is not None:
+                return entry.client
         with self._lock:
-            if name and name in self._connects and self._connects[name].type in ('stt', 'voices'):
-                return self._connects[name].client
             return next((e.client for e in self._connects.values()
                          if e.type in ('voices', 'stt') and e.client is not None), None)
 
@@ -454,6 +552,14 @@ class DeviceManager:
                      'default': bool(e.config.get('default', False))}
                     for e in self._connects.values() if e.type == 'switchbot' and e.client is not None]
 
+    def _stt_without_cards(self, name: str | None):
+        """Connection *name*, else the first speech connection."""
+        with self._lock:
+            if name and name in self._connects and self._connects[name].type in ('stt', 'voices'):
+                return self._connects[name].client
+            return next((e.client for e in self._connects.values()
+                         if e.type in ('voices', 'stt') and e.client is not None), None)
+
     def get_client(self, name: str) -> Any:
         # Special alias: 'llm' resolves to whichever type='llm' entry is
         # marked active in its config. Falls back to the first connected llm
@@ -464,28 +570,34 @@ class DeviceManager:
             if active is None:
                 active = next((e for e in llm_entries if e.connected), None)
             return active.client if active is not None else None
-        entry = self._connects.get(name)
+        entry = self.get_connect(name)
         return entry.client if entry is not None else None
 
-    def active_llm_config(self) -> dict:
-        """Config (``url`` / ``model`` / …) of the active ``type='llm'``
-        connection, or ``{}``. Mirrors the ``get_client('llm')`` resolution
-        (active flag, else first connected) but returns the config so the
-        planner can use it as its LLM config when no explicit ``_llm_cfg`` was
-        set — i.e. selecting an LLM in the dashboard drives planning and
-        survives a restart (the connection lives in ``connections.json``)."""
+    def _llm_entry(self, card: str) -> Optional[ConnectEntry]:
+        """The vlms card *card*, else the ``llm`` card, else (a location with neither) the active LLM connection."""
+        for name in (card, MAIN_LLM):
+            entry = self.card_entry(name)
+            if entry is not None and entry.type == 'vlms' and entry.pool is not None and (
+                    name == MAIN_LLM or entry.pool.enabled()):
+                return entry
         llm_entries = [e for e in self._connects.values() if e.type in ('llm', 'vlms')]
         active = next((e for e in llm_entries if e.config.get('is_active')), None)
-        if active is None:
-            active = next((e for e in llm_entries if e.connected), None)
+        return active or next((e for e in llm_entries if e.connected), None)
+
+    def active_llm_config(self, card: str = MAIN_LLM) -> dict:
+        """The LLM config of the card *card* (``llm`` when the location has no such card), or ``{}``: what the planner
+        runs on when no explicit ``_llm_cfg`` was set. It lives in ``connections.json``, so it survives a restart."""
+        active = self._llm_entry(card)
         if active is None:
             return {}
         if active.type == 'vlms':
             # init_llm_client('pool') → the pool's LLMobj (fallback on every call);
-            # url / model: the first usable Ollama server, for the SAGE planner,
-            # which talks to Ollama itself.
+            # url / model: the first Ollama server that answers, for the SAGE planner,
+            # which talks to Ollama itself and keeps it for its run.
             s = active.pool.planner_server() or {}
             out = {'name': 'pool', 'connection': active.id}
+            if self.cards_on:
+                out['card'] = True              # a model named elsewhere must not use it
             out.update({k: s[k] for k in ('url', 'model', 'num_ctx') if s.get(k)})
             return out
         # Keep `name` — `init_llm_client` reads it as the backend id
@@ -493,6 +605,12 @@ class DeviceManager:
         # filtering used when the connection itself is initialised.
         _INTERNAL = {'agent_name', 'conn_name', 'conn_type', 'is_active'}
         return {k: v for k, v in active.config.items() if k not in _INTERNAL}
+
+    def note_planner_call(self, url: str, model: str, sec: float, error: Optional[Exception] = None) -> None:
+        """The SAGE planner talked to Ollama itself: record it on the card line it used (``plan``, else ``llm``)."""
+        entry = self._llm_entry('plan') if self.cards_on else None
+        if entry is not None and entry.type == 'vlms' and entry.pool is not None:
+            entry.pool.note_direct(url, model, sec, error)
 
     def set_active(self, cid: str) -> bool:
         """Mark a single type='llm' entry as active and clear the flag on its
@@ -512,7 +630,7 @@ class DeviceManager:
     # ------------------------------------------------------------------
     def pools(self) -> list[tuple[str, str, Any]]:
         """[(kind, connection id, ServerPool)] of every AI-server connection — the
-        vlms / visions / voices pools, and a one-server pool for each older
+        vlms / visions / voices / vlas pools, and a one-server pool for each older
         llm / visionserve / stt connection (made on first use)."""
         from ..connect import pool as _pool
         out = []
@@ -713,23 +831,58 @@ class DeviceManager:
         self.set_data_dir(new_data_dir)
         self.load_saved()
 
+    def _prepare_cards(self, data):
+        """*data* (the saved list, None without a file) with older connections turned into cards and the robot's
+        missing cards added (core/ai_cards/boot.py); saved when that changed something. Nothing for a robot without
+        ``AI_CARDS``; nothing is written when the file cannot be read."""
+        self._keep_file = False
+        if not self.cards_on:
+            return data
+        try:
+            from .ai_cards import boot as _boot    # lazy: it loads the HTTP client
+            why = _boot.unreadable(self._persist_file, self._data_dir)
+            if why:
+                self._keep_file = True
+                print(f'[DeviceManager] {self._persist_file.name}: {why}; no AI card is made or changed')
+                return data
+            wanted = _boot.prepare(data or [], self.robot_pkg, self._data_dir)
+            if wanted is None:
+                return data
+            if wanted != (data or []):
+                data = self._store.save(wanted)
+            _boot.finish(self._data_dir)
+        except Exception as e:                  # noqa: BLE001 - the connections as saved still load
+            print(f'[DeviceManager] Could not prepare the AI cards: {e}')
+        return data
+
     def load_saved(self):
         data = self._store.read()            # falls back to connections.json.bak
-        self._known = set()
+        self._known = set(keyed(data, _conn_key)) if isinstance(data, list) else set()
+        data = self._prepare_cards(data)
         if not isinstance(data, list):
             if data is not None:
                 print('[DeviceManager] Could not load saved devices: not a list')
             return
-        self._known = set(keyed(data, _conn_key))
+        self._known |= set(keyed(data, _conn_key))
         self._loading = True
+        ids = {}                             # position in the file -> connection id
         try:
-            for item in data:
-                _, error = self.add_connect(conn_type=item['type'], name=item['name'], config=item['config'])
+            # cards first: they open nothing, and a skill must not wait for an unreachable camera to find one
+            first = self.cards_on
+            for n, item in sorted(enumerate(data), key=lambda pair: first and pair[1]['type'] not in POOL_KINDS):
+                ids[n], error = self.add_connect(conn_type=item['type'], name=item['name'], config=item['config'])
                 status = 'ok' if not error else f'error: {error}'
                 print(f"[DeviceManager] Restored '{item['name']}' ({item['type']}) — {status}")
+            with self._lock:                 # listed in the order of the file
+                order = [ids[n] for n in sorted(ids)]
+                self._connects = {k: self._connects[k] for k in [*order, *self._connects] if k in self._connects}
         finally:
             self._loading = False
-            self._save()
+            if not self._keep_file:
+                self._save()
+        if self.cards_on:
+            from .ai_cards import keys as _keys
+            _keys.load_keys(self)                    # keys pasted in a card survive a restart
 
     def _to_dict(self, e: ConnectEntry) -> dict:
         return {
