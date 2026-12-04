@@ -4,6 +4,7 @@ robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
 ## 2026-12-04 (plan check; site `.env` limits)
+- **Fix:** after a structured run, `GET /agent/world` and the `world` events say what the hand holds also for packs without an `apply_skill_effect` hook ([docs/guard.md](docs/guard.md)).
 - **New:** `POST /plan/check` ([docs/plan_check.md](docs/plan_check.md)): would a structured plan work on this robot; read only, guarded like every command.
 - **Behaviour change:** a site `.env` no longer sets vendor server addresses (`OPENAI_BASE_URL` and the like), `HTTP(S)_PROXY`, `ALL_PROXY`, `NO_PROXY`, `REQUESTS_CA_BUNDLE`, `CURL_CA_BUNDLE`, `SSL_CERT_FILE` / `SSL_CERT_DIR`; the machine's own environment still does ([docs/secrets.md](docs/secrets.md)).
 

@@ -17,6 +17,7 @@ Two responsibilities:
    Already-wrapped functions are detected via the ``_skill_entry_wrapped``
    attribute so re-import is a no-op.
 """
+import contextlib
 import functools
 import importlib
 import threading
@@ -38,6 +39,22 @@ def release_context(ctx: dict) -> None:
     """Remove what ``apply_context(ctx)`` installed from this thread."""
     for k in ctx:
         _local.__dict__.pop(k, None)
+
+
+# ── a structured (direct) run ────────────────────────────────────────────────
+@contextlib.contextmanager
+def direct_run_scope():
+    """Mark this thread (and the parallel threads of its skills) as running a step of a structured run."""
+    before = getattr(_local, 'direct', False)
+    _local.direct = True
+    try:
+        yield
+    finally:
+        _local.direct = before
+
+
+def in_direct_run() -> bool:
+    return getattr(_local, 'direct', False)
 
 
 def log_data(data: dict) -> None:

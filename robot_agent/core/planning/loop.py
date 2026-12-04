@@ -66,6 +66,11 @@ def _robot_namemap():
         return None
 
 
+def has_effect_hook() -> bool:
+    """Does the robot mirror raw skills onto the world itself (``apply_skill_effect`` in its namemap)?"""
+    return callable(getattr(_robot_namemap(), 'apply_skill_effect', None))
+
+
 def _read_robot_xy(node, agent=None):
     """Best-effort (x, y) of the mobile base from the robot's base-pose agent
     (``agent``; default: the running robot's pose sensor, the skill that

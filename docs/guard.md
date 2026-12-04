@@ -98,3 +98,18 @@ and `provenance`.
 
 Tests: `tests/test_v2_reconcile_*.py`, `tests/test_v2_guard_*.py`. Scenarios:
 `scenarios/tests/test_t1_v2_guard.py` (GR01-GR06).
+
+## Holding after a structured run
+
+A structured (direct) run calls raw skills. A pack with `apply_skill_effect` in its namemap mirrors them itself, as
+before. For every other pack the core keeps one thing, `world.holding` (and `holding_since`; `holding_pose` is cleared),
+in `core/direct_belief.py`: after a skill **reports success**, the effect the action model gives its manifest action
+(`Pick` takes `inputs`; `Place`, `PutIn` and release actions empty the hand). Steps joined by `&&` and the steps of a
+plan skill count too.
+
+- The skill's own answer counts, not the markers: a failed `!` step changes nothing; a `~` step that succeeded did move
+  the object.
+- Unchanged: a failed or cancelled skill, a skill with no manifest action or no holding effect in the model (also a raw
+  gripper command), a device command, a `pick` that names nothing when nothing is believed found.
+- Not applied: `found`, `arrived`, `opened`, `on`; planner runs; `POST /skill/<name>` and the CLI.
+- It is a belief from the skill's answer, not a sensor reading.
