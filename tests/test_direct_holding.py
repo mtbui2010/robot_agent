@@ -1,6 +1,7 @@
 """A structured (direct) run of a pack with no ``apply_skill_effect`` hook still knows what the hand holds."""
 
 import asyncio
+import sys
 import types
 
 import pytest
@@ -66,6 +67,23 @@ def test_a_failed_or_cancelled_step_after_a_pick_keeps_the_object(robot, after):
     FAIL.add('place')
     run(robot, f'pick::mug\n{after}')
     assert robot.world.holding == 'mug'
+
+
+@pytest.mark.parametrize('answer, succeeded', [
+    ({'ok': False, 'code': 'grasp', 'msg': 'stuck'}, False), ({'ok': False}, False), ({'isdone': False}, False),
+    (False, False), ({'ok': True}, True), ({'isdone': True}, True), ({}, True), (True, True), (None, True), ('done', True),
+])
+def test_success_is_what_the_contract_reads_from_the_answer(robot, monkeypatch, answer, succeeded):
+    # called as the registry calls it, so that answers a run itself cannot take (not a dict) are covered too
+    from robot_agent.skills import direct_run_scope
+    monkeypatch.setattr(sys.modules[__name__], 'pick', lambda node=None, **params: answer)
+    monkeypatch.setattr(sys.modules[__name__], 'place', lambda node=None, **params: answer)
+    with direct_run_scope():
+        robot.sr.execute('pick', {'inputs': 'mug'})
+        assert robot.world.holding == ('mug' if succeeded else None)
+        robot.world.holding = 'mug'
+        robot.sr.execute('place', {'inputs': 'shelf'})
+    assert robot.world.holding == (None if succeeded else 'mug')
 
 
 def test_the_skills_own_verdict_counts_not_the_markers(robot):
