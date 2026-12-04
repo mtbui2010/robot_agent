@@ -63,8 +63,10 @@ class HttpServer(BaseServer):
 
     def listen(self, run_thread=False):
         import uvicorn
+        from ..access_log import install
         config = uvicorn.Config(self.app, host=self.host, port=self.port,
                                 log_level='info')
+        install()
         self._server = uvicorn.Server(config)
 
         def func():

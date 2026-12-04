@@ -10,7 +10,8 @@ import requests
 from requests.utils import requote_uri
 from urllib3.util import parse_url
 
-from .safe_url import split_userinfo
+from .echo import clear_error_reply
+from .safe_url import split_query, split_userinfo
 
 _PORTS = {'http': 80, 'https': 443}
 logger = logging.getLogger(__name__)
@@ -26,7 +27,7 @@ def without_redirect(send, url: str, **kwargs):
     if 300 <= reply.status_code < 400:        # raise_for_status() lets a 3xx pass
         raise RedirectRefused(f'HTTP {reply.status_code}: redirect refused for a request with a key '
                               "(set the server's final url)")
-    return reply
+    return clear_error_reply(reply)
 
 
 def _origin(url: str) -> tuple:
@@ -51,7 +52,10 @@ def _same_origin(asked: str, target: str) -> bool:
 
 
 class SameOriginSession(requests.Session):
-    """A session whose redirects stay on the server that was asked."""
+    """A session whose redirects stay on the server that was asked; an error reply holds nothing it was sent."""
+
+    def send(self, request, **kwargs):
+        return clear_error_reply(super().send(request, **kwargs))
 
     def get_redirect_target(self, resp):
         target = super().get_redirect_target(resp)
@@ -62,7 +66,7 @@ class SameOriginSession(requests.Session):
 
 
 def carries_secret(url: str, headers=None, token=None) -> bool:
-    return bool(token or headers or split_userinfo(url or '')[1])
+    return bool(token or headers or split_userinfo(url or '')[1] or split_query(url or '')[1])
 
 
 def _loopback(host: str) -> bool:

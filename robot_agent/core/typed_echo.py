@@ -4,19 +4,20 @@ from __future__ import annotations
 import re
 from urllib.parse import urlsplit
 
-from ..connect.safe_url import hide_in_text, split_userinfo
+from ..connect.safe_url import hide_in_text, shown_url, split_userinfo, url_secrets
 
 _SHORT = 3                       # a shorter value is replaced only where it is quoted: it hides inside words
 
 
 def _spellings(value: str) -> set:
     """The value and, of a url, the parts an HTTP library quotes on their own."""
-    found = {value, value.rstrip('/'), split_userinfo(value)[0].rstrip('/')}
+    found = {value, value.rstrip('/'), split_userinfo(value)[0].rstrip('/'), shown_url(value).rstrip('/')}
     if '://' in value:
         try:
             parts = urlsplit(value)
             found.update([parts.netloc, parts.hostname or '', str(parts.port or ''), parts.path.strip('/')])
             found.update(split_userinfo(value)[1].split(':'))
+            found.update(url_secrets(value))
         except ValueError:
             pass
     return {text for text in found if text}

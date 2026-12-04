@@ -36,12 +36,20 @@ Secrets (names read at any depth, in any case, `-` as `_`; `core/secret_views.py
 `authorization`, `secret_key`, `private_key`, `access_key`, `pwd` (so `access_token`, `client_secret`, `x-api-key`; not
 `token_env`, `max_tokens`, `key_set`, `key`, nor exactly these model text tokens: `eos_token`, `bos_token`,
 `pad_token`, `unk_token`, `stop_token`, `image_token`, `last_token`); every value of `headers`; the `user:password@`
-of a url. The stored files and the running connections keep the real values.
+of a url and its secret query parameters. The stored files and the running connections keep the real values.
+
+A query parameter is a secret when its name (any case, `-` as `_`, percent-decoded) ends in `token`, `secret`,
+`password`, `passwd`, `pwd`, `apikey`, `secretkey`, `privatekey`, `accesskey`, `accesskeyid`, `signature` or
+`credential`, or is or ends with `_key`, `_sig`, `_auth`, `_authorization`, `_jwt` (`api_key`, `key`, `token`, `sig`,
+`X-Amz-Signature`). It is treated like the url's user part: left out of the shown url, named `url.query` in
+`secrets_set`, kept when the shown url is saved back, removed by `clear_secrets`, dropped for a changed server, not
+counted when two urls are compared, kept on its server in a redirect, refused with a backslash. In a text it reads
+`name=****`.
 
 | Answer | Shown as |
 |---|---|
-| `GET /connects` | the secret is absent, header values are `""`; `secrets_set: ["token", "headers.X-Api-Key", "url.userinfo", "servers.0.url.userinfo"]` |
-| `GET /skills` | `headers` values `""`, `headers_set: [names]`; the url without its user part |
+| `GET /connects` | the secret is absent, header values are `""`; `secrets_set: ["token", "headers.X-Api-Key", "url.userinfo", "url.query", "servers.0.url.userinfo"]` |
+| `GET /skills` | `headers` values `""`, `headers_set: [names]`; the url without its user part and secret query |
 | `GET /skill-configs`, `/skill-configs/{name}`, the `PATCH` answer | as `GET /connects`, without a `secrets_set` |
 | `GET /ai/cards`, `/connects/servers`, `/diagnostics`, `/diagnostics/boot`, `/agent/llm-config`, run records | the same rule |
 
@@ -61,7 +69,7 @@ of a url. The stored files and the running connections keep the real values.
   that name no server of their own (`{server: {url}, auth: {password}}`). This is on the safe side: an unrelated
   `{robot: {host}, cloud: {api_key}}` loses the key too, and has to be typed again.
 - Two urls are the same server when both read the same way (`connect/safe_url.url_identity`, the parser the request
-  uses); the `user:password@` and blanks at the ends do not count. A url with a backslash equals only itself, character
+  uses); the `user:password@`, secret query parameters and blanks at the ends do not count. A url with a backslash equals only itself, character
   by character.
 - In a list, an item with an address takes the secrets of the stored item with that address; one without an address
   only those of an otherwise identical stored item. When two stored items fit and the list changed length, neither.
@@ -78,17 +86,39 @@ address, backslash or not.
 ## Messages and logs
 
 An error or log line of `/ai/*` and `/connects*` names the field and the expected form, never what was typed
-(`core/typed_echo.py` replaces typed values by `<field>`).
+(`core/typed_echo.py` replaces typed values by `<field>`). The `robot_agent` log and its tracebacks hide url user
+parts and secret query values.
+
+## A server that quotes what it was sent
+
+What a request sent as a secret (every header except the ordinary ones such as `Content-Type`, so tokens, keys and
+cookies; url passwords and secret query values) is replaced by `****` (`connect/echo.py`):
+
+- in an HTTP error reply (status 400 and up) of a keyed request: body, url, reason and headers, so also in the
+  exception, the card line's `error`, records and logs;
+- in a decoded answer of an HTTP connection or skill that reports a failure (`error`, or `isdone` / `ok` / `success`
+  false), whatever the status;
+- in an error of the OpenAI / Gemini client libraries that quotes the key;
+- a header that cannot be sent (line break) is not quoted at all.
+
+## The web server's log
+
+The logging set-up of every robot (`setup_logging`) and `HttpServer` install filters (`connect/access_log.py`) on `uvicorn.access`, `uvicorn.error`,
+`uvicorn.asgi` and `urllib3.connectionpool`: every query string reads `?<hidden>`, a secret url written into a path is
+hidden, headers and bodies of trace lines are dropped. Headers are never part of the access line. A log written by a
+proxy in front of the agent is not covered.
 
 ## Redirects
 
 A cloud request with a key follows none. An HTTP connection or HTTP skill with a token, a header or a url password
-follows one only to the same scheme, host and port; another one fails (`connect/keyed.py`). Plain http stays allowed;
+or secret query follows one only to the same scheme, host and port; another one fails (`connect/keyed.py`). So does
+one call of `HttpClient.send` / `infer_array` that brings its own `headers`, `auth`, `cookies` or secret url. Plain http stays allowed;
 outside this machine a warning is logged.
 
 ## Not covered
 
-A secret inside a url's query string, in `run_func` source, in a field of another name, or in a mapping or list under a
-name of the second group above (`secrets: {...}`); the `warning` follows list items by position (a reordered list may name the wrong one); a server that echoes a
-header in a successful answer; the web server's own access log (it holds the query of `GET /ai/models`); `GET
-/ai/models` does not add a stored url password to the url it is given.
+A secret in a url path or fragment, in a query parameter of another name, in `run_func` source, in a field of another
+name, or in a mapping or list under a name of the second group above (`secrets: {...}`); the `warning` follows list
+items by position (a reordered list may name the wrong one); a server that quotes a secret in a successful answer, in
+part, in another encoding, or shorter than 4 characters; a secret sent in a request body; `GET /ai/models` does not add
+a stored url password to the url it is given; a connection id made of a url by hand (`agent_name`) keeps it.

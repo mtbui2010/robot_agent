@@ -1,10 +1,10 @@
 """Saving back what an answer showed keeps the stored secrets (docs/secrets.md).
 
-A secret that is absent or '' keeps the stored one; a name in *clear* (as in ``secrets_set``) removes it; nothing
+A secret that is absent or '' keeps the stored one (a url's user part and secret query too); a name in *clear* (as in ``secrets_set``) removes it; nothing
 stored follows a changed server address."""
 from __future__ import annotations
 
-from ..connect.safe_url import split_userinfo, url_identity
+from ..connect.safe_url import query_url, shown_url, split_query, split_userinfo, url_identity
 from .secret_views import HEADERS, URL_FIELDS, hide, is_secret, is_set
 
 # fields that say where a secret would be sent: these names, and every name that ends in one of the others
@@ -83,7 +83,7 @@ def _bare(value):
                 if is_set(v) and str(k).lower() not in (HEADERS, *VARIABLE_NAMES) and not is_secret(k, v)}
     if isinstance(value, (list, tuple)):
         return [_bare(item) for item in value]
-    return split_userinfo(value)[0] if isinstance(value, str) else value
+    return shown_url(value) if isinstance(value, str) else value
 
 
 def _has_server(item) -> bool:
@@ -125,7 +125,7 @@ def _keep_item(item, stored, clear, name: str):
     if isinstance(item, list) and isinstance(stored, (list, tuple)):
         return _keep_list(item, stored, clear, name)
     if isinstance(item, str):
-        return _keep_url(item, stored, '', f'{name}.userinfo' in clear)
+        return _keep_url(item, stored, '', clear, name)
     return item
 
 
@@ -137,13 +137,25 @@ def _keep_list(new: list, old: list, clear, prefix: str) -> list:
     return out
 
 
-def _keep_url(value: str, stored, key: str, cleared: bool) -> str:
-    """The stored url (with its user part) when the save shows the same one without it."""
-    bare = key in URL_FIELDS
-    if cleared or not isinstance(stored, str) or not split_userinfo(stored, bare)[1]:
+def _url_parts(url: str, key: str) -> set:
+    """Which secrets the url holds: 'userinfo', 'query'."""
+    parts = {'userinfo'} if split_userinfo(url, bare=key in URL_FIELDS)[1] else set()
+    if query_url(url, key) and split_query(url)[1]:
+        parts.add('query')
+    return parts
+
+
+def _keep_url(value: str, stored, key: str, clear=(), name: str = '') -> str:
+    """The stored url (with its secrets that are not cleared) when the save shows the same one without them."""
+    if not isinstance(stored, str) or _url_parts(value, key) or url_identity(value) != url_identity(stored):
         return value
-    unchanged = not split_userinfo(value, bare)[1] and url_identity(value) == url_identity(stored)
-    return stored if unchanged else value
+    held = _url_parts(stored, key)
+    cleared = {part for part in held if f'{name}.{part}' in clear}
+    if held == cleared:
+        return value
+    if 'userinfo' in cleared:
+        stored = split_userinfo(stored, bare=key in URL_FIELDS)[0]
+    return split_query(stored)[0] if 'query' in cleared else stored
 
 
 def _keep_child(value, stored, moved: bool, clear, name: str):
@@ -174,7 +186,7 @@ def _keep(new: dict, old: dict, clear, prefix: str = '') -> dict:
         elif isinstance(value, (dict, list)):
             out[key] = _keep_child(value, stored, moved, clear, name)
         elif isinstance(value, str):
-            out[key] = _keep_url(value, stored, low, f'{name}.userinfo' in clear)
+            out[key] = _keep_url(value, stored, low, clear, name)
     return out
 
 
@@ -188,7 +200,7 @@ def keep_skill(url, headers, old_url: str, old_headers: dict) -> tuple:
     a changed url drops the stored values."""
     moved = url is not None and url_identity(url) != url_identity(old_url)
     if url is not None:
-        url = url if moved else _keep_url(url, old_url, 'url', False)
+        url = url if moved else _keep_url(url, old_url, 'url')
     stored = {} if moved else (old_headers or {})
     if headers is not None:
         headers = keep_headers(headers, stored)
@@ -200,7 +212,7 @@ def keep_skill(url, headers, old_url: str, old_headers: dict) -> tuple:
 def _holds(config, name: str) -> bool:
     """Is the section or item that held the secret *name* still in *config*?"""
     parts = name.split('.')
-    inner = len(parts) > 1 and (parts[-1] == 'userinfo' or parts[-2].lower() == HEADERS)
+    inner = len(parts) > 1 and (parts[-1] in ('userinfo', 'query') or parts[-2].lower() == HEADERS)
     for part in parts[:-2 if inner else -1]:
         if isinstance(config, dict) and part in config:
             config = config[part]

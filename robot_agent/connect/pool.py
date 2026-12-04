@@ -44,7 +44,8 @@ import requests
 
 from . import key_names
 from .keyed import without_redirect
-from .safe_url import hide_in_text, split_userinfo
+from .echo import error_text
+from .safe_url import hide_in_text, shown_url, url_secrets
 
 KINDS =('vlms', 'visions', 'voices', 'vlas')
 # Older single-server connection types and the kind they belong to.
@@ -180,7 +181,7 @@ def legacy_servers(conn_type: str, config: dict) -> list[dict]:
 
 def server_label(kind: str, s: dict) -> str:
     """'qwen3-vl:8b-instruct @ 192.168.0.6' / 'anthropic claude-haiku-5-5' / '192.168.0.6:11435'."""
-    url = split_userinfo(str(s.get('url', '')), bare=True)[0]             # a label is shown and logged
+    url = shown_url(str(s.get('url', '')), bare=True)                     # a label is shown and logged
     host = urlparse(url).netloc or url
     if kind == 'vlms':
         p = provider_of(s)
@@ -203,13 +204,13 @@ def api_key(server: dict) -> str:
     raise PermissionError(f"no API key: set {wanted} (Connections panel → the server's key)")
 
 
-def _hide_keys(text: str) -> str:
-    """A server may echo what it was sent: no key or token of this process, and no url password, goes into a
-    message."""
+def _hide_keys(text: str, url: str = '') -> str:
+    """A server may echo what it was sent: no key or token of this process, no url password or query secret, nor the
+    ones of the line's *url* quoted alone, goes into a message."""
     listed = key_names.listed()
     keys = [value for name, value in list(os.environ.items())
             if len(value) >= 8 and (name.endswith(('_KEY', '_TOKEN')) or name in listed)]
-    return hide_in_text(text, keys)
+    return hide_in_text(text, keys + [value for value in url_secrets(url, bare=True) if len(value) >= 4])
 
 
 def _host(url) -> str:
@@ -217,7 +218,7 @@ def _host(url) -> str:
     return str(url or '').split('://', 1)[-1].rstrip('/')
 
 
-def _short(e: Exception) -> str:
+def _short(e: Exception, url: str = '') -> str:
     if isinstance(e, requests.ConnectTimeout):
         return f'unreachable (no answer in {CONNECT_TIMEOUT:.0f} s)'
     if isinstance(e, requests.ReadTimeout):
@@ -225,9 +226,9 @@ def _short(e: Exception) -> str:
     if isinstance(e, requests.ConnectionError):
         return 'unreachable'
     if isinstance(e, requests.HTTPError) and e.response is not None:
-        txt = _hide_keys(e.response.text.strip().replace('\n', ' '))
+        txt = _hide_keys(e.response.text.strip().replace('\n', ' '), url)
         return f'HTTP {e.response.status_code}: {txt[:120]}'
-    return _hide_keys(str(e))[:160] or type(e).__name__
+    return _hide_keys(error_text(e), url)[:160] or type(e).__name__
 
 
 @dataclass
@@ -294,7 +295,7 @@ class ServerPool:
             if _host(self.servers[i].get('url')) != _host(url) or self.servers[i].get('model') != model:
                 continue
             if error is not None:
-                self.mark(i, 'down', _short(error), sec)
+                self.mark(i, 'down', _short(error, str(self.servers[i].get('url') or '')), sec)
             else:
                 self._after_call(i, sec)
                 self.last_used = i
@@ -376,7 +377,7 @@ class ServerPool:
                     _tcp_check(self.servers[i]['url'])
                 out = fn(i, self.client(i))
             except Exception as e:
-                why = _short(e)
+                why = _short(e, str(self.servers[i].get('url') or ''))
                 self.mark(i, 'down', why, time.time() - t0)
                 errors.append(f'{self.label(i)}: {why}')
                 continue
@@ -455,7 +456,7 @@ class ServerPool:
                 if not self.client(i).ping():
                     raise RuntimeError(f"no answer from {s['url']}/health")
         except Exception as e:
-            self.mark(i, 'down', _short(e))
+            self.mark(i, 'down', _short(e, str(s.get('url') or '')))
             return False
         st = self.state[i]
         if st.status in ('unknown', 'down') or (st.status == 'slow' and st.until <= time.time()):
@@ -503,7 +504,8 @@ class ServerPool:
                     else:
                         c.predict(model=m, image=img, prompt='object.')
         except Exception as e:
-            self.mark(i, 'slow' if isinstance(e, _OnCpu) else 'down', _short(e), time.time() - t0)
+            why = _short(e, str(s.get('url') or ''))
+            self.mark(i, 'slow' if isinstance(e, _OnCpu) else 'down', why, time.time() - t0)
             raise
         dt = time.time() - t0
         self.mark(i, 'ok', '', dt)
@@ -713,7 +715,7 @@ class VlmPool(ServerPool):
             requests.get(f"{self.servers[i]['url']}/api/version", timeout=(CONNECT_TIMEOUT, 3)).raise_for_status()
             return True
         except Exception as e:
-            self.mark(i, 'down', _short(e))
+            self.mark(i, 'down', _short(e, str(self.servers[i].get('url') or '')))
             return False
 
 

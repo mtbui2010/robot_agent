@@ -1,7 +1,8 @@
 import io
 import requests
+from ..echo import clear_error_answer, error_text, sent_secrets
 from ..keyed import RedirectRefused, SameOriginSession, carries_secret, warn_plain_http
-from ..safe_url import backslash_refusal, hide_in_text
+from ..safe_url import backslash_refusal
 from ..transport import BaseTransport
 
 
@@ -49,7 +50,7 @@ class HttpClient(BaseTransport):
         self.session = SameOriginSession() if secret else requests.Session()
         if secret:
             warn_plain_http(url, 'HTTP connection')
-        self._secrets = [str(v) for v in [token, *(headers or {}).values()] if v and len(str(v)) >= 4]
+        self._guarded = None                   # for calls that bring their own secret
         if headers:
             self.session.headers.update(headers)
         if token:
@@ -76,28 +77,51 @@ class HttpClient(BaseTransport):
         """
         target = url or self.url
         verb = (method or self.method).upper()
+        secrets = self._secrets_of(target, kwargs)
         try:
+            session = self._session_for(target, kwargs)
             req = {'timeout': self.timeout}
             if isinstance(data, (dict, list)):
                 req['json'] = data
             elif data is not None:
                 req['data'] = data
             req.update(kwargs)
-            r = self.session.request(verb, target, **req)
+            r = session.request(verb, target, **req)
             r.raise_for_status()
             self.server_connected = True
             try:
-                return r.json()
+                return clear_error_answer(r.json(), secrets)
             except ValueError:
                 return r.text
-        except requests.RequestException as e:
-            print(f'HTTP send error: {hide_in_text(e, self._secrets)}')
+        except (requests.RequestException, ValueError) as e:
+            print(f'HTTP send error: {error_text(e, secrets)}')
             self.server_connected = False
             return None
+
+    def _secrets_of(self, target: str, call: dict) -> list:
+        """What this call sends as a secret."""
+        return sent_secrets({**self.session.headers, **(call.get('headers') or {})}, target)
+
+    def _session_for(self, target: str, call: dict) -> requests.Session:
+        """The session of one call: headers, auth, cookies or a secret url given to the call stay on its server too."""
+        if not carries_secret(target, call.get('headers'), call.get('auth') or call.get('cookies')):
+            return self.session
+        refused = backslash_refusal(target, True)
+        if refused:
+            raise ValueError(refused)
+        warn_plain_http(target, 'HTTP connection')
+        if isinstance(self.session, SameOriginSession):
+            return self.session
+        if self._guarded is None:                  # the plain session has no headers of its own to copy
+            self._guarded = SameOriginSession()
+            self._guarded.cookies = self.session.cookies
+        return self._guarded
 
     def close(self):
         """Close the underlying HTTP session."""
         self.session.close()
+        if self._guarded is not None:
+            self._guarded.close()
         self.server_connected = False
 
     # ------------------------------------------------------------------
@@ -138,15 +162,20 @@ class HttpClient(BaseTransport):
 
         data = {'conf': conf, 'iou': iou, 'min_size': min_size,
                 'max_size': max_size, 'prompt': prompt, **extra}
-        r = self.session.post(
-            url or self.url,
-            files={field: (filename, buf, 'application/octet-stream')},
-            data=data,
-            timeout=self.timeout,
-        )
-        r.raise_for_status()
+        target = url or self.url
+        secrets = self._secrets_of(target, {})
+        try:
+            r = self._session_for(target, {}).post(
+                target,
+                files={field: (filename, buf, 'application/octet-stream')},
+                data=data,
+                timeout=self.timeout,
+            )
+            r.raise_for_status()
+        except requests.RequestException as e:          # its text and chain would repeat the url
+            raise type(e)(error_text(e, secrets), response=e.response, request=e.request) from None
         self.server_connected = True
-        return r.json()
+        return clear_error_answer(r.json(), secrets)
 
     # ------------------------------------------------------------------
     # Reachability

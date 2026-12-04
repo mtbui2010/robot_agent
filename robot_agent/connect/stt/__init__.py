@@ -25,6 +25,7 @@ import numpy as np
 import requests
 
 from ..keyed import without_redirect
+from ..safe_url import hide_in_text
 
 
 def _wav_bytes(samples, samplerate: int = 16000) -> bytes:
@@ -116,7 +117,7 @@ class WhisperClient:
             if not WhisperClient._prompt_warned:
                 WhisperClient._prompt_warned = True
                 logging.getLogger(__name__).warning('stt server %s rejected the prompt (HTTP %s): this call goes on without it',
-                                                    self.url, r.status_code)
+                                                    hide_in_text(self.url), r.status_code)
             form.pop('prompt', None)
             r = self._post(form, name, data, mime)
         r.raise_for_status()

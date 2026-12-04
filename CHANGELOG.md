@@ -3,6 +3,13 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (secrets: url queries, echoed errors, web log)
+Details: [docs/secrets.md](docs/secrets.md).
+- **API change:** secret query parameters (`api_key`, `token`, `key`, `sig` and the like) are left out of shown urls, named `url.query` in `secrets_set`, kept on save-back and removed by `clear_secrets`; a connection's `name` is shown without them.
+- **Behaviour change:** what a request sent as a secret is `****` in HTTP error replies, in failure answers of HTTP connections and skills, and in SDK errors.
+- **Behaviour change:** the web server's log shows no query string (`?<hidden>`); robot logs hide url secrets.
+- **Behaviour change:** headers, auth, cookies or a secret url given to one `HttpClient` call follow a redirect only to the same server.
+
 ## 2026-12-04 (plan check; site `.env` limits)
 - **Fix:** after a structured run, `GET /agent/world` and the `world` events say what the hand holds also for packs without an `apply_skill_effect` hook ([docs/guard.md](docs/guard.md)).
 - **New:** `POST /plan/check` ([docs/plan_check.md](docs/plan_check.md)): would a structured plan work on this robot; read only, guarded like every command.

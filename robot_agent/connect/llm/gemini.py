@@ -1,5 +1,6 @@
 import os, cv2
 from .llm_object import LLMobj
+from ..echo import without_key
 from ..helpers import crop_image
 
 DEFAULT_TEXT_MODEL   = os.environ.get("GEMINI_TEXT_MODEL", "gemini-2.0-flash")
@@ -24,6 +25,7 @@ class GeminiClient(LLMobj):
             )
         genai.configure(api_key=api_key)
         self._genai = genai
+        self._key = api_key                  # to take it out of an SDK error
         self.text_model = text_model or DEFAULT_TEXT_MODEL
         self.vision_model = vision_model or DEFAULT_VISION_MODEL
         self.current_model = self.text_model
@@ -52,8 +54,9 @@ class GeminiClient(LLMobj):
         model = self._genai.GenerativeModel(model_name)
         # Gemini's generate_content takes the conversation list directly.
         gen = {'temperature': kwargs['temperature']} if kwargs.get('temperature') is not None else None
-        resp = model.generate_content(msgs, generation_config=gen) if gen else model.generate_content(msgs)
-        return resp.text
+        with without_key(self._key):
+            resp = model.generate_content(msgs, generation_config=gen) if gen else model.generate_content(msgs)
+            return resp.text
 
 
 if __name__ == "__main__":

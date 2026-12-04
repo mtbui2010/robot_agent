@@ -5,7 +5,7 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from ...connect.safe_url import split_userinfo
+from ...connect.safe_url import shown_url
 from .names import MAIN_LLM, STEP_CARDS
 
 
@@ -43,7 +43,7 @@ class Card:
             return
         for i in self.pool.enabled():
             if not self.pool.servers[i].get('model'):
-                url = split_userinfo(str(self.pool.servers[i].get('url') or ''), bare=True)[0]      # no password
+                url = shown_url(str(self.pool.servers[i].get('url') or ''), bare=True)              # no secret
                 raise CardError(f"card '{self.name}': line {i + 1} ({url}) names no model")
 
     def _call(self, fn, what: str):

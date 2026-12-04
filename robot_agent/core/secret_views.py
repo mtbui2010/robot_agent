@@ -2,7 +2,7 @@
 every function returns a copy."""
 from __future__ import annotations
 
-from ..connect.safe_url import hide_in_text, split_userinfo
+from ..connect.safe_url import hide_in_text, query_url, shown_url, split_query, split_userinfo, url_secrets
 
 # A name is read in lower case with '-' as '_', at any depth. These hold a secret whatever the value is:
 SECRET_NAMES = ('token', 'api_key', 'apikey', 'password', 'authorization')
@@ -45,6 +45,11 @@ def _hide_string(value: str, key: str, name: str, names: list) -> str:
     shown, user = split_userinfo(value, bare=key in URL_FIELDS)
     if user:
         names.append(f'{name}.userinfo')
+    if query_url(shown, key):
+        without, values = split_query(shown)
+        if values:
+            names.append(f'{name}.query')
+            shown = without
     return shown
 
 
@@ -98,8 +103,12 @@ def secret_values(value, key: str = '') -> set:
         for item in value:
             found |= secret_values(item, key)
     elif isinstance(value, str):
-        user = split_userinfo(value, bare=key in URL_FIELDS)[1]
-        found.update([user, user.partition(':')[2]])
+        bare = key in URL_FIELDS
+        if query_url(value, key):
+            found.update(url_secrets(value, bare))
+        else:
+            user = split_userinfo(value, bare=bare)[1]
+            found.update([user, user.partition(':')[2]])
     return {text for text in found if len(text) >= _SHORTEST_SECRET}
 
 
@@ -117,6 +126,8 @@ def connection_view(entry: dict) -> dict:
     config, names = hide(entry.get('config') or {})
     secrets = secret_values(entry.get('config') or {})
     out = dict(entry, config=config, secrets_set=names, error=scrub(entry.get('error', ''), secrets))
+    if 'name' in entry:
+        out['name'] = scrub(entry['name'], secrets)             # a connection may be named after its url
     if 'servers' in entry:
         out['servers'] = scrub(entry['servers'], secrets)
     return out
@@ -125,6 +136,6 @@ def connection_view(entry: dict) -> dict:
 def skill_view(skill: dict) -> dict:
     """One skill of ``SkillRegistry.all`` as it may be answered."""
     headers = skill.get('headers') if isinstance(skill.get('headers'), dict) else {}
-    return dict(skill, url=split_userinfo(skill.get('url') or '', bare=True)[0],
+    return dict(skill, url=shown_url(skill.get('url') or '', bare=True),
                 headers={name: '' for name in headers},
                 headers_set=[name for name, value in headers.items() if is_set(value)])

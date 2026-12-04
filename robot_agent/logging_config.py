@@ -14,7 +14,17 @@ import os
 from logging.handlers import RotatingFileHandler
 from pathlib import Path
 
+from .connect import access_log
+from .connect.safe_url import hide_in_text
+
 _INITIALIZED = False
+
+
+class SafeFormatter(logging.Formatter):
+    """No url password or query secret reaches a log line or its traceback."""
+
+    def format(self, record: logging.LogRecord) -> str:
+        return hide_in_text(super().format(record))
 
 
 def setup_logging(log_dir: Path, log_name: str = 'robot_agent') -> logging.Logger:
@@ -29,6 +39,7 @@ def setup_logging(log_dir: Path, log_name: str = 'robot_agent') -> logging.Logge
     if _INITIALIZED:
         return root
 
+    access_log.install()                  # request lines (urllib3, uvicorn) carry no secret
     level_str = os.environ.get('ROBOT_AGENT_LOG_LEVEL', 'INFO').upper()
     level = getattr(logging, level_str, logging.INFO)
 
@@ -36,7 +47,7 @@ def setup_logging(log_dir: Path, log_name: str = 'robot_agent') -> logging.Logge
     log_dir.mkdir(parents=True, exist_ok=True)
     log_file = log_dir / f'{log_name}.log'
 
-    formatter = logging.Formatter(
+    formatter = SafeFormatter(
         '%(asctime)s [%(levelname)s] %(name)s: %(message)s',
         datefmt='%Y-%m-%d %H:%M:%S',
     )

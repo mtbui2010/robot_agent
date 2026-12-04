@@ -7,8 +7,9 @@ import traceback
 
 import requests
 
+from ..connect.echo import clear_error_answer, error_text, sent_secrets
 from ..connect.keyed import SameOriginSession, carries_secret, warn_plain_http
-from ..connect.safe_url import backslash_refusal, split_userinfo
+from ..connect.safe_url import backslash_refusal, shown_url
 from ..logging_config import debug_response_enabled
 from .secret_views import scrub, secret_values
 
@@ -30,8 +31,10 @@ def _send(skill, params: dict):
 
 def _failure(skill, name: str, error: Exception, trace: str) -> dict:
     secrets = secret_values({'url': skill.url, 'headers': skill.headers or {}})
-    message, trace = scrub(str(error), secrets), scrub(trace, secrets)
-    url = split_userinfo(skill.url or '', bare=True)[0]
+    if isinstance(error, requests.exceptions.InvalidHeader):
+        trace = ''                                       # it quotes the header value, escaped
+    message, trace = scrub(error_text(error), secrets), scrub(trace, secrets)
+    url = shown_url(skill.url or '', bare=True)
     logger.error(f"External skill '{name}' ({skill.method} {url}) failed: {message}\n{trace}")
     result = {'isdone': False, 'msg': message}
     if debug_response_enabled():
@@ -48,6 +51,6 @@ def call_http_skill(skill, name: str, params: dict) -> dict:
     try:
         reply = _send(skill, params)
         reply.raise_for_status()
-        return reply.json()
+        return clear_error_answer(reply.json(), sent_secrets(skill.headers, skill.url))
     except Exception as e:
         return _failure(skill, name, e, traceback.format_exc())
