@@ -2,6 +2,7 @@ from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
 
+from ..contract import step_answer
 from ..connect.safe_url import backslash_refusal
 from ..core.secret_keep import keep_skill
 from ..core.secret_views import skill_view
@@ -229,7 +230,7 @@ def execute_skill(name: str, params: dict = {}):
     state = current()
     node = state.dm._ros_node
     begin_run(node)          # a cancel must not leak into the next command
-    return state.sr.execute(name, params, node=node)
+    return step_answer(state.sr.execute(name, params, node=node))
 
 
 def _ros_to_plain(obj):
@@ -285,7 +286,7 @@ def send_to_agent(agent_name: str, params: dict = {}):
     try:
         ret = agent.send(params if params else {})
         if isinstance(ret, dict):
-            return ret
+            return step_answer(ret)
         return {'isdone': True, 'msg': str(ret)}
     except Exception as e:
         return {'isdone': False, 'msg': str(e)}

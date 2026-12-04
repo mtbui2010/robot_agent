@@ -2,6 +2,7 @@ import asyncio, base64, threading, time
 
 from . import estop
 from .run_control import begin_run, cancel_requested, wait_if_paused
+from ..contract import step_answer
 from typing import AsyncIterator, Any
 
 # Direct-mode narration says a step's `inputs` only; these skills' `options` too when they have no
@@ -685,9 +686,9 @@ class UnifiedAgent:
         action = action.replace('!', '').replace('~', '').replace('%', '')     # %: not narrated (run_direct)
 
         with direct_run_scope():        # the registry keeps the holding belief (core/direct_belief.py)
-            result = self.skill_registry.execute(action, params, node=node, log_fn=log_fn)
+            result = step_answer(self.skill_registry.execute(action, params, node=node, log_fn=log_fn))
         action = action.rpartition('->')[2].strip()      # 이동->move: the device agent is 'move'
-        if 'not registered' not in result.get('msg', ''):
+        if 'not registered' not in str(result.get('msg', '')):
             if skip_fail:
                 result['isdone'] = True
             if make_fail:
@@ -708,7 +709,7 @@ class UnifiedAgent:
                 from ..spoken import split_params
                 params, _ = split_params(params)         # the agent gets the real values
                 ret = agent.send(params if params else {})
-            ret  = ret if isinstance(ret, dict) else {'isdone': True, 'data': ret}
+            ret  = step_answer(ret) if isinstance(ret, dict) else {'isdone': True, 'data': ret}  # None: a publisher sent
             if skip_fail:
                 ret['isdone'] = True
             if make_fail:
@@ -745,7 +746,7 @@ class UnifiedAgent:
         except ValueError as e:
             return {'isdone': False, 'msg': str(e)}
         params.update({k: v for k, v in ctx.items() if k != 'node'})
-        return self.skill_registry.execute(action, params, node=node, log_fn=log_fn)
+        return step_answer(self.skill_registry.execute(action, params, node=node, log_fn=log_fn))
 
     def _exec_parallel(self, task_group: list, node: Any, ctx: dict, log_fn=None) -> dict:
         from ..connect.parallel import run_parallel_check

@@ -12,7 +12,7 @@ import logging
 import threading
 import time
 
-from ..contract import SkillResult
+from ..contract import skill_verdict
 from ..skills import in_direct_run
 from ..spoken import split_params
 from .pack import action_rules
@@ -26,7 +26,7 @@ def note_result(skill: str, params: dict, result) -> None:
     """Called by the registry with what a skill itself answered (before the ``!`` / ``~`` markers). Never breaks a run."""
     if not in_direct_run():
         return
-    if not SkillResult.from_legacy(result).ok:      # the contract's reading: {'ok': False} is a failure too
+    if not skill_verdict(result).ok:                # the same verdict as the run's own
         return
     try:
         from ..state import current

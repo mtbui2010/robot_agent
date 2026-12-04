@@ -17,6 +17,7 @@ from __future__ import annotations
 import re
 
 from .. import dialog_agree, dialog_converge, langdata, speech
+from ....contract import SkillResult
 from ...options import NEXT as _NEXT, STOP as _STOP     # the same objects as loop._NEXT / loop._STOP (no private import)
 
 
@@ -50,7 +51,8 @@ class AnswerPhase:
         params.update({k: v for k, v in (("retries", 0), ("lang", lang)) if k in spec.param_names})    # optional params the skill may take
         try:
             r = self.sr.execute(spec.name, params, node, log_fn=log_fn)
-            return str((r or {}).get("text") or (r or {}).get("answer") or "").strip() if (r or {}).get("isdone") else ""
+            heard = SkillResult.from_legacy(r, strict=True).ok
+            return str((r or {}).get("text") or (r or {}).get("answer") or "").strip() if heard else ""
         except Exception:
             return ""
 

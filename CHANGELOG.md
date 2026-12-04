@@ -3,6 +3,15 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (one reading of a skill's answer)
+- **Fix:** a skill answering `{'ok': False}` no longer counts as a successful step: structured and open-loop runs, `&&` groups, plan skills and the CLI stop; `POST /skill/<name>` and `POST /agent/<name>/send` answer `isdone: false`. Sensor reads count `{'ok': True}` as success.
+- New: `contract.skill_verdict` / `contract.step_answer` ([contract](docs/contract.md#failures-and-recovery)).
+- **Behaviour change:** an answer of `None` is a failure everywhere (an `&&` group counted it as success; a single structured step ended the run with an error event).
+- **Behaviour change:** `run_parallel_check` (also used inside pack skills): a call that raises, answers `ok: False` or returns `False` fails the group (before: success).
+- **Behaviour change:** a ROS client / server answer with `ok: false` and no `isdone` is no longer marked `isdone: true`.
+- **Behaviour change:** non-dict answers: structured runs go on with them (before: an error event); in plan skills `''`, `0`, `[]` are successes, as the contract says (before: failures); the CLI exits 0 for `True` / a text; `/skill` and the CLI print them in the `{'isdone', 'msg'}` shape.
+- Old test changed on purpose: `test_direct_holding` (`None` no longer changes the holding belief). `tools/arch_baseline.json` shrunk.
+
 ## 2026-12-04 (plan check; site `.env` limits)
 - **Fix:** after a structured run, `GET /agent/world` and the `world` events say what the hand holds also for packs without an `apply_skill_effect` hook ([docs/guard.md](docs/guard.md)).
 - **New:** `POST /plan/check` ([docs/plan_check.md](docs/plan_check.md)): would a structured plan work on this robot; read only, guarded like every command.

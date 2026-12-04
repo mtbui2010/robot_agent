@@ -32,6 +32,7 @@ import re
 import threading
 import time
 
+from ..contract import step_answer
 from ..safe_parse import parse_kwargs
 
 logger = logging.getLogger(__name__)
@@ -309,9 +310,7 @@ def run_plan_skill(registry, skill, params: dict, node=None, log_fn=None) -> dic
                 p.update({k: v for k, v in ctx.items() if k != 'node'})
                 name = _bare(action)
                 _trace_carried(skill.name, i, len(steps), name, own, p, origin, log)
-                ret = registry.execute(name, p, node=node, log_fn=log_fn)
-                if not isinstance(ret, dict):
-                    ret = {'isdone': bool(ret)}
+                ret = step_answer(registry.execute(name, p, node=node, log_fn=log_fn))
                 if 'not registered' not in str(ret.get('msg', '')):
                     if '!' in action:
                         ret['isdone'] = True

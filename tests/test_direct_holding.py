@@ -71,7 +71,7 @@ def test_a_failed_or_cancelled_step_after_a_pick_keeps_the_object(robot, after):
 
 @pytest.mark.parametrize('answer, succeeded', [
     ({'ok': False, 'code': 'grasp', 'msg': 'stuck'}, False), ({'ok': False}, False), ({'isdone': False}, False),
-    (False, False), ({'ok': True}, True), ({'isdone': True}, True), ({}, True), (True, True), (None, True), ('done', True),
+    (False, False), ({'ok': True}, True), ({'isdone': True}, True), ({}, True), (True, True), (None, False), ('done', True),
 ])
 def test_success_is_what_the_contract_reads_from_the_answer(robot, monkeypatch, answer, succeeded):
     # called as the registry calls it, so that answers a run itself cannot take (not a dict) are covered too

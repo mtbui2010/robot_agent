@@ -140,10 +140,26 @@ Skills that still return `{'isdone': False, 'msg': ...}` go through
   is the only place in the codebase that holds these string heuristics.
 - `from_legacy` also accepts switchbot-style `{'ok', 'code'}` results, `bool`,
   `str` and `None`.
+- With both flags, `isdone` counts.
 - `strict=True` turns `None`, or a dict with neither flag, into a failure.
-  That matches the planner's verdict; the direct path counts them as success.
+  That is the planner's verdict, also for a sensor skill it reads.
 
 `to_legacy()` gives back the `{'isdone', 'msg', ...}` dict the loops read.
+
+Everyone else who runs a skill (structured and open-loop runs, `&&` groups, plan
+skills, `POST /skill/<name>`, the CLI, run records) reads the answer with
+`skill_verdict(raw)` / `step_answer(raw)` (`contract/verdict.py`):
+
+| answer | verdict |
+|---|---|
+| `isdone` / `ok` false (or `None`), `False`, a failed `SkillResult`, `None` | failure; the plan stops |
+| `isdone` / `ok` true, `True`, a text, other values, a dict with neither flag | success (the planner: see `strict`) |
+
+`step_answer` makes a failure say `isdone: False` and leaves a successful dict as
+it is. `!` / `~` are applied after it. Two exceptions, both for device commands:
+a device agent that returns nothing (a publisher) has sent, and inside
+`run_parallel_check` a call returning `None` does not fail the group (one that
+raises does). A ROS client / server answer without `isdone` gets it from `ok`.
 
 `RecoveryPolicy().decide(code, attempts)` gives a `Recovery`
 (`stop`, `wait_health`, `health_check`, `reapproach`, `continue_search`,

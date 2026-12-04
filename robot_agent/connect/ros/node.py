@@ -28,6 +28,7 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
 
+from ...contract import SkillResult
 from ...contract.bus import BusEstopped
 from .. import stop_gate
 from ..helpers import Timer, data_info, printif, strftime, update_dict
@@ -166,9 +167,8 @@ class NodeAgent:
         """Format response data to ensure it includes an 'isdone' key."""
         if not isinstance(ret_data, dict):
             return {'isdone': True, 'ret': ret_data}
-        if 'isdone' in ret_data:
-            return ret_data
-        ret_data['isdone'] = True
+        if 'isdone' not in ret_data:
+            ret_data['isdone'] = SkillResult.from_legacy(ret_data).ok      # {'ok': False} is not done
         return ret_data
 
     def get(self, data={}, **kwargs):

@@ -527,8 +527,8 @@ def observed_skill(name: str, params: Any, fn: Callable[[], Any]) -> Any:
         raise
     _TLS.skill_depth = depth
     try:
-        from ..contract import SkillResult
-        sr = SkillResult.from_legacy(out)
+        from ..contract import skill_verdict
+        sr = skill_verdict(out)
         res = {'ok': sr.ok, 'code': sr.code.value if sr.code else None, 'msg': sr.msg}
     except Exception:
         res = {'ok': None}
