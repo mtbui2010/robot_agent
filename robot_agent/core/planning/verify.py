@@ -144,8 +144,10 @@ class StepVerifier:
         out: list[VerifyResult] = []
 
         # ── Layer 1: skill isdone (always, cheapest) ──────────────────────────
-        verdict = SkillResult.from_legacy(skill_result, strict=True)
-        ok1, msg = verdict.ok, verdict.msg
+        if isinstance(skill_result, SkillResult):
+            ok1, msg = skill_result.ok, skill_result.msg
+        else:
+            ok1, msg = bool(skill_result.get('isdone')), skill_result.get('msg', '')
         out.append(VerifyResult('isdone', ok1, msg))
         if not ok1:
             return out  # short-circuit: physical failure → caller replans
@@ -203,7 +205,7 @@ class StepVerifier:
                                         unknown=True))
                 continue
             data = r.data if isinstance(r, SkillResult) else dict(r or {})
-            ok = SkillResult.from_legacy(r, strict=True).ok
+            ok = r.ok if isinstance(r, SkillResult) else bool(data.get('isdone'))
             code = FailureCode.try_parse(getattr(r, 'code', None) or data.get('code')) if not ok else None
             if code in _SENSOR_BROKEN:
                 # the sensor itself failed (a device fault, a timeout): that is no reading, so it neither confirms

@@ -48,6 +48,12 @@ def _encode_log_image(img: Any) -> str | None:
     return None
 
 
+def _flagged(answer):
+    """A dict answer with its failure said in ``isdone``. Anything else is left alone: a plan cannot read it and the
+    run ends with an error (a direct step) or the group's verdict decides (``run_parallel_check``)."""
+    return step_answer(answer) if isinstance(answer, dict) else answer
+
+
 def _emit_world(emit, node, skill=None, params=None, result=None) -> None:
     """Update the persisted WorldState and emit a ``world`` event so the
     dashboard's Robot State panel stays current in the open-loop / direct paths
@@ -686,9 +692,9 @@ class UnifiedAgent:
         action = action.replace('!', '').replace('~', '').replace('%', '')     # %: not narrated (run_direct)
 
         with direct_run_scope():        # the registry keeps the holding belief (core/direct_belief.py)
-            result = step_answer(self.skill_registry.execute(action, params, node=node, log_fn=log_fn))
+            result = _flagged(self.skill_registry.execute(action, params, node=node, log_fn=log_fn))
         action = action.rpartition('->')[2].strip()      # 이동->move: the device agent is 'move'
-        if 'not registered' not in str(result.get('msg', '')):
+        if 'not registered' not in result.get('msg', ''):
             if skip_fail:
                 result['isdone'] = True
             if make_fail:
@@ -709,7 +715,7 @@ class UnifiedAgent:
                 from ..spoken import split_params
                 params, _ = split_params(params)         # the agent gets the real values
                 ret = agent.send(params if params else {})
-            ret  = step_answer(ret) if isinstance(ret, dict) else {'isdone': True, 'data': ret}  # None: a publisher sent
+            ret  = step_answer(ret) if isinstance(ret, dict) else {'isdone': True, 'data': ret}
             if skip_fail:
                 ret['isdone'] = True
             if make_fail:
@@ -746,7 +752,8 @@ class UnifiedAgent:
         except ValueError as e:
             return {'isdone': False, 'msg': str(e)}
         params.update({k: v for k, v in ctx.items() if k != 'node'})
-        return step_answer(self.skill_registry.execute(action, params, node=node, log_fn=log_fn))
+        answer = self.skill_registry.execute(action, params, node=node, log_fn=log_fn)
+        return step_answer(answer) if answer is None else _flagged(answer)      # None fails an && group too
 
     def _exec_parallel(self, task_group: list, node: Any, ctx: dict, log_fn=None) -> dict:
         from ..connect.parallel import run_parallel_check

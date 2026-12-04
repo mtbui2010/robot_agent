@@ -147,19 +147,26 @@ Skills that still return `{'isdone': False, 'msg': ...}` go through
 `to_legacy()` gives back the `{'isdone', 'msg', ...}` dict the loops read.
 
 Everyone else who runs a skill (structured and open-loop runs, `&&` groups, plan
-skills, `POST /skill/<name>`, the CLI, run records) reads the answer with
-`skill_verdict(raw)` / `step_answer(raw)` (`contract/verdict.py`):
+skills, `POST /skill/<name>`, the CLI, run records) reads a **dict** answer with
+`skill_verdict(raw)` / `step_answer(raw)` (`contract/verdict.py`): `isdone`, else
+`ok`, else success. A failure then says `isdone: False` and the plan stops. `!` /
+`~` are applied after it. A sensor read says yes only with a truthy `isdone`, or
+without that key `ok` exactly `True` (`confirmed(raw)`).
 
-| answer | verdict |
-|---|---|
-| `isdone` / `ok` false (or `None`), `False`, a failed `SkillResult`, `None` | failure; the plan stops |
-| `isdone` / `ok` true, `True`, a text, other values, a dict with neither flag | success (the planner: see `strict`) |
+An answer that is **not a dict** is not made a success where it was not one:
 
-`step_answer` makes a failure say `isdone: False` and leaves a successful dict as
-it is. `!` / `~` are applied after it. Two exceptions, both for device commands:
-a device agent that returns nothing (a publisher) has sent, and inside
-`run_parallel_check` a call returning `None` does not fail the group (one that
-raises does). A ROS client / server answer without `isdone` gets it from `ok`.
+| path | `True`, a text, a successful `SkillResult` | `None`, `False`, `''`, `0`, `[]` |
+|---|---|---|
+| structured step, also with `!` | the run ends with an error | the run ends with an error |
+| `&&` group of a run | structured: the group fails; open loop: success | the group fails; open loop: `''`, `0`, `[]` count as success (as before) |
+| plan skill step | success (its truth value) | failure (`!` ignores it) |
+| CLI | exit 1 | exit 1 |
+| `POST /skill/<name>` | returned as it is | `None` / `False`: `{isdone: false}` |
+
+Device commands: a device agent that returns nothing (a publisher) has sent, and
+inside `run_parallel_check` a call returning `None` does not fail the group (one
+that raises, returns `False` or says `ok: False` does). A ROS client / server
+answer without `isdone` gets it from `ok`.
 
 `RecoveryPolicy().decide(code, attempts)` gives a `Recovery`
 (`stop`, `wait_health`, `health_check`, `reapproach`, `continue_search`,

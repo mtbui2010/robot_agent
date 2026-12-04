@@ -310,7 +310,8 @@ def run_plan_skill(registry, skill, params: dict, node=None, log_fn=None) -> dic
                 p.update({k: v for k, v in ctx.items() if k != 'node'})
                 name = _bare(action)
                 _trace_carried(skill.name, i, len(steps), name, own, p, origin, log)
-                ret = step_answer(registry.execute(name, p, node=node, log_fn=log_fn))
+                ret = registry.execute(name, p, node=node, log_fn=log_fn)
+                ret = step_answer(ret) if isinstance(ret, dict) else {'isdone': bool(ret)}
                 if 'not registered' not in str(ret.get('msg', '')):
                     if '!' in action:
                         ret['isdone'] = True
