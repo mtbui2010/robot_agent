@@ -1,3 +1,5 @@
+import contextlib
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
@@ -258,26 +260,35 @@ def get_from_agent(agent_name: str):
     agent = node.agents.get(agent_name)
     if agent is None:
         raise HTTPException(status_code=404, detail=f'No device agent "{agent_name}"')
-    from ..core import estop
+    from ..core import direct_command, estop
     # get() of a service / action client sends a request, which may start motion
-    if estop.latched() and 'client' in getattr(agent, 'conn_type', ''):
+    client = 'client' in getattr(agent, 'conn_type', '')
+    if estop.latched() and client:
         raise HTTPException(status_code=409, detail=f'{agent_name}: the emergency stop is latched; clear it first')
-    try:
-        value = agent.get()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    with direct_command.scope(agent_name) if client else contextlib.nullcontext() as refused:
+        if refused:
+            raise HTTPException(status_code=409, detail=refused['msg'])
+        try:
+            value = agent.get()
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
     return {'value': _serialize_result(_ros_to_plain(value))}
 
 
 @router.post('/agent/{agent_name}/send')
 def send_to_agent(agent_name: str, params: dict = {}):
-    from ..core import estop
-    from ..core.run_control import begin_run
+    from ..core import direct_command, estop
     if estop.latched():                     # a direct device command does not go through the skill registry
         return estop.refusal(agent_name)
     node = current().dm._ros_node
     if node is None:
         return {'isdone': False, 'msg': 'No ROS node available'}
+    with direct_command.scope(agent_name) as refused:     # nor past the pack's say on who may move
+        return refused if refused else _send_direct(node, agent_name, params)
+
+
+def _send_direct(node, agent_name: str, params: dict) -> dict:
+    from ..core.run_control import begin_run
     begin_run(node)          # a cancel must not leak into the next command
     agent = node.agents.get(agent_name)
     if agent is None:

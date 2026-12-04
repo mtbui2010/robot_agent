@@ -29,7 +29,7 @@ import os
 import threading
 import time
 
-from . import estop
+from . import direct_command, estop
 
 _CANCEL = threading.Event()
 _LOCK = threading.Lock()
@@ -302,6 +302,9 @@ def begin_run(node=None) -> None:
             run = None
         # a cancelled run and the emergency-stop latch keep the cancel flags up
         if estop.latched() or (run is not None and run.cancel_requested):
+            return
+        # so does a Cancel that a running owner of the motion (the pack's motion_owned) has not finished obeying
+        if _CANCEL.is_set() and direct_command.motion_owned():
             return
         _CANCEL.clear()
         _END_DIALOG.clear()

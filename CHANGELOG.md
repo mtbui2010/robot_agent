@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## Motion ownership hooks (not merged; on kc3-lock)
+- **New:** optional pack hooks `command_scope(name)` and `motion_owned()` ([docs/safety.md](docs/safety.md)): a pack can refuse direct device commands while something owns the robot's motion. A pack without them: no change.
+
 ## kcare Isaac fixes (not merged; on kc2-issac2)
 - **Fix:** a node without ROS topics (a sim's own node) counts as no ROS: `GET /teleop` and `GET /recorder` answered 500 and every teleop stop logged a warning.
 

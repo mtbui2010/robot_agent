@@ -211,6 +211,12 @@ A run the stop ends says so: its `stopped` / `done` events carry `msg: "Stopped 
 `code: "estop"` (also when the latch was cleared before the run ended). A user's cancel keeps
 `"Cancelled by user"`. Run records written by a loop before the event leaves it keep the loop's own words.
 
+**A pack that owns its motion** (for example while a policy drives it) has two optional hooks, used by
+`core/direct_command.py`: `command_scope(name)`, a context manager around every command that goes to a device agent
+without a skill (`POST /agent/<name>/send`, a client agent's `GET`, answered 409, and a plan step naming an agent) that
+yields None or the refusal to answer; and `motion_owned()`, while true a new command does not clear a pending Cancel.
+The emergency stop asks neither.
+
 Who may release the latch: the same callers as for any command, [Who may command](#who-may-command); pressing the stop is
 open to every origin and address. The dashboard asks the operator to have the robot in sight; the server cannot check that.
 
