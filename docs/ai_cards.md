@@ -22,7 +22,7 @@ A card is an AI connection of the location whose id is the card's name (`connect
 
 * Kinds (`type`): `vlms` (text and images), `visions`, `voices` (speech to text), `vlas` (new).
 * A line (`servers[i]`): `url`, `model`, `enabled`; `vlms` also `provider`, `api_key_env` (the NAME of the variable,
-  never the key). Advanced, optional: `num_ctx`, `keep_alive`, `timeout`, `think`, `slow_sec`.
+  never the key; see "Cloud keys"). Advanced, optional: `num_ctx`, `keep_alive`, `timeout`, `think`, `slow_sec`.
 * Order of the lines is the priority. A line that cannot be reached, times out or fails with a server error is skipped
   for `cooldown_sec` (60). "Nothing found" is an answer, not a failure. The card is `warn` while a later line serves.
 * Every card has at least one line; to switch a card off, disable its lines.
@@ -111,11 +111,31 @@ merges again, so a card the user deleted or renamed stays so.
 
 `Card` = `{name, kind, locked, skills: [], aliases: [], level: ok|warn|error|unknown, using: int|null,
 overridden_by: str|null, servers: [{url, model, provider, api_key_env, enabled, num_ctx, keep_alive, timeout, think,
-status, error, last_sec}]}`. `overridden_by` also names a per-language model option (`understand_model_lang`, `dialog_model_lang`). A line also carries every other stored setting (`slow_sec`, ...; never a key); `PUT` keeps
-what it gets except `status`, `error`, `last_sec`, so reading a card and saving it changes nothing. A locked card that does not exist yet is in `cards` with `servers: []`, level `error`.
+status, error, last_sec, key_set}]}`. `overridden_by` also names a per-language model option (`understand_model_lang`, `dialog_model_lang`). A line also carries every other stored setting (`slow_sec`, ...; never a key); `PUT` keeps
+what it gets except `status`, `error`, `last_sec`, `key_set`, so reading a card and saving it changes nothing. A locked card that does not exist yet is in `cards` with `servers: []`, level `error`.
+`last_sec` is the time of a real call or load only: `status: ok` with `last_sec: null` means the server answered a
+probe and the line has not been called or loaded. A line the SAGE planner talks to itself is recorded like any call.
 The card is `warn` while another line than the first in the list serves (also when the first is disabled).
 `url` is a full url; the dashboard edits it as host and port. Names: `[a-z0-9_-]`, 1 to 40 characters, and not the id
 of a connection that is not a card. Refusals answer `ok: false` with a sentence a user can act on.
+
+### Cloud keys
+
+A line in `PUT /ai/cards/{name}` may carry `api_key`, **write-only**: a non-empty value sets the key, absent or `""`
+keeps what is there. The dashboard shows a set key as `****` (from `key_set`) and never sends `****` back.
+
+* Lines that take a key: `vlms` with provider `openai`, `gemini` or `anthropic`, and `voices`. Any other line with an
+  `api_key` is refused.
+* It is stored in the location's `.env` under the line's `api_key_env`; without one the line gets the default name:
+  `OPENAI_API_KEY`, `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `WHISPER_API_KEY` (voices). It works at once (no restart)
+  and is read again at the next start. Lines (of any card) with the same name share the key.
+* A name used to store a key is upper case and ends in `_KEY` (so `_API_KEY` too) or `_TOKEN`, so that a card cannot
+  overwrite `PATH` or another variable. The value is one line of visible ASCII without spaces; two lines of one save
+  cannot give one name two values.
+* The key is never in `connections.json` or `ai_cards.json`, never in an answer, a log or an error text.
+* `GET` lines carry `key_set: bool`: the variable the line reads has a value (`false` for a line that takes no key).
+
+### Access and model lists
 
 Access: writing, and `GET /ai/models` (the request chooses the address the robot calls), are for the robot computer
 and an allowed page only, like every change of a connection (safety.md "Who may command"). Reading the cards is open.

@@ -30,6 +30,12 @@ Contract: [ai_cards.md](ai_cards.md). Replaces `SERVER_CONFIGS` of [MAP.md](MAP.
     locations is rewritten (kcare's tracked `connections.json` never).
 24. The migration of old connections runs once per location; it moves only the connection in use.
 
+## Decisions after the live check (2026-12-04, owner)
+
+25. A cloud key can be pasted in a card (write-only `api_key`, shown as `****`), stored in the location's `.env`
+    ([contract "Cloud keys"](ai_cards.md#cloud-keys)).
+26. `last_sec` is set by a real call or load only; the planner's own calls are recorded on its card line.
+
 ## Streams
 
 | Stream | Repo / worktree | Owns |
