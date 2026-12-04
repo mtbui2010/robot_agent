@@ -3,6 +3,14 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-04 (secret guard, every robot)
+Details: [docs/secrets.md](docs/secrets.md).
+- **Behaviour change:** only allowed variables are sent as keys (vendor names, `WHISPER_API_KEY`, `AI_*_KEY` / `_TOKEN`, `AI_KEY_NAMES`); a vendor's key goes only to its vendor. Cards and older connections: a proxy or self-hosted server that used a vendor name needs an `AI_*` name.
+- **API change:** no answer holds a stored secret (`/connects`, `/skills`, `/skill-configs`, `/ai/cards`, `/diagnostics`, `/agent/llm-config`, run records). New: `secrets_set`, `headers_set`, `clear_secrets`; a save keeps what it does not replace; a changed server drops it.
+- **Behaviour change:** error messages of `/ai/*` and `/connects*` name the field, never the typed value.
+- **Behaviour change:** an HTTP connection or skill with a token or header follows a redirect only to the same scheme, host and port.
+- Old tests changed on purpose: `test_ai_cards_keys` and `test_ai_cards_security` (key names are now `AI_*`; another variable is saved with a warning instead of refused; messages no longer repeat the name), `test_keyed_requests_redirect` (a test host gets an `AI_*` key, not OpenAI's), `test_ai_cards_api` (the warning no longer repeats the model), `test_observe_api` (`GET /skills` has `headers_set`).
+
 ## 2026-12-04 (AI role cards: cloud keys and fixes after the live check)
 - New (cards): a line of `PUT /ai/cards/{name}` takes a write-only `api_key`, kept in the location's `.env` only and read again at start; lines report `key_set` ([contract](docs/ai_cards.md#cloud-keys)).
 - **Security (cards):** a line sends a key only to an https url (http: this machine) and only from a `*_KEY` / `*_TOKEN` variable; secret fields of server lines are never stored; a location switch takes back the old site's `.env` variables. Every robot: `.env` is written 0600 / its old mode, one write at a time.

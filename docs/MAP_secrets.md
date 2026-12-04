@@ -55,6 +55,19 @@ other fields): name the field and the expected form.
 A new question: take the safer choice and record it here. Stop only for something that cannot be undone. If `main`
 moves, merge it into the branch and test again.
 
+## Choices made while working (core)
+No change to the wire contract. Added where the decisions were silent (the safer choice):
+- `apikey` is hidden like `api_key`; `/agent/llm-config` and records still drop `key`.
+- `/skill-configs` (all four routes) hides and keeps by the same rule; no `secrets_set`, no `clear_secrets` there.
+- A changed `provider` (cards, lines) or `llm` backend `name` counts as a changed server.
+- `api_key_env` / `token_env` stay when a save leaves them out (same server); `""` removes them.
+- `AI_KEY_NAMES` in a site's `.env` is ignored: only the machine's environment counts.
+- A pasted key that could not be sent is refused (not stored).
+- `token_env` of an HTTP connection: only the vendor rule applies; other names are not restricted.
+- A url password counts as a secret for redirects; the plain-http warning covers any non-loopback host.
+- `POST /connects` of an existing id keeps secrets like `PUT`.
+- Contract note: skill listing has no flag for a url's `user:pass@`; saving the shown url keeps it.
+
 ## Not in scope
 `.env` line endings; moving secrets to another store; a login for the API.
 

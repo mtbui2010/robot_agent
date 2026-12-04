@@ -129,14 +129,14 @@ keeps what is there. The dashboard shows a set key as `****` (from `key_set`) an
 * It is stored in the location's `.env` under the line's `api_key_env`; without one the line gets the default name:
   `OPENAI_API_KEY`, `GOOGLE_API_KEY`, `ANTHROPIC_API_KEY`, `WHISPER_API_KEY` (voices). It works at once (no restart)
   and is read again at the next start. Lines (of any card) with the same name share the key.
-* A name used to store a key is upper case and ends in `_KEY` (so `_API_KEY` too) or `_TOKEN`, so that a card cannot
-  overwrite `PATH` or another variable. The value is one line of visible ASCII without spaces; two lines of one save
+* Only an allowed key variable is read or stored ([secrets.md](secrets.md)): the vendors' names, `WHISPER_API_KEY`,
+  `AI_*_KEY` / `AI_*_TOKEN`, or one listed in `AI_KEY_NAMES`. The value is one line of visible ASCII without spaces; two lines of one save
   cannot give one name two values; a value of only `*` (the mask) is refused.
 * The key is never in `connections.json` or `ai_cards.json`, never in an answer, a log or an error text. A server line
   field `api_key`, `token`, `key` or `authorization` is dropped before anything is stored.
-* Where a key may go (a save refuses, and nothing is sent): a cloud `vlms` line, and a `voices` line naming a variable,
-  reads only a variable of the name form above (also without a new key), and its `url`, when given, is `https`, or
-  plain `http` to this machine only.
+* Where a key may go: the `url` of a line that is sent a key, when given, is `https`, or plain `http` to this machine
+  only (a save refuses). A vendor's key goes only to that vendor. A line with another variable or address is saved with
+  a warning and its key is not sent; a new key for such a line is refused.
 * A request that carries a key follows no redirect: it fails and asks for the server's final url.
 * A new `.env` is readable by its user only (0600); an existing one keeps its mode. A location switch takes back the
   variables of the site left.

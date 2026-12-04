@@ -31,6 +31,7 @@ Core design:
 - [guard.md](guard.md): precondition layers (gate, per-step guard, skill), reconcile with the sensors, provenance
 - [search.md](search.md): search with a belief: location prior, one LLM ranking per object, searched places as a hard constraint
 - [ai_cards.md](ai_cards.md): AI role cards (named server lists), `ai()`, `AI_CARDS`, migration, the `/ai` API
+- [secrets.md](secrets.md): keys, tokens and passwords: allowed key variables, what answers hide, saving back, redirects
 - [server_warmup.md](server_warmup.md): the core skill `warmup_servers`
 - [observe.md](observe.md): RunRecord, metrics line, replay CLI, `ROBOT_AGENT_DATA_DIR`, `/ws/agent` event schema
 - [trace.md](trace.md): the run trace of option `trace` (one JSONL per run: events, lab entries, LLM calls, recovery decisions), schema 1
