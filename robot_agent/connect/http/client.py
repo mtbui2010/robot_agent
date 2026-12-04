@@ -6,6 +6,18 @@ from ..safe_url import backslash_refusal
 from ..transport import BaseTransport
 
 
+def _with_params(url: str, params) -> str:
+    """*url* as it is sent with *params*; unchanged when it cannot be built (the request then fails by itself)."""
+    if not params:
+        return url
+    prepared = requests.PreparedRequest()
+    try:
+        prepared.prepare_url(url, params)
+    except (requests.RequestException, ValueError):
+        return url
+    return prepared.url
+
+
 class HttpClient(BaseTransport):
     """Generic HTTP/REST client with an Inferix inference helper.
 
@@ -100,11 +112,13 @@ class HttpClient(BaseTransport):
 
     def _secrets_of(self, target: str, call: dict) -> list:
         """What this call sends as a secret."""
-        return sent_secrets({**self.session.headers, **(call.get('headers') or {})}, target)
+        headers = {**self.session.headers, **(call.get('headers') or {})}
+        return sent_secrets(headers, _with_params(target, call.get('params')))
 
     def _session_for(self, target: str, call: dict) -> requests.Session:
         """The session of one call: headers, auth, cookies or a secret url given to the call stay on its server too."""
-        if not carries_secret(target, call.get('headers'), call.get('auth') or call.get('cookies')):
+        url = _with_params(target, call.get('params'))            # a secret may be in `params` only
+        if not carries_secret(url, call.get('headers'), call.get('auth') or call.get('cookies')):
             return self.session
         refused = backslash_refusal(target, True)
         if refused:

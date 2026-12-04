@@ -119,21 +119,22 @@ def _same_item(item, olds: list, position: int, same_length: bool):
     return _pick(found, olds, position, same_length)
 
 
-def _keep_item(item, stored, clear, name: str):
+def _keep_item(item, stored, clear, name: str, key: str = ''):
     if isinstance(item, dict) and isinstance(stored, dict):
         return _keep(item, stored, clear, name)
     if isinstance(item, list) and isinstance(stored, (list, tuple)):
-        return _keep_list(item, stored, clear, name)
+        return _keep_list(item, stored, clear, name, key)
     if isinstance(item, str):
-        return _keep_url(item, stored, '', clear, name)
+        return _keep_url(item, stored, key, clear, name)
     return item
 
 
-def _keep_list(new: list, old: list, clear, prefix: str) -> list:
+def _keep_list(new: list, old: list, clear, prefix: str, key: str = '') -> list:
+    """*key*: the field holding the list; its items are read as that field (a url list without a scheme)."""
     out = []
     for position, item in enumerate(new):
         found = _same_item(item, old, position, len(new) == len(old))
-        out.append(item if found is None else _keep_item(item, old[found], clear, f'{prefix}.{found}'))
+        out.append(item if found is None else _keep_item(item, old[found], clear, f'{prefix}.{found}', key))
     return out
 
 
@@ -158,13 +159,13 @@ def _keep_url(value: str, stored, key: str, clear=(), name: str = '') -> str:
     return split_query(stored)[0] if 'query' in cleared else stored
 
 
-def _keep_child(value, stored, moved: bool, clear, name: str):
+def _keep_child(value, stored, moved: bool, clear, name: str, key: str):
     """A nested section or list. One that names no server itself shares the fate of the level above."""
     if moved and not address(value) and not address(stored):
         stored = None
     if isinstance(value, dict):
         return _keep(value, stored if isinstance(stored, dict) else {}, clear, name)
-    return _keep_list(value, stored if isinstance(stored, (list, tuple)) else [], clear, name)
+    return _keep_list(value, stored if isinstance(stored, (list, tuple)) else [], clear, name, key)
 
 
 def _keep(new: dict, old: dict, clear, prefix: str = '') -> dict:
@@ -184,7 +185,7 @@ def _keep(new: dict, old: dict, clear, prefix: str = '') -> dict:
         elif low == HEADERS:
             _connection_headers(out, key, beside, clear, name)
         elif isinstance(value, (dict, list)):
-            out[key] = _keep_child(value, stored, moved, clear, name)
+            out[key] = _keep_child(value, stored, moved, clear, name, low)
         elif isinstance(value, str):
             out[key] = _keep_url(value, stored, low, clear, name)
     return out

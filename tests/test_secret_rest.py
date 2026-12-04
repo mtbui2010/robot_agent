@@ -386,3 +386,41 @@ def test_an_sdk_error_that_quotes_the_key_is_cleaned():
     with pytest.raises(SdkError):
         with without_key(HDR):
             raise SdkError('server is down')
+
+
+# ── review follow-ups ────────────────────────────────────────────────────────
+
+def test_a_scheme_less_url_in_a_list_keeps_its_query_secret_on_save_back():
+    stored = {'urls': [f'srv:1/x?key={QKEY}'], 'a': {'hosts': [[f'srv:2?token={QKEY}']]}}
+    shown = hide(stored)[0]
+    assert QKEY not in json.dumps(shown)
+    assert keep(shown, stored) == stored
+    assert keep(shown, stored, ['urls.0.query'])['urls'] == ['srv:1/x']
+
+
+def test_a_secret_in_params_is_not_redirected_elsewhere(serve, capsys):
+    other = serve()
+    first = serve(lambda h: (307, {'Location': f'{other.url}/there'}, ''))
+    client = HttpClient(url='')
+    assert client.send({}, url=f'{first.url}/x', params={'api_key': QKEY}) is None
+    assert other.seen == [] and QKEY not in capsys.readouterr().out
+
+
+def test_bytes_list_and_argumentless_log_lines_are_cleaned():
+    access_log.install()
+    seen = _Lines()
+    logger = logging.getLogger('uvicorn.error')
+    level = logger.level
+    logger.addHandler(seen)
+    logger.setLevel(1)
+    try:
+        logger.info('path %s', f'/x?k={QKEY}'.encode())
+        logger.info('paths %s', [f'/x?k={QKEY}', (b'authorization', HDR.encode())])
+        logger.info(f'GET /x?other={QKEY} from http://u:{HDR}@s/')
+        logger.warning(RuntimeError(f'failed: /x?api_key={QKEY}'))
+        logger.info('ready? yes')
+    finally:
+        logger.removeHandler(seen)
+        logger.setLevel(level)
+    text = '\n'.join(seen.lines)
+    assert QKEY not in text and HDR not in text and 'ready? yes' in text
