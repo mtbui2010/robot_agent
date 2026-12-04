@@ -10,8 +10,9 @@ from . import declared as D
 from . import models
 from .names import KINDS, LOCKED_CARDS, MAIN_LLM, RESERVED_KINDS, valid_name
 
-LINE_KEYS = ('url', 'model', 'provider', 'api_key_env', 'enabled', 'num_ctx', 'keep_alive', 'timeout', 'think',
-             'slow_sec')
+LINE_KEYS = ('url', 'model', 'provider', 'api_key_env', 'enabled', 'num_ctx', 'keep_alive', 'timeout', 'think')
+VIEW_KEYS = ('status', 'error', 'last_sec')             # runtime state: shown, never saved
+SECRET_KEYS = ('api_key',)                              # never shown, never saved
 NUMBERS = {'num_ctx': int, 'timeout': float, 'slow_sec': float}
 ENV_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # steps whose model an env variable or the manifest's planner.* key may name (it wins over the card)
@@ -22,7 +23,9 @@ OVERRIDE_KEYS = {step: f'{step}_model' for step in ('understand', 'translate', '
 def _line_view(line: dict, state: Optional[Any] = None, kind: str = '') -> dict:
     enabled = bool(line.get('enabled', True))
     status = (state.status if state else 'unknown') if enabled else 'off'
-    view = {key: line.get(key) for key in LINE_KEYS if key != 'slow_sec'}
+    view = {key: line.get(key) for key in LINE_KEYS}
+    # every other stored setting goes out too (slow_sec, ...), so that a save of what was read keeps it
+    view.update({k: v for k, v in line.items() if k not in SECRET_KEYS})
     view.update(enabled=enabled, provider=_pool.provider_of(line) if kind == 'vlms' else None, status=status,
                 error=state.error if state else '', last_sec=state.last_sec if state else None)
     return view
@@ -95,7 +98,7 @@ def _clean_line(kind: str, raw: Any) -> dict:
         raise ValueError('every server must be an object')
     if raw.get('api_key'):
         raise ValueError('never send the key itself: put the NAME of the environment variable in api_key_env')
-    line = {k: raw[k] for k in LINE_KEYS if raw.get(k) not in (None, '')}
+    line = {k: v for k, v in raw.items() if k not in VIEW_KEYS + SECRET_KEYS and v not in (None, '')}
     if line.get('api_key_env') and not ENV_NAME.fullmatch(str(line['api_key_env'])):
         raise ValueError('api_key_env is the name of an environment variable (letters, digits, _), not the key')
     for key, number in NUMBERS.items():
@@ -110,8 +113,7 @@ def _clean_line(kind: str, raw: Any) -> dict:
     if line.get('url') and models.url_error(line['url']):
         raise ValueError(models.url_error(line['url']))
     if kind != 'vlms':
-        line.pop('provider', None)
-        line.pop('api_key_env', None) if kind != 'voices' else None
+        line.pop('provider', None)                      # only an LLM line has one
     return line
 
 

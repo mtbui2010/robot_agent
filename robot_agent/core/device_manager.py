@@ -5,8 +5,6 @@ from typing import Any, Literal, Optional
 
 from ..connect import codecs as _codecs
 from ..connect import legacy as _legacy
-from .ai_cards import boot as _boot
-from .ai_cards import declared as _declared
 from .ai_cards.names import LOCKED_CARDS, MAIN_LLM
 from .shared_json import SharedJson, keyed, merge_list
 
@@ -338,10 +336,15 @@ class DeviceManager:
         with self._lock:
             self._connects[agent_name] = entry
         if conn_type in POOL_KINDS and not self._loading:
-            _declared.undismiss(self._data_dir, agent_name)         # the user has the card again
+            self._keep_card(agent_name)                             # the user has the card (again)
         self._invalidate_status()
         self._save()
         return agent_name, error
+
+    def _keep_card(self, name: str) -> None:
+        """A card that exists is no longer dismissed."""
+        from .ai_cards import declared as _declared
+        _declared.undismiss(self._data_dir, name)
 
     @staticmethod
     def _connect_pool(entry: 'ConnectEntry', config: dict) -> None:
@@ -403,6 +406,7 @@ class DeviceManager:
                 return False
             entry = self._connects.pop(cid)
         if entry.type in POOL_KINDS:
+            from .ai_cards import declared as _declared
             _declared.dismiss(self._data_dir, self.robot_pkg, cid)      # deleted or renamed: do not create it again
         if self._ros_node is not None and entry.type in ('ros_service', 'ros_topic', 'ros_action'):
             self._ros_node.agents.pop(cid, None)
@@ -475,6 +479,7 @@ class DeviceManager:
             return {cid: e.type for cid, e in self._connects.items()}
 
     def declared_cards(self) -> dict:
+        from .ai_cards import declared as _declared
         return _declared.declared_cards(self.robot_pkg)
 
     @property
@@ -780,6 +785,7 @@ class DeviceManager:
         if data is not None and not isinstance(data, list):
             return data
         try:
+            from .ai_cards import boot as _boot    # lazy: it loads the HTTP client
             wanted = _boot.prepare(data or [], self.robot_pkg, self._data_dir)
             if wanted != (data or []):
                 data = self._store.save(wanted)

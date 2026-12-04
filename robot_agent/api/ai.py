@@ -6,8 +6,9 @@
     POST   /ai/cards/{name}/restore   create a missing declared card again
     GET    /ai/models?kind=&url=&provider=
 
-Writing is for the robot computer only (api/dashboards.py LOCAL_ONLY), and so is asking a server for its models:
-the request chooses the address the robot calls.
+Writing is for the robot computer only (api/dashboards.py LOCAL_ONLY), like every change of a connection. Asking a
+server for its models has the same rule (robot computer and an allowed page): the request chooses the address the
+robot calls.
 """
 from typing import Optional
 
@@ -16,6 +17,7 @@ from pydantic import BaseModel
 
 from ..core.ai_cards import manage, models
 from ..state import current
+from . import dashboards
 from .trusted_dashboards import local_refusal
 
 router = APIRouter()
@@ -50,7 +52,9 @@ def restore_card(name: str):
 
 @router.get('/ai/models')
 def list_models(request: Request, kind: str, url: str = '', provider: str = ''):
-    refused = local_refusal(request.client.host if request.client else '', 'the robot computer')
+    client = request.client.host if request.client else ''
+    # the guard in front of the app leaves a GET open, so both rules of a connection change are asked here
+    refused = local_refusal(client, 'the robot computer') or dashboards.check(request)
     if refused:
         raise HTTPException(status_code=403, detail=refused[0])
     return models.server_models(kind if kind in ('vlms', 'visions', 'voices', 'vlas') else 'voices', url, provider)

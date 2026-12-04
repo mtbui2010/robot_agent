@@ -21,6 +21,8 @@ from __future__ import annotations
 import json
 from typing import Callable, Optional
 
+from . import step_models
+
 KEYS = ("understand_think", "repair_model", "repair_url", "repair_max_tokens", "repair_think",
         "dialog_model", "dialog_model_lang", "dialog_url", "dialog_max_tokens", "dialog_think")
 CHARS_PER_TOKEN = 4          # an answer this long is taken to have hit the token cap (a cut answer is not a valid one)
@@ -91,7 +93,7 @@ def role_client(loop, role: str, model: str, url=None, think=None):
     if (role, model) not in clients:
         from ...connect.llm import init_llm_client
         u = url or loop.cfg.get("translate_url") or (loop._llm_cfg or {}).get("url")
-        cfg = dict(loop._llm_cfg or {}, model=model, url=u, role=role)
+        cfg = step_models.direct_cfg(loop._llm_cfg, model=model, url=u, role=role)
         if think is not None:
             cfg["think"] = think
         clients[(role, model)] = init_llm_client(cfg=cfg)
@@ -100,11 +102,12 @@ def role_client(loop, role: str, model: str, url=None, think=None):
 
 def repair_chat(loop, budget=None) -> Optional[Callable]:
     """``fn(planner_chat, messages, temperature) -> (text, in_tokens, out_tokens)`` for a planner's ``chat_override`` when the
-    gate's repair has a model of its own, else None. ``planner_chat``: the planner's own chat (the one fallback call, which
+    gate's repair has a model of its own (a named one, else the ``repair`` card), else None. ``planner_chat``: the planner's own chat (the one fallback call, which
     takes a unit of ``budget`` like any other)."""
     c = loop.cfg
     model = str(c.get("repair_model") or "").strip()
-    if not model or model == loop._planner_model():
+    card = None if model else step_models.card_llm(loop, "repair")
+    if card is None and (not model or model == (c.get("model") or loop._planner_model())):
         return None
     cap = c.get("repair_max_tokens")
 
@@ -114,8 +117,8 @@ def repair_chat(loop, budget=None) -> Optional[Callable]:
         out, why = "", ""
         try:
             kw = {"temperature": temperature, **({"num_predict": int(cap)} if cap else {})}
-            out = str(role_client(loop, "repair", model, c.get("repair_url"), c.get("repair_think"))
-                      .chat(prompt=flatten(messages), **kw))
+            client = card or role_client(loop, "repair", model, c.get("repair_url"), c.get("repair_think"))
+            out = str(client.chat(prompt=flatten(messages), **kw))
             why = runaway(out, cap)
         except LLMBudgetExceeded:
             raise

@@ -99,8 +99,6 @@ QA_CONFIGS      = _ConfigProxy('QA_CONFIGS',      {})
 # 'robot'), who transcribes the dashboard mic ('whisper' | 'browser'), the
 # 'stt' connection to use, and Whisper hint words per language.
 HRI_CONFIGS     = _ConfigProxy('HRI_CONFIGS',     {})
-# Models of the AI servers by role: {role: {kind, connection, model}} (docs/server_warmup.md).
-SERVER_CONFIGS  = _ConfigProxy('SERVER_CONFIGS',  {})
 
 # ── Simple constants (not proxied — scalar arithmetic doesn't work with proxy) ─
 NO_ACTION            = False

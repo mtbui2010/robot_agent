@@ -35,27 +35,30 @@ except Exception as e:
 # LLM access
 # ---------------------------------------------------------------------------
 
-_llm_client = None
+_llm_client = None          # (cfg, client) of the last config a client was built from
 _llm_client_lock = threading.Lock()
 
 
 def _llm(llm_cfg: dict | None = None):
-    """The shared LLM client for utility calls (translation, phrasing).
-
-    Lazily created and cached behind a lock so parallel skills share one
-    connection. *llm_cfg* is only honoured on first use; when omitted, the
-    dashboard's active ``type='llm'`` connection is used.
-    """
+    """The LLM client for utility calls (translation, phrasing): *llm_cfg* when given, else the ``translate`` card,
+    else the ``llm`` card. A card is looked up at every call, so an edit of it takes effect at once."""
     global _llm_client
-    if _llm_client is None:
-        with _llm_client_lock:
-            if _llm_client is None:              # double-checked locking
-                cfg = llm_cfg
-                if not cfg:
-                    from robot_agent.state import current
-                    cfg = current().dm.active_llm_config()
-                _llm_client = init_llm_client(cfg=cfg)
-    return _llm_client
+    cfg = llm_cfg
+    if not cfg:
+        from robot_agent.state import current
+        from robot_agent.core.ai_cards import step_llm
+        dm = current().dm
+        card = step_llm(dm, 'translate') or step_llm(dm, 'llm')
+        if card is not None:
+            return card
+        cfg = dm.active_llm_config()
+    if cfg.get('name') == 'pool':                # a look-up of the connection's client: never cached
+        return init_llm_client(cfg=cfg)
+    key = repr(sorted(cfg.items()))
+    with _llm_client_lock:                       # parallel skills share one client per config
+        if _llm_client is None or _llm_client[0] != key:
+            _llm_client = (key, init_llm_client(cfg=cfg))
+        return _llm_client[1]
 
 
 def translate(text: str, to_language: str = 'korean', llm_cfg: dict | None = None) -> str:

@@ -334,16 +334,17 @@ class UnifiedAgent:
     def configure_llm(self, cfg: dict):
         self._llm_cfg = cfg
 
-    def effective_llm_cfg(self) -> dict:
-        """The LLM config the planner should use: an explicit ``_llm_cfg`` (set
-        via ``/agent/llm-config``) takes precedence; otherwise fall back to the
-        active ``type='llm'`` connection's config. This makes "select an LLM in
-        the dashboard" actually drive planning, and survives a restart (the
-        in-memory ``_llm_cfg`` is cleared on restart, the connection is not)."""
+    def effective_llm_cfg(self, card: str = 'llm') -> dict:
+        """The LLM config of the card *card* (``llm``; ``plan`` for the planner):
+        an explicit ``_llm_cfg`` (set via ``/agent/llm-config``) takes
+        precedence; otherwise the card's first answering line. The in-memory
+        ``_llm_cfg`` is cleared on restart, the card is not."""
         if self._llm_cfg:
             return self._llm_cfg
         try:
-            return self.device_manager.active_llm_config()
+            if card == 'llm':
+                return self.device_manager.active_llm_config()
+            return self.device_manager.active_llm_config(card)
         except Exception:
             return {}
 
@@ -414,7 +415,7 @@ class UnifiedAgent:
                 from ..observe.record import note_direct
                 note_direct(prompt_en, lang, kind='open')                  # RunRecord context
                 from ..connect.llm import init_llm_client
-                llm = init_llm_client(cfg=self.effective_llm_cfg())
+                llm = init_llm_client(cfg=self.effective_llm_cfg('plan'))
 
                 from ..state import current
                 from .planning.direct_prompt import plan_answer

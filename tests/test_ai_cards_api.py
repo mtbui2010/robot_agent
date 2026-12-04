@@ -195,3 +195,24 @@ def test_the_old_connects_calls_cannot_delete_or_rename_llm(api, monkeypatch):
     assert 'locked' in devices.update_connect('llm', devices.UpdateConnectReq(name='brain', config=config))['error']
     kept = devices.UpdateConnectReq(name='llm', config={'agent_name': 'llm', 'servers': [{'url': LLM2, 'model': 'b'}]})
     assert devices.update_connect('llm', kept)['error'] == '' and dm.get_connect('ollama').id == 'llm'
+
+
+def test_get_then_put_keeps_every_stored_field_of_a_line(api, tmp_path):
+    stored = {'provider': 'ollama', 'url': LLM2, 'model': 'm', 'enabled': True, 'num_ctx': 4096, 'keep_alive': '5m',
+              'timeout': 7.0, 'think': False, 'slow_sec': 3.0, 'num_predict': 64}     # the last one: no form knows it
+    client, dm = api([card_item('plan', 'vlms', stored)])
+    line = next(c for c in client.get('/ai/cards').json()['cards'] if c['name'] == 'plan')['servers'][0]
+    assert line['slow_sec'] == 3.0 and line['num_predict'] == 64
+    assert client.put('/ai/cards/plan', json={'kind': 'vlms', 'servers': [line]}).json()['ok']
+    assert dm.get_connect('plan').config['servers'] == [stored]
+
+
+def test_a_foreign_page_on_the_robot_computer_cannot_probe_and_redirects_are_not_followed(api, monkeypatch):
+    client, _ = api([])
+    from robot_agent.core.ai_cards import models
+    asked = {}
+    monkeypatch.setattr(models.requests, 'get', lambda url, **kw: asked.update(kw) or Reply({'models': []}))
+    params = {'kind': 'visions', 'url': VISION}
+    assert client.get('/ai/models', params=params, headers={'Origin': 'http://evil.example'}).status_code == 403
+    assert asked == {}
+    assert client.get('/ai/models', params=params).status_code == 200 and asked['allow_redirects'] is False

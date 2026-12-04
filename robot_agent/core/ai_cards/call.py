@@ -5,7 +5,6 @@ from __future__ import annotations
 
 from typing import Any, Optional
 
-from ...connect.pool import server_label, vla_post
 from .names import MAIN_LLM, STEP_CARDS
 
 
@@ -24,6 +23,7 @@ class Card:
     def _note(self, i: Optional[int]) -> None:
         if i is None:
             return
+        from ...connect.pool import server_label           # the HTTP stack: only once a card is called
         line = self.pool.servers[i]
         self.used = {'line': i, 'label': server_label(self.kind, line), 'model': line.get('model'), 'fallback': i > 0}
 
@@ -67,6 +67,7 @@ class Card:
     def post(self, path: str, json: Optional[dict] = None, timeout: Optional[float] = None):
         """POST ``<line url><path>``; the line's model is sent as ``model``. The decoded JSON answer."""
         self._need('vlas', 'post')
+        from ...connect.pool import vla_post
         return self._call(lambda line, session: vla_post(line, session, path, json, timeout), path)
 
 

@@ -46,7 +46,8 @@ def server_models(kind: str, url: str, provider: str = '') -> dict:
         return {'listable': True, 'models': [], 'error': error}
     path = {'vlms': '/api/tags', 'visions': '/api/models', 'vlas': '/v1/models'}[kind]
     try:
-        reply = requests.get(url.rstrip('/') + path, timeout=TIMEOUT)
+        # a redirect could lead anywhere: the address asked for is the only one called
+        reply = requests.get(url.rstrip('/') + path, timeout=TIMEOUT, allow_redirects=False)
         reply.raise_for_status()
         return {'listable': True, 'models': _rows(kind, reply.json()), 'error': ''}
     except requests.ConnectionError:

@@ -87,9 +87,13 @@ start of each run and keeps it for that run.
 
 `Card` = `{name, kind, locked, skills: [], aliases: [], level: ok|warn|error|unknown, using: int|null,
 overridden_by: str|null, servers: [{url, model, provider, api_key_env, enabled, num_ctx, keep_alive, timeout, think,
-status, error, last_sec}]}`. A locked card that does not exist yet is in `cards` with `servers: []`, level `error`.
+status, error, last_sec}]}`. A line also carries every other stored setting (`slow_sec`, ...; never a key); `PUT` keeps
+what it gets except `status`, `error`, `last_sec`, so reading a card and saving it changes nothing. A locked card that does not exist yet is in `cards` with `servers: []`, level `error`.
 `url` is a full url; the dashboard edits it as host and port. Names: `[a-z0-9_-]`, 1 to 40 characters, and not the id
 of a connection that is not a card. Refusals answer `ok: false` with a sentence a user can act on.
+
+Access: writing, and `GET /ai/models` (the request chooses the address the robot calls), are for the robot computer
+and an allowed page only, like every change of a connection (safety.md "Who may command"). Reading the cards is open.
 
 Model lists: Ollama `/api/tags`; visionserve `/api/models` (state, e.g. `not_downloaded`); vlaserve `/v1/models`
 (loaded only); speech and cloud: `listable: false`, the name is typed. Saving a model that is not downloaded is allowed
@@ -99,3 +103,12 @@ and warns; nothing is downloaded.
 
 The core `warmup_servers` warms line 1 (the first enabled) of every card; `all_lines: true` warms every enabled line;
 `cards: [...]` picks cards. `kinds: [...]` keeps working. A robot or operator skill of that name still wins.
+
+A caller that sends `cards` also sends `kinds` (the kinds of those cards): a robot's own skill that knows only `kinds`
+(and takes the rest as `**kwargs`) then still warms the chosen kinds, its `vlas` included. With both, the core warms the
+named cards of the named kinds. A `vlas` card is warmed only when named or when `kinds` holds `vlas`.
+
+Reply: `{isdone, level: ok|warn|error, kinds: {<kind>: {level, servers: [{connection, idx, label, primary, ok, sec,
+error}]}}, skipped: {<kind>: why}, msg}`. `connection` is the card name, `idx` the line (from 0), `primary` its first
+enabled line. A chosen kind with nothing to load is in `skipped`, not in `kinds`. A call that cannot be read (unknown kind
+or card) answers `isdone: false`, empty `kinds`, and says why in `msg`.

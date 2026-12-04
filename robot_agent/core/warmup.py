@@ -1,8 +1,8 @@
-"""The core skill ``warmup_servers``: load the models on the AI servers, so the first answer is not slow
+"""The core skill ``warmup_servers``: load the models of the AI role cards, so the first answer is not slow
 (docs/server_warmup.md). It moves nothing and says nothing.
 
-What is warmed: every enabled server of the ``vlms`` and ``voices`` connections, and every ``SERVER_CONFIGS`` entry
-(its model on its connection). A ``visions`` connection loads only the models declared there. It is the fallback of a
+What is warmed: line 1 (the first enabled line) of every card of the chosen kinds; ``all_lines`` adds the reserve lines,
+``cards`` picks cards by name. A ``visions`` or ``vlas`` line with no model has nothing to load. It is the fallback of a
 robot without a saved ``warmup_servers`` of its own (core/skill_registry.py CORE_SKILLS).
 
 Result: ``{isdone, level, kinds: {kind: {level, servers: [{connection, idx, label, primary, ok, sec, error}]}},
@@ -12,22 +12,18 @@ from __future__ import annotations
 
 import time
 from concurrent.futures import ThreadPoolExecutor
-from dataclasses import dataclass, field
 from typing import Any
 
-from ..connect.pool import make_pool, provider_of
 from ..skills import log_data
 from ..utils import exception_handler
-from . import server_configs
 
 KINDS = ('vlms', 'visions', 'voices', 'vlas')
 DEFAULT_KINDS = ('vlms', 'visions', 'voices')       # a VLA load is heavy: only when asked
-CONNECTION_KINDS = ('vlms', 'voices')               # warmed from the connection itself, nothing to declare
+MODEL_KINDS = ('visions', 'vlas')                   # kinds whose server loads only a named model
 KIND_NAME = {'vlms': 'VLMs', 'visions': 'Visions', 'voices': 'Voices', 'vlas': 'VLAs'}
 MESSAGE_ORDER = ('voices', 'vlms', 'visions', 'vlas')
 LEVEL_RANK = {'ok': 0, 'warn': 1, 'error': 2}
 NOTHING_DECLARED = 'no model declared'
-LOAD_TIMEOUT = 300                                  # s; the first load of a large checkpoint takes minutes
 
 
 def parse_kinds(raw: Any) -> tuple:
@@ -44,143 +40,71 @@ def parse_kinds(raw: Any) -> tuple:
     return tuple(k for k in KINDS if k in items) or DEFAULT_KINDS
 
 
+def _names(raw: Any) -> list:
+    """``cards`` of the call (a list or 'a, b' text) as names; empty = every card."""
+    if raw is None or raw == '' or raw == []:
+        return []
+    if not isinstance(raw, (str, list, tuple)):
+        raise ValueError(f"cards must be a list or 'a, b' text, got {raw!r}")
+    items = raw.split(',') if isinstance(raw, str) else raw
+    return [str(x).strip() for x in items if str(x).strip()]
+
+
 # ── what to load (reads the configuration, calls no server) ──────────────────
-@dataclass
-class _Server:
-    """What to load on one server of a pool: it gives one row of the result."""
-    kind: str
-    pool: Any
-    idx: int
-    own: bool = False                               # the connection's own model (vlms / voices)
-    roles: dict = field(default_factory=dict)       # declared model -> the first role that names it
+def _chosen(devices: Any, kinds: Any, cards: Any) -> tuple:
+    """(kinds asked for, [(kind, card name, pool)]) of the call; ValueError says what cannot be read."""
+    pools, names = devices.pools(), _names(cards)
+    if not names:
+        want = parse_kinds(kinds)
+        return want, [row for row in pools if row[0] in want]
+    resolve = getattr(devices, 'resolve_id', lambda name: name)     # an old id is an alias of its card
+    ids = [resolve(name) for name in names]
+    unknown = [name for name, cid in zip(names, ids) if not any(row[1] == cid for row in pools)]
+    if unknown:
+        raise ValueError(f"no card {', '.join(repr(n) for n in unknown)}")
+    picked = [row for row in pools if row[1] in ids]
+    asked = kinds not in (None, '', [])
+    want = parse_kinds(kinds) if asked else tuple(k for k in KINDS if any(row[0] == k for row in picked))
+    return want, [row for row in picked if row[0] in want]
 
 
-@dataclass
-class _Work:
-    servers: dict = field(default_factory=dict)     # (kind, connection, idx) -> _Server
-    vlas: dict = field(default_factory=dict)        # (url, model) -> ServerRole
-    refused: dict = field(default_factory=dict)     # kind -> rows of entries that cannot be used
-
-    def server(self, kind: str, pool: Any, idx: int) -> _Server:
-        return self.servers.setdefault((kind, pool.cid, idx), _Server(kind, pool, idx))
-
-    def add_role(self, role: server_configs.ServerRole) -> None:
-        if role.kind == 'vlas':
-            self.vlas.setdefault((role.url, role.model), role)          # one load per model and server
-            return
-        pool = role.pool
-        main = provider_of(pool.servers[pool.primary()])
-        for i in pool.enabled():
-            if role.kind == 'vlms':
-                # a model name belongs to one provider; the connection's own model is loaded anyway
-                if provider_of(pool.servers[i]) != main or pool.servers[i].get('model') == role.model:
-                    continue
-            self.server(role.kind, pool, i).roles.setdefault(role.model, role.role)
-
-    def refuse(self, kind: str, role: str, connection: str, why: str) -> None:
-        rows = self.refused.setdefault(kind, [])
-        rows.append({'connection': connection or 'SERVER_CONFIGS', 'idx': -1 - len(rows),   # < 0: no server's number
-                     'label': f'role {role}' if role else 'SERVER_CONFIGS', 'primary': True, 'ok': False,
-                     'sec': 0.0, 'error': why})
-
-
-def _add_connections(work: _Work, want: tuple, devices: Any) -> None:
-    for kind, _, pool in devices.pools():
-        if kind in CONNECTION_KINDS and kind in want:
-            for i in pool.enabled():
-                work.server(kind, pool, i).own = True
-
-
-def _error_card(want: tuple, kind: Any) -> str:
-    """The kind an unusable entry is shown under: its own, else the first chosen kind a role may have."""
-    if kind in server_configs.KINDS:
-        return kind
-    return next(k for k in want if k in server_configs.KINDS)
-
-
-def _add_roles(work: _Work, want: tuple, devices: Any) -> None:
-    if not any(k in server_configs.KINDS for k in want):
-        return                                              # no chosen kind holds a role: not read
-    try:
-        roles = server_configs.declared_roles()
-    except server_configs.ServerRoleError as e:
-        work.refuse(_error_card(want, None), '', '', str(e))
-        return
-    for name, entry in roles.items():
-        kind = entry.get('kind') if isinstance(entry, dict) else None
-        if kind in server_configs.KINDS and kind not in want:
-            continue                                        # not asked for
-        try:
-            work.add_role(server_configs.resolve_role(name, entry, devices))
-        except server_configs.ServerRoleError as e:
-            cid = str(entry.get('connection') or '') if isinstance(entry, dict) else ''
-            work.refuse(_error_card(want, kind), name, cid, str(e))
+def _lines(kind: str, pool: Any, all_lines: bool) -> list:
+    """The line numbers of one card that have something to load."""
+    wanted = pool.enabled() if all_lines else pool.enabled()[:1]
+    return [i for i in wanted if kind not in MODEL_KINDS or pool.servers[i].get('model')]
 
 
 # ── loading ──────────────────────────────────────────────────────────────────
-def _load(pool: Any, idx: int, vision_models=()) -> str:
-    """Load on one server: '' or why it failed."""
+def _warm_line(job: tuple) -> dict:
+    """Load one line of a card: its row of the result."""
+    kind, pool, i = job
+    model, started, error = str(pool.servers[i].get('model') or ''), time.time(), ''
     try:
-        pool.warm(idx, vision_models)
-        return ''
-    except Exception as e:
-        return pool.state[idx].error or str(e)[:120]
-
-
-def _load_declared(server: _Server, model: str) -> str:
-    pool, i = server.pool, server.idx
-    if server.kind == 'visions':
-        return _load(pool, i, [model])
-    # a vlms server warms the model it names: ask a copy of it that names the declared one
-    return _load(make_pool(pool.cid, 'vlms', [dict(pool.servers[i], model=model)]), 0)
-
-
-def _warm_server(server: _Server) -> dict:
-    pool, i, started = server.pool, server.idx, time.time()
-    errors = [_load(pool, i)] if server.own else []
-    for model, role in server.roles.items():                # every model is tried, also after a failure
-        why = _load_declared(server, model)
-        errors.append(f"role '{role}' ({model}): {why}" if why else '')
-    error = '; '.join(e for e in errors if e)
-    if error and server.kind == 'visions':
-        pool.mark(i, 'down', error)                         # a later model that loaded must not turn it green
-    label = ' '.join([pool.label(i), ', '.join(server.roles)]).strip()
+        pool.warm(i, [model] if kind == 'visions' else ())
+    except Exception as e:                                  # down, or it does not know the model
+        error = pool.state[i].error or str(e)[:120]
+    label = pool.label(i)
+    label = label if model in label else f'{label} {model}'
     return {'connection': pool.cid, 'idx': i, 'label': label, 'primary': i == pool.primary(), 'ok': not error,
             'sec': round(time.time() - started, 1), 'error': error}
 
 
-def _warm_vlas(roles: list) -> list:
-    """Load each VLA on its server (POST <url>/v1/models/load), one after the other."""
-    import requests                                         # lazy: only HTTP calls need it
-    rows = []
-    for n, role in enumerate(roles):
-        started, error = time.time(), ''
-        try:
-            reply = requests.post(f'{role.url}/v1/models/load', json={'model': role.model}, timeout=LOAD_TIMEOUT)
-            reply.raise_for_status()
-        except Exception as e:                              # the server is down or does not know the model
-            error = f"role '{role.role}' ({role.model}): {str(e)[:120]}"
-        rows.append({'connection': role.connection, 'idx': n, 'label': f'{role.model} @ {role.url}',
-                     'primary': True, 'ok': not error, 'sec': round(time.time() - started, 1), 'error': error})
-    return rows
-
-
-def _warm(work: _Work) -> dict:
-    """Load everything at once: {kind: rows}."""
-    with ThreadPoolExecutor(max_workers=min(16, len(work.servers) + 1)) as executor:
-        vlas = executor.submit(_warm_vlas, list(work.vlas.values()))  # loads while the other servers warm
-        done = list(executor.map(_warm_server, work.servers.values()))
-        rows = {'vlas': vlas.result()}
-    for server, row in zip(work.servers.values(), done):
-        rows.setdefault(server.kind, []).append(row)
-    for kind, refused in work.refused.items():
-        rows[kind] = rows.get(kind, []) + refused
+def _warm(jobs: list) -> dict:
+    """Load everything at once, the VLAs one after the other (each load fills a GPU): {kind: rows}."""
+    vlas = [job for job in jobs if job[0] == 'vlas']
+    others = [job for job in jobs if job[0] != 'vlas']
+    with ThreadPoolExecutor(max_workers=min(16, len(others) + 1)) as executor:
+        loading = executor.submit(lambda: [_warm_line(job) for job in vlas])
+        done = list(executor.map(_warm_line, others))
+        rows = {'vlas': loading.result()}
+    for job, row in zip(others, done):
+        rows.setdefault(job[0], []).append(row)
     return rows
 
 
 # ── the result ───────────────────────────────────────────────────────────────
 def _level(rows: list) -> str:
-    """error: nothing worked; warn: a main server (or an entry) failed, another works; ok: every main one works."""
+    """error: nothing worked; warn: a main server failed, another works; ok: every main one works."""
     if not any(r['ok'] for r in rows):
         return 'error'
     return 'warn' if any(r['primary'] and not r['ok'] for r in rows) else 'ok'
@@ -201,25 +125,25 @@ def _result(want: tuple, rows: dict) -> dict:
     skipped = {k: NOTHING_DECLARED for k in want if k not in kinds}
     # something chosen was not loaded: never green
     levels = [k['level'] for k in kinds.values()] + (['warn'] if skipped else [])
-    level = max(levels, key=LEVEL_RANK.get)
+    level = max(levels, key=LEVEL_RANK.get, default='warn')
     msg = ' · '.join(_part(k, kinds[k]) if k in kinds else f'{KIND_NAME[k]} skipped: {skipped[k]}'
                      for k in MESSAGE_ORDER if k in want or k in kinds)
     return {'isdone': level != 'error', 'level': level, 'kinds': kinds, 'skipped': skipped, 'msg': msg}
 
 
 @exception_handler
-def warmup_servers(node=None, kinds=None, **kwargs):
-    """Warm every server of the chosen kinds at once. ``kinds``: a list or 'a, b' text of vlms / visions / voices /
-    vlas; not given = vlms, visions, voices. isdone False only when every server of some kind failed."""
+def warmup_servers(node=None, kinds=None, cards=None, all_lines=False, **kwargs):
+    """Warm the AI role cards at once. ``kinds``: a list or 'a, b' text of vlms / visions / voices / vlas (not given =
+    vlms, visions, voices); ``cards``: card names; ``all_lines``: the reserve lines too. isdone False only when every
+    server of some kind failed, or the call cannot be read."""
     from ..state import current
     try:
-        want = parse_kinds(kinds)
+        want, chosen = _chosen(current().dm, kinds, cards)
     except ValueError as e:
         return {'isdone': False, 'level': 'error', 'kinds': {}, 'skipped': {}, 'msg': f'warmup_servers: {e}'}
-    devices, work = current().dm, _Work()
-    _add_connections(work, want, devices)
-    _add_roles(work, want, devices)
-    result = _result(want, _warm(work))
+    every = str(all_lines).strip().lower() in ('1', 'true', 'yes', 'on')    # a plan passes text
+    jobs = [(kind, pool, i) for kind, _, pool in chosen for i in _lines(kind, pool, every)]
+    result = _result(want, _warm(jobs))
     for kind in result['kinds'].values():
         for row in kind['servers']:
             outcome = f"ready ({row['sec']} s)" if row['ok'] else f"FAILED — {row['error']}"
