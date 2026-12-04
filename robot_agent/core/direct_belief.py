@@ -2,8 +2,9 @@
 
 A direct run calls raw skills, so no planner applies their effects. A pack with the hook mirrors them itself
 (``unified_agent._emit_world``, ``plan_skill``); for the others only the holding effect of a skill that reported success is
-applied, by the one action model. A failed skill, or one the model cannot judge, leaves the belief as it was. Planner runs
-and single skill calls are outside ``skills.direct_run_scope`` and are not touched.
+applied, by the one action model. A failed skill, or one the model cannot judge, leaves the belief as it was. A skill that
+answers nothing (None: its step fails, but what it did is unknown) errs toward holding: a take is applied, a release is not.
+Planner runs and single skill calls are outside ``skills.direct_run_scope`` and are not touched.
 """
 
 from __future__ import annotations
@@ -26,7 +27,8 @@ def note_result(skill: str, params: dict, result) -> None:
     """Called by the registry with what a skill itself answered (before the ``!`` / ``~`` markers). Never breaks a run."""
     if not in_direct_run():
         return
-    if not skill_verdict(result).ok:                # the same verdict as the run's own
+    unanswered = result is None                     # unknown, not a reported failure
+    if not unanswered and not skill_verdict(result).ok:
         return
     try:
         from ..state import current
@@ -37,13 +39,15 @@ def note_result(skill: str, params: dict, result) -> None:
         view = current_robot()
         if view is not None:
             with _LOCK:
-                apply_holding(current().world, view, skill, params)
+                apply_holding(current().world, view, skill, params, unanswered)
     except Exception as e:
         log.warning('the holding belief was not updated after %s: %s', skill, type(e).__name__)
 
 
-def apply_holding(world, view, skill: str, params: dict) -> None:
-    """Set ``world.holding`` to what the action model says after *skill* succeeded; nothing else is changed."""
+def apply_holding(world, view, skill: str, params: dict, only_take: bool = False) -> None:
+    """Set ``world.holding`` to what the action model says after *skill* succeeded; nothing else is changed.
+
+    ``only_take``: the hand is never emptied (the skill did not say whether it let go)."""
     spec = view.manifest.skill(skill)
     action = spec.action if spec is not None else concrete.skill_actions(view).get(skill, '')
     if not action:
@@ -51,7 +55,7 @@ def apply_holding(world, view, skill: str, params: dict) -> None:
     value = split_params(params)[0].get('inputs')
     step = {'action': action, 'object': '' if value is None else str(value).strip()}
     after = action_model.apply(step, world, capabilities=view.model_capabilities(), rules=action_rules.of_robot(view))
-    if after.holding == world.holding:
+    if after.holding == world.holding or (only_take and not after.holding):
         return
     world.holding = after.holding
     world.holding_since = time.time() if after.holding else None
