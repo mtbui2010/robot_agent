@@ -3,6 +3,7 @@ this process took from a site, so that another site does not keep them."""
 from __future__ import annotations
 
 import contextlib
+import logging
 import os
 import re
 import stat
@@ -11,8 +12,10 @@ import threading
 from pathlib import Path
 
 from ..connect.key_names import NAMES_VARIABLE
+from .machine_env import machine_only
 from .shared_json import read_fresh
 
+log = logging.getLogger('robot_agent.env_file')
 _LOCK = threading.Lock()                # one write of a .env at a time (a write reads the whole file first)
 _BEFORE: dict = {}                      # variable taken from a site's .env -> what the process held before (None: none)
 # [export] NAME=value; a '#' line is a comment
@@ -51,8 +54,11 @@ def _with_variable(lines: list, name: str, value: str) -> list:
 
 
 def use_variable(name: str, value: str) -> None:
-    """Set a variable that comes from the site's ``.env``. The names this machine allows as keys are not one."""
+    """Set a variable that comes from the site's ``.env``; one that only the machine may set is left alone."""
     if name == NAMES_VARIABLE:
+        return
+    if machine_only(name):                  # the value is never logged
+        log.warning("site .env: %s ignored (only the machine's own environment may set it)", name)
         return
     _BEFORE.setdefault(name, os.environ.get(name))
     os.environ[name] = value
@@ -88,8 +94,8 @@ def _replace(path: Path, text: str) -> None:
 
 def set_variable(env_file: Path, name: str, value: str) -> None:
     """``name=value`` in the file and in this process (*value* is one line: the caller checks)."""
-    if name == NAMES_VARIABLE:
-        raise ValueError(f'{NAMES_VARIABLE} is set in the environment of the machine only')
+    if name == NAMES_VARIABLE or machine_only(name):
+        raise ValueError(f'{name} is set in the environment of the machine only')
     env_file = Path(env_file)
     env_file.parent.mkdir(parents=True, exist_ok=True)
     with _LOCK:
