@@ -71,7 +71,7 @@ def test_a_failed_or_cancelled_step_after_a_pick_keeps_the_object(robot, after):
 
 @pytest.mark.parametrize('answer, succeeded', [
     ({'ok': False, 'code': 'grasp', 'msg': 'stuck'}, False), ({'ok': False}, False), ({'isdone': False}, False),
-    (False, False), ({'ok': True}, True), ({'isdone': True}, True), ({}, True), (True, True), (None, True), ('done', True),
+    (False, False), ({'ok': True}, True), ({'isdone': True}, True), ({}, True), (True, True), ('done', True),
 ])
 def test_success_is_what_the_contract_reads_from_the_answer(robot, monkeypatch, answer, succeeded):
     # called as the registry calls it, so that answers a run itself cannot take (not a dict) are covered too
@@ -84,6 +84,21 @@ def test_success_is_what_the_contract_reads_from_the_answer(robot, monkeypatch, 
         robot.world.holding = 'mug'
         robot.sr.execute('place', {'inputs': 'shelf'})
     assert robot.world.holding == (None if succeeded else 'mug')
+
+
+def test_no_answer_errs_toward_holding(robot, monkeypatch):
+    # the verdict is unknown: the hand may hold the object after a pick, and may still hold it after a place
+    from robot_agent.skills import direct_run_scope
+    monkeypatch.setattr(sys.modules[__name__], 'pick', lambda node=None, **params: None)
+    monkeypatch.setattr(sys.modules[__name__], 'place', lambda node=None, **params: None)
+    with direct_run_scope():
+        robot.sr.execute('pick', {'inputs': 'mug'})
+        assert robot.world.holding == 'mug' and robot.world.holding_since
+        robot.sr.execute('place', {'inputs': 'shelf'})
+    assert robot.world.holding == 'mug'
+    robot.world.holding = None
+    run(robot, '!fetch::')              # a plan skill whose pick says nothing
+    assert robot.world.holding == 'mug'
 
 
 def test_the_skills_own_verdict_counts_not_the_markers(robot):

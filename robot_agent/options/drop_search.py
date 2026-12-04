@@ -14,7 +14,7 @@ from __future__ import annotations
 
 from typing import Optional
 
-from robot_agent.contract import NOT_RUN_CODES, FailureCode, SkillResult
+from robot_agent.contract import NOT_RUN_CODES, FailureCode, SkillResult, confirmed
 from robot_agent.core.options import NEXT, Key, Option, OptionSpec, register
 from robot_agent.core.planning import pack_data, persons
 
@@ -25,10 +25,10 @@ NO_READING = frozenset({FailureCode.HW_FAULT, FailureCode.PERCEPTION_UNAVAILABLE
 
 
 def reading(raw) -> Optional[bool]:
-    """The hand sensor's raw result: True (holding: ``isdone``), False (it read empty), None (no result, or it failed for a device reason)."""
+    """The hand sensor's raw result: True (holding: success by the contract), False (it read empty), None (no result, or it failed for a device reason)."""
     if not isinstance(raw, dict):
         return None
-    if raw.get("isdone"):
+    if confirmed(raw):
         return True
     return None if SkillResult.from_legacy({**raw, "isdone": False}).code in NO_READING else False
 

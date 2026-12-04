@@ -128,6 +128,9 @@ def main(robot_pkg: str, argv: list[str] | None = None) -> int:
     state = bootstrap(robot_pkg=robot_pkg, node_name=node_name, load_devices=True)
     result = state.sr.execute(name, params, node=state.dm._ros_node)
 
+    if isinstance(result, dict):
+        from .contract import step_answer
+        result = step_answer(result)                   # {'ok': False} says isdone: False
     json.dump(result, sys.stdout, default=_json_default, indent=2, ensure_ascii=False)
     sys.stdout.write('\n')
     return 0 if (isinstance(result, dict) and result.get('isdone', True)) else 1

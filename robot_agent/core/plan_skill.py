@@ -32,6 +32,8 @@ import re
 import threading
 import time
 
+from ..contract import NoAnswer, step_answer
+from .hook_effect import run_effect_hook
 from ..safe_parse import parse_kwargs
 
 logger = logging.getLogger(__name__)
@@ -257,7 +259,7 @@ def _apply_world_effect(action, params, result, node):
         if callable(fn):
             from ..spoken import real_step
             action, params = real_step(action, params)
-            fn(current().world, action, params, result, node)
+            run_effect_hook(fn, current().world, action, params, result, node)
     except Exception:
         pass
 
@@ -310,14 +312,13 @@ def run_plan_skill(registry, skill, params: dict, node=None, log_fn=None) -> dic
                 name = _bare(action)
                 _trace_carried(skill.name, i, len(steps), name, own, p, origin, log)
                 ret = registry.execute(name, p, node=node, log_fn=log_fn)
-                if not isinstance(ret, dict):
-                    ret = {'isdone': bool(ret)}
+                ret = step_answer(ret) if ret is None or isinstance(ret, dict) else {'isdone': bool(ret)}
                 if 'not registered' not in str(ret.get('msg', '')):
                     if '!' in action:
                         ret['isdone'] = True
                     if '~' in action:
                         ret['isdone'] = False
-                if ret.get('isdone', True):
+                if ret.get('isdone', True) or isinstance(ret, NoAnswer):
                     _apply_world_effect(name, p, ret, node)
                 return ret
 

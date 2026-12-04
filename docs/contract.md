@@ -140,10 +140,41 @@ Skills that still return `{'isdone': False, 'msg': ...}` go through
   is the only place in the codebase that holds these string heuristics.
 - `from_legacy` also accepts switchbot-style `{'ok', 'code'}` results, `bool`,
   `str` and `None`.
+- With both flags, `isdone` counts.
 - `strict=True` turns `None`, or a dict with neither flag, into a failure.
-  That matches the planner's verdict; the direct path counts them as success.
+  That is the planner's verdict, also for a sensor skill it reads.
 
 `to_legacy()` gives back the `{'isdone', 'msg', ...}` dict the loops read.
+
+Everyone else who runs a skill (structured and open-loop runs, `&&` groups, plan
+skills, `POST /skill/<name>`, the CLI, run records) reads a **dict** answer with
+`skill_verdict(raw)` / `step_answer(raw)` (`contract/verdict.py`): `isdone`, else
+`ok`, else success. A failure then says `isdone: False` and the plan stops. `!` /
+`~` are applied after it. A hand sensor read says yes only with a truthy `isdone`, or
+without that key `ok` exactly `True` (`confirmed(raw)`).
+
+An answer that is **not a dict** is not made a success where it was not one:
+
+| path | `True`, a text, a successful `SkillResult` | `None`, `False`, `''`, `0`, `[]` |
+|---|---|---|
+| structured step, also with `!` | the run ends with an error | `None`: a failed step (`!` ignores it); the others: an error |
+| `&&` group of a run | structured: the group fails; open loop: success | the group fails; open loop: `''`, `0`, `[]` count as success (as before) |
+| plan skill step | success (its truth value) | failure (`!` ignores it) |
+| CLI | exit 1 | exit 1 |
+| `POST /skill/<name>` | returned as it is | `None` / `False`: `{isdone: false}` |
+
+Device commands: a device agent that returns nothing (a publisher) has sent, and
+inside `run_parallel_check` a call returning `None` does not fail the group (one
+that raises, returns `False` or says `ok: False` does). A ROS client / server
+answer without `isdone` gets it from `ok`.
+
+The believed hand errs toward holding (`core/hook_effect.py`). A pack's
+`apply_skill_effect` hook is told the first skill's own answer of a `&&` group,
+and `result=None` for an answer that never came (`contract.NoAnswer`: None, a
+raised call), and the hook then works on a copy of the world: only an empty hand
+that it filled is taken over, and a write from outside meanwhile stays. What the first step of a failed group of a run
+releases stays held (inside a plan skill each step tells the hook itself).
+The ask skill's reply counts only with `isdone`.
 
 `RecoveryPolicy().decide(code, attempts)` gives a `Recovery`
 (`stop`, `wait_health`, `health_check`, `reapproach`, `continue_search`,

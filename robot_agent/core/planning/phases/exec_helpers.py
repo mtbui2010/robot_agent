@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 
-from robot_agent.contract import NOT_RUN_CODES
+from robot_agent.contract import NOT_RUN_CODES, confirmed
 
 from .. import langdata, persons
 from ...pack import action_rules, actions as action_data
@@ -65,7 +65,7 @@ class ExecHelpers:
             return default
         try:
             read = self.sr.execute(skill, {}, node)
-            return default if read.get("code") in NOT_RUN_CODES else bool(read.get("isdone"))
+            return default if read.get("code") in NOT_RUN_CODES else confirmed(read)
         except Exception:
             return default
 

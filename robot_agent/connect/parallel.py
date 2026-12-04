@@ -4,10 +4,10 @@ Used by skills that fire several device commands at once (arm + lift + gripper)
 and by the plan executor for ``a::x && b::y`` parallel task groups.
 """
 
+import logging
 import threading
 
-import numpy as np
-
+from ..contract import NoAnswer, skill_verdict
 from . import stop_gate
 
 
@@ -40,14 +40,21 @@ def run_parallel(funcs):
 
 
 def run_parallel_check(funcs):
-    """:func:`run_parallel` plus an aggregate ``isdone`` over all skill returns.
+    """:func:`run_parallel` plus an aggregate ``isdone`` over all returns, read by ``contract.skill_verdict``.
 
-    A non-dict result counts as success — only an explicit ``{'isdone': False}``
-    fails the group.
+    A call that raises fails the group. None counts as success here only: skills group raw device commands, and a
+    publisher's ``send`` returns nothing (the plan executors turn a skill's None into a failure before this).
     """
-    rets = run_parallel(funcs=funcs)
-    return {
-        'isdone': bool(np.all([ret.get('isdone', True) if isinstance(ret, dict) else True
-                               for ret in rets])),
-        'rets': rets,
-    }
+    rets = run_parallel(funcs=[_answering(func) for func in funcs])
+    return {'isdone': all(ret is None or skill_verdict(ret).ok for ret in rets), 'rets': rets}
+
+
+def _answering(func):
+    """``func``, but an exception becomes a failed answer instead of the None its thread would leave."""
+    def call():
+        try:
+            return func()
+        except Exception as e:      # noqa: BLE001 - reported as the step's failure
+            logging.getLogger(__name__).exception('a parallel call raised')
+            return NoAnswer(isdone=False, msg=f'{type(e).__name__}: {e}')
+    return call
