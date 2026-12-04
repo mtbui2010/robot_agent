@@ -24,6 +24,12 @@ Contract: [ai_cards.md](ai_cards.md). Replaces `SERVER_CONFIGS` of [MAP.md](MAP.
     ports. 21. A test red on `main` may be merged when shown red the same way. 22. Existing tests may change where
     behaviour changes (listed); green means merge into local `main`; no push.
 
+## Decisions after review (2026-12-04, coordinator)
+
+23. Cards are opt-in: only a robot that declares `AI_CARDS`; every other robot behaves as before, and nothing of its
+    locations is rewritten (kcare's tracked `connections.json` never).
+24. The migration of old connections runs once per location; it moves only the connection in use.
+
 ## Streams
 
 | Stream | Repo / worktree | Owns |

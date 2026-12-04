@@ -1,6 +1,7 @@
 """Listing and editing the cards of the location (what ``/ai/cards`` serves). Refusals are sentences."""
 from __future__ import annotations
 
+import functools
 import os
 import re
 from typing import Any, Optional
@@ -17,6 +18,7 @@ NUMBERS = {'num_ctx': int, 'timeout': float, 'slow_sec': float}
 ENV_NAME = re.compile(r'[A-Za-z_][A-Za-z0-9_]*')
 # steps whose model an env variable or the manifest's planner.* key may name (it wins over the card)
 OVERRIDE_KEYS = {step: f'{step}_model' for step in ('understand', 'translate', 'dialog', 'repair')}
+LANGUAGE_STEPS = ('understand', 'dialog')               # these also take a model per language
 
 
 # ── reading ──────────────────────────────────────────────────────────────────
@@ -48,6 +50,13 @@ def _manifest_planner(robot_pkg: str) -> dict:
         return {}
 
 
+def _named_by(key: str, planner: dict) -> Optional[str]:
+    env = 'ROBOT_AGENT_' + key.upper()
+    if os.environ.get(env):
+        return f'{env}={os.environ[env]}'
+    return f'manifest planner.{key}={planner[key]}' if planner.get(key) else None
+
+
 def overridden_by(name: str, planner: dict, llm_set: bool) -> Optional[str]:
     """What names this step's model instead of the card, or None."""
     if name in (MAIN_LLM, 'plan'):
@@ -55,10 +64,8 @@ def overridden_by(name: str, planner: dict, llm_set: bool) -> Optional[str]:
     key = OVERRIDE_KEYS.get(name)
     if key is None:
         return None
-    env = 'ROBOT_AGENT_' + key.upper()
-    if os.environ.get(env):
-        return f'{env}={os.environ[env]}'
-    return f'manifest planner.{key}={planner[key]}' if planner.get(key) else None
+    keys = [key, f'{key}_lang'] if name in LANGUAGE_STEPS else [key]
+    return '; '.join(filter(None, (_named_by(k, planner) for k in keys))) or None
 
 
 def _card_view(name: str, kind: str, declared: dict, over: Optional[str], entry: Any = None) -> dict:
@@ -88,6 +95,15 @@ def list_cards(dm: Any, llm_set: bool = False) -> dict:
 
 
 # ── writing ──────────────────────────────────────────────────────────────────
+def _locked_edit(edit):
+    """One edit at a time: each checks the cards and then writes."""
+    @functools.wraps(edit)
+    def one(dm, *args, **kwargs):
+        with dm.card_lock:
+            return edit(dm, *args, **kwargs)
+    return one
+
+
 def _done(name: str, error: str = '', warning: str = '') -> dict:
     return {'ok': not error, 'name': name, 'error': error, 'warning': warning}
 
@@ -140,6 +156,7 @@ def _save(dm: Any, name: str, kind: str, config: dict) -> dict:
     return _done(name, error, '; '.join(dict.fromkeys(w for w in warnings if w)))
 
 
+@_locked_edit
 def put_card(dm: Any, name: str, kind: str, servers: list, new_name: Optional[str] = None) -> dict:
     """Create or replace card *name*; with *new_name* it is renamed. ``{ok, name, error, warning}``."""
     target = new_name or name
@@ -164,6 +181,7 @@ def put_card(dm: Any, name: str, kind: str, servers: list, new_name: Optional[st
     return result
 
 
+@_locked_edit
 def delete_card(dm: Any, name: str) -> dict:
     """``{ok, error}``."""
     if name in LOCKED_CARDS:
@@ -175,6 +193,7 @@ def delete_card(dm: Any, name: str) -> dict:
     return {'ok': True, 'error': ''}
 
 
+@_locked_edit
 def restore_card(dm: Any, name: str) -> dict:
     """Create the missing declared card *name* from the robot's lines."""
     card = dm.declared_cards().get(name)

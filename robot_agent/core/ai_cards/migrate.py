@@ -95,10 +95,12 @@ def _role_card(items: list, name: str, entry: dict) -> Optional[dict]:
     return {'type': kind, 'name': name, 'config': config}
 
 
-def role_cards(items: list, roles) -> list:
-    """*items* plus one card per usable role of a saved ``SERVER_CONFIGS``."""
+def role_cards(items: list, roles, gone=()) -> list:
+    """*items* plus one card per usable role of a saved ``SERVER_CONFIGS`` (not one of the dismissed names *gone*)."""
     out = list(items)
     for name, entry in (roles.items() if isinstance(roles, dict) else ()):
+        if name in gone:
+            continue
         try:
             card = _role_card(out, name, entry)
         except (AttributeError, TypeError, ValueError) as e:
@@ -124,7 +126,8 @@ def _convertible(item: dict) -> bool:
 
 
 def _merged_card(card: str, kind: str, main: dict, others: list) -> dict:
-    """The card: the lines of *main*, then the others' lines disabled; every old id becomes an alias."""
+    """The card: the lines of *main*, then the others' lines disabled. Only *main*'s ids become aliases: the others
+    stay connections of their own."""
     lines = lines_of(main)
     seen = {_line_key(s) for s in lines}
     for it in others:
@@ -132,9 +135,7 @@ def _merged_card(card: str, kind: str, main: dict, others: list) -> dict:
             if _line_key(s) not in seen:
                 seen.add(_line_key(s))
                 lines.append(dict(s, enabled=False))       # a reserve the user may switch on: never by itself
-    old = []
-    for it in [main, *others]:
-        old += [a for a in [ident(it), *aliases_of(it)] if a and a != card and a not in old]
+    old = [a for a in dict.fromkeys([ident(main), *aliases_of(main)]) if a and a != card]
     config = {'agent_name': card, 'servers': lines, 'aliases': old}
     if (main.get('config') or {}).get('cooldown_sec'):
         config['cooldown_sec'] = main['config']['cooldown_sec']
@@ -145,28 +146,50 @@ def _is_active(item: dict) -> bool:
     return bool((item.get('config') or {}).get('is_active'))
 
 
-def _merge_into(items: list, card: str, kind: str, types: tuple, keep: set) -> list:
-    """No *card* yet: the connections of *types* (the active one, else the first, is line 1) become it."""
+# the connection types that do each locked or merged job
+JOBS = {MAIN_LLM: ('llm', 'vlms'), SPEECH_CARD: ('stt', 'voices')}
+
+
+def _candidates(items: list, card: str, keep: set) -> list:
+    """The older connections that may become *card*. A connection that already is a card of its own (a step card, a
+    declared or role card, one with aliases) is never taken."""
+    named = (set(keep) | set(STEP_CARDS)) - {card}
+    return [it for it in items if it.get('type') in JOBS[card] and ident(it) not in named
+            and not (it.get('type') in KINDS and aliases_of(it))]
+
+
+def own_connection(items: list, card: str, declared: set) -> str:
+    """The id of a connection that already does *card*'s job (so a declared card must not take over), else ''."""
+    if card not in JOBS:
+        return ''
+    found = _candidates(items, card, declared)
+    active = [it for it in items if it.get('type') in JOBS[card] and _is_active(it)]
+    return ident((active + found)[0]) if active or found else ''
+
+
+def _merge_into(items: list, card: str, kind: str, keep: set) -> list:
+    """No *card* yet: the connection in use (else the first) becomes it; the others' servers are added disabled."""
     if any(ident(it) == card and it.get('type') == kind for it in items):
         return list(items)
-    sources = [it for it in items if it.get('type') in types and ident(it) not in keep and _convertible(it)]
-    if not sources:
-        return list(items)
-    active = [it for it in items if it.get('type') in types and _is_active(it)]
-    if active and active[0] not in sources:
+    sources = _candidates(items, card, keep)
+    active = [it for it in items if it.get('type') in JOBS[card] and _is_active(it)]
+    if not sources or (active and active[0] not in sources):
         return list(items)                                 # the one in use cannot move: leave everything
     main = active[0] if active else sources[0]
-    if any(ident(it) == card and it not in sources for it in items):
+    if not _convertible(main):
+        return list(items)
+    if any(ident(it) == card and it is not main for it in items):
         print(f'[ai_cards] a connection {card!r} of another type exists: the {card} card is not made')
         return list(items)
-    merged = _merged_card(card, kind, main, [it for it in sources if it is not main])
-    return [merged if it is main else it for it in items if it is main or it not in sources]
+    others = [it for it in sources if it is not main and _convertible(it)]
+    merged = _merged_card(card, kind, main, others)
+    return [merged if it is main else it for it in items]
 
 
 def merge_llm(items: list, keep: set) -> list:
-    """*keep*: ids that are cards of their own (step cards, the robot's declared cards, former roles)."""
-    return _merge_into(items, MAIN_LLM, 'vlms', ('llm', 'vlms'), (set(keep) | set(STEP_CARDS)) - {MAIN_LLM})
+    """*keep*: ids that are cards of their own (the robot's declared cards, former roles)."""
+    return _merge_into(items, MAIN_LLM, 'vlms', set(keep) - {MAIN_LLM})
 
 
 def merge_speech(items: list, keep: set) -> list:
-    return _merge_into(items, SPEECH_CARD, 'voices', ('stt', 'voices'), set(keep) - {SPEECH_CARD})
+    return _merge_into(items, SPEECH_CARD, 'voices', set(keep) - {SPEECH_CARD})

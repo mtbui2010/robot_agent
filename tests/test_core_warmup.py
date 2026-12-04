@@ -61,6 +61,8 @@ class Servers:
 class Devices:
     """The part of DeviceManager the warm-up reads: ``pools()`` and ``resolve_id()``."""
 
+    cards_on = True                  # the robot declares AI_CARDS (without: tests/test_ai_cards_review.py)
+
     def __init__(self, pools=(), aliases=None):
         self._pools = list(pools)
         self.aliases = aliases or {}

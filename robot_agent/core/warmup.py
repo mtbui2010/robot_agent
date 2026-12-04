@@ -1,7 +1,10 @@
 """The core skill ``warmup_servers``: load the models of the AI role cards, so the first answer is not slow
 (docs/server_warmup.md). It moves nothing and says nothing.
 
-What is warmed: line 1 (the first enabled line) of every card of the chosen kinds; ``all_lines`` adds the reserve lines,
+Without AI role cards (a robot that declares no ``AI_CARDS``): every enabled server of the ``vlms`` and ``voices``
+connections; ``cards`` and ``all_lines`` are not read.
+
+With them, what is warmed: line 1 (the first enabled line) of every card of the chosen kinds; ``all_lines`` adds the reserve lines,
 ``cards`` picks cards by name. A ``visions`` or ``vlas`` line with no model has nothing to load. It is the fallback of a
 robot without a saved ``warmup_servers`` of its own (core/skill_registry.py CORE_SKILLS).
 
@@ -19,7 +22,8 @@ from ..utils import exception_handler
 
 KINDS = ('vlms', 'visions', 'voices', 'vlas')
 DEFAULT_KINDS = ('vlms', 'visions', 'voices')       # a VLA load is heavy: only when asked
-MODEL_KINDS = ('visions', 'vlas')                   # kinds whose server loads only a named model
+MODEL_KINDS = ('vlms', 'visions', 'vlas')           # kinds whose card line loads only a named model
+CONNECTION_KINDS = ('vlms', 'voices')               # without cards: what a connection alone says how to warm
 KIND_NAME = {'vlms': 'VLMs', 'visions': 'Visions', 'voices': 'Voices', 'vlas': 'VLAs'}
 MESSAGE_ORDER = ('voices', 'vlms', 'visions', 'vlas')
 LEVEL_RANK = {'ok': 0, 'warn': 1, 'error': 2}
@@ -76,15 +80,15 @@ def _lines(kind: str, pool: Any, all_lines: bool) -> list:
 
 # ── loading ──────────────────────────────────────────────────────────────────
 def _warm_line(job: tuple) -> dict:
-    """Load one line of a card: its row of the result."""
-    kind, pool, i = job
+    """Load one line of a connection: its row of the result."""
+    kind, pool, i, named = job
     model, started, error = str(pool.servers[i].get('model') or ''), time.time(), ''
     try:
         pool.warm(i, [model] if kind == 'visions' else ())
     except Exception as e:                                  # down, or it does not know the model
         error = pool.state[i].error or str(e)[:120]
     label = pool.label(i)
-    label = label if model in label else f'{label} {model}'
+    label = f'{label} {model}' if named and model not in label else label
     return {'connection': pool.cid, 'idx': i, 'label': label, 'primary': i == pool.primary(), 'ok': not error,
             'sec': round(time.time() - started, 1), 'error': error}
 
@@ -120,6 +124,17 @@ def _part(kind: str, result: dict) -> str:
     return text
 
 
+def _jobs(devices: Any, kinds: Any, cards: Any, all_lines: Any) -> tuple:
+    """(kinds asked for, [(kind, pool, line, name the model in the row)]); ValueError says what cannot be read."""
+    if not getattr(devices, 'cards_on', False):
+        want = parse_kinds(kinds)
+        return want, [(kind, pool, i, False) for kind, _, pool in devices.pools()
+                      if kind in CONNECTION_KINDS and kind in want for i in pool.enabled()]
+    want, chosen = _chosen(devices, kinds, cards)
+    every = str(all_lines).strip().lower() in ('1', 'true', 'yes', 'on')    # a plan passes text
+    return want, [(kind, pool, i, True) for kind, _, pool in chosen for i in _lines(kind, pool, every)]
+
+
 def _result(want: tuple, rows: dict) -> dict:
     kinds = {k: {'level': _level(rows[k]), 'servers': rows[k]} for k in KINDS if rows.get(k)}
     skipped = {k: NOTHING_DECLARED for k in want if k not in kinds}
@@ -133,16 +148,14 @@ def _result(want: tuple, rows: dict) -> dict:
 
 @exception_handler
 def warmup_servers(node=None, kinds=None, cards=None, all_lines=False, **kwargs):
-    """Warm the AI role cards at once. ``kinds``: a list or 'a, b' text of vlms / visions / voices / vlas (not given =
+    """Warm the AI servers at once (with AI role cards: the cards). ``kinds``: a list or 'a, b' text of vlms / visions / voices / vlas (not given =
     vlms, visions, voices); ``cards``: card names; ``all_lines``: the reserve lines too. isdone False only when every
     server of some kind failed, or the call cannot be read."""
     from ..state import current
     try:
-        want, chosen = _chosen(current().dm, kinds, cards)
+        want, jobs = _jobs(current().dm, kinds, cards, all_lines)
     except ValueError as e:
         return {'isdone': False, 'level': 'error', 'kinds': {}, 'skipped': {}, 'msg': f'warmup_servers: {e}'}
-    every = str(all_lines).strip().lower() in ('1', 'true', 'yes', 'on')    # a plan passes text
-    jobs = [(kind, pool, i) for kind, _, pool in chosen for i in _lines(kind, pool, every)]
     result = _result(want, _warm(jobs))
     for kind in result['kinds'].values():
         for row in kind['servers']:

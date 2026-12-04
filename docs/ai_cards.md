@@ -3,6 +3,13 @@
 Every use of an AI server goes through a **role card**: a named, ordered list of endpoints. Skills and the core name
 the card, never a model or an address. This is the shared contract of `robot_agent`, `robotapp` and the robots.
 
+## Opt-in
+
+Cards are active **only for a robot that declares `AI_CARDS`** (a dict; `{}` too). For any other robot nothing is
+migrated or written, no card is declared, locked or aliased, `/ai/*` answers 404 (the dashboard shows its older panel),
+and the planner, `get_client` and `warmup_servers` behave as before the cards. `SERVER_CONFIGS` is removed for every
+robot.
+
 ## A card is a connection
 
 A card is an AI connection of the location whose id is the card's name (`connections.json`, no new format):
@@ -53,10 +60,15 @@ nothing; the core holds no model name or address (the locked `llm` card then sho
 
 ## Calling a card
 
-`from robot_agent.core.ai_cards import ai, CardError`
+`from robot_agent.core.ai_cards import ai, CardError, CardNotConfigured`
+
+`CardNotConfigured` (a `CardError`) means there is no card of that name (also on a robot without `AI_CARDS`): a skill
+that can do without the model catches this one, not the message text. Every other `CardError` is a card that exists and
+cannot be used: wrong kind, no enabled line, or an enabled line that names no model (said before any server is asked, so
+the line is not marked down).
 
 ```python
-card = ai("detector", kind="visions")   # CardError: not configured / wrong kind / no enabled line
+card = ai("detector", kind="visions")   # CardNotConfigured, or CardError: wrong kind / no enabled line
 out = card.predict(image=img, prompt="cup.", box_threshold=0.25)   # visions: the model is the LINE's
 card.used                               # {"line": 0, "label": "...", "model": "...", "fallback": False}
 ```
@@ -66,19 +78,26 @@ card.used                               # {"line": 0, "label": "...", "model": "
 other error of a call (a superset of the rule above). A step card that does not exist (`ai("understand")`) gives `llm`. The planner takes the first healthy line at the
 start of each run and keeps it for that run.
 
-## Migration (content driven, safe to run at every start)
+## Migration (once per location)
 
-* No `llm` card: the active LLM connection (else the first) becomes `llm`; the other LLM connections' servers are
-  appended as **disabled** lines; their old ids go to `aliases`. No cloud line becomes enabled by itself.
-* No `stt` card and a `voices` / `stt` connection exists: the same.
+At the first start of an opted-in robot on a location; `ai_cards.json` then holds `"migrated": true` and no later start
+merges again, so a card the user deleted or renamed stays so.
+
+* No `llm` card: the active LLM connection (else the first) becomes `llm` and its old id an alias. The servers of the
+  other LLM connections are appended as **disabled** lines; those connections stay as they are, under their own ids.
+  No cloud line becomes enabled by itself.
+* No `stt` card and a `voices` / `stt` connection exists: the same (not when `stt` is dismissed).
+* A connection that already is a card of its own is never taken: a step card, a declared or role card, a `vlms` /
+  `voices` connection with `aliases`.
+* An older `llm` connection that holds its key (`api_key`) cannot move: everything stays as it is, the reason is logged,
+  and a declared `llm` is **not** created while the location has an LLM connection of its own (the same for `stt`).
 * A saved `SERVER_CONFIGS` override: each role becomes a card with that role's name (lines copied from the named
-  connection, with the role's model). Then the group is gone: `SERVER_CONFIGS` and `core/server_configs.py` are removed.
-* A vision connection that a declared card replaces (same server) keeps working: other connections are not renamed or
-  removed. Legacy types (`llm`, `visionserve`, `stt`) that are not merged stay as they are.
-* An old id must keep answering for code that has not changed (`vlm`, `llm`, `visionserve`, `vlaserve`, `stt`).
-  An `http` connection such as `vlaserve` is not converted, so what reads its `config.url` is unchanged.
-* An older `llm` connection that holds its key (`api_key`) is left as it is: a line only names the variable.
-* A saved role that cannot be written as a card (unknown connection, wrong kind, no model) is dropped and logged.
+  connection, with the role's model), unless the name is dismissed. Then the group is gone. A role that cannot be written
+  as a card (unknown connection, wrong kind, no model) is dropped and logged.
+* An old id keeps answering for code that has not changed (`vlm`, `llm`, `visionserve`, `vlaserve`, `stt`). Other
+  connections (`visionserve`, an `http` `vlaserve`) are not converted.
+* `connections.json` that cannot be read, or is missing although its backup or `SERVER_CONFIGS` says there was one: the
+  start makes no card, keeps `SERVER_CONFIGS` and writes nothing.
 
 ## HTTP API
 
@@ -92,7 +111,7 @@ start of each run and keeps it for that run.
 
 `Card` = `{name, kind, locked, skills: [], aliases: [], level: ok|warn|error|unknown, using: int|null,
 overridden_by: str|null, servers: [{url, model, provider, api_key_env, enabled, num_ctx, keep_alive, timeout, think,
-status, error, last_sec}]}`. A line also carries every other stored setting (`slow_sec`, ...; never a key); `PUT` keeps
+status, error, last_sec}]}`. `overridden_by` also names a per-language model option (`understand_model_lang`, `dialog_model_lang`). A line also carries every other stored setting (`slow_sec`, ...; never a key); `PUT` keeps
 what it gets except `status`, `error`, `last_sec`, so reading a card and saving it changes nothing. A locked card that does not exist yet is in `cards` with `servers: []`, level `error`.
 The card is `warn` while another line than the first in the list serves (also when the first is disabled).
 `url` is a full url; the dashboard edits it as host and port. Names: `[a-z0-9_-]`, 1 to 40 characters, and not the id
@@ -106,6 +125,8 @@ Model lists: Ollama `/api/tags`; visionserve `/api/models` (state, e.g. `not_dow
 and warns; nothing is downloaded.
 
 ## Warm-up
+
+Opted-in robots (without: every enabled server of the `vlms` and `voices` connections, `cards` / `all_lines` ignored).
 
 The core `warmup_servers` warms line 1 (the first enabled) of every card; `all_lines: true` warms every enabled line;
 `cards: [...]` picks cards. `kinds: [...]` keeps working. A robot or operator skill of that name still wins.

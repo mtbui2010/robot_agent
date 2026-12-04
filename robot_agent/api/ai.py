@@ -6,13 +6,13 @@
     POST   /ai/cards/{name}/restore   create a missing declared card again
     GET    /ai/models?kind=&url=&provider=
 
-Writing is for the robot computer only (api/dashboards.py LOCAL_ONLY), like every change of a connection. Asking a
+All answer 404 for a robot that declares no ``AI_CARDS``. Writing is for the robot computer only (api/dashboards.py LOCAL_ONLY), like every change of a connection. Asking a
 server for its models has the same rule (robot computer and an allowed page): the request chooses the address the
 robot calls.
 """
 from typing import Optional
 
-from fastapi import APIRouter, HTTPException, Request
+from fastapi import APIRouter, Depends, HTTPException, Request
 from pydantic import BaseModel
 
 from ..core.ai_cards import manage, models
@@ -20,7 +20,14 @@ from ..state import current
 from . import dashboards
 from .trusted_dashboards import local_refusal
 
-router = APIRouter()
+
+def _opted_in() -> None:
+    """A robot without ``AI_CARDS`` has no such routes: the dashboard then shows its older panel."""
+    if not getattr(current().dm, 'cards_on', False):
+        raise HTTPException(status_code=404, detail='this robot declares no AI_CARDS')
+
+
+router = APIRouter(dependencies=[Depends(_opted_in)])
 
 
 class CardReq(BaseModel):

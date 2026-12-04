@@ -14,7 +14,7 @@ DECLARED = {'llm': {'kind': 'vlms', 'servers': [{'provider': 'ollama', 'url': LL
 
 @pytest.fixture(autouse=True)
 def servers(monkeypatch):
-    declare(monkeypatch, None)
+    declare(monkeypatch, {})
     return install_servers(monkeypatch)
 
 
@@ -32,11 +32,12 @@ def test_the_active_llm_connection_becomes_llm_and_the_others_disabled_lines(mon
     items = [llm_item('first', url=LLM2, model='chat-b'), camera, llm_item('ollama', active=True)]
     dm = start(monkeypatch, location(tmp_path, items))
     got = saved(tmp_path)
-    assert list(got) == ['lamp', 'llm'] and got['llm']['type'] == 'vlms'
+    assert list(got) == ['first', 'lamp', 'llm'] and got['llm']['type'] == 'vlms'
     assert lines(got['llm']) == [(LLM, 'chat-a', True), (LLM2, 'chat-b', False)]
     assert got['llm']['config']['servers'][0]['num_ctx'] == 8192
-    assert sorted(got['llm']['config']['aliases']) == ['first', 'ollama']
-    assert dm.get_client('first') is dm.get_client('llm') is not None
+    assert got['llm']['config']['aliases'] == ['ollama']
+    assert dm.get_client('ollama') is dm.get_client('llm') is not None
+    assert (dm.get_connect('first').id, dm.get_connect('first').config['url']) == ('first', LLM2)
 
 
 def test_a_second_start_changes_nothing(monkeypatch, tmp_path):
@@ -52,7 +53,7 @@ def test_voice_connections_become_stt(monkeypatch, tmp_path):
              card_item('other', 'voices', {'url': VOICE + '9'})]
     dm = start(monkeypatch, location(tmp_path, items))
     got = saved(tmp_path)['stt']
-    assert got['type'] == 'voices' and got['config']['aliases'] == ['whisper', 'other']
+    assert got['type'] == 'voices' and got['config']['aliases'] == ['whisper'] and 'other' in saved(tmp_path)
     assert lines(got) == [(VOICE, 'ear', True), (VOICE + '9', None, False)]
     assert dm.stt_client('whisper') is dm.get_client('stt') is dm.stt_client()
 
@@ -121,7 +122,7 @@ def test_a_removed_declared_card_is_not_created_again(monkeypatch, tmp_path, how
     else:
         config = dict(dm.get_connect('detector').config, agent_name='mine')
         dm.update_connect('detector', 'mine', config)
-    assert json.loads((tmp_path / 'ai_cards.json').read_text()) == {'dismissed': ['detector']}
+    assert json.loads((tmp_path / 'ai_cards.json').read_text()) == {'dismissed': ['detector'], 'migrated': True}
     start(monkeypatch, tmp_path)
     assert 'detector' not in saved(tmp_path)
 

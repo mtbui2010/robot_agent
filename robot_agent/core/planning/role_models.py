@@ -107,7 +107,8 @@ def repair_chat(loop, budget=None) -> Optional[Callable]:
     c = loop.cfg
     model = str(c.get("repair_model") or "").strip()
     card = None if model else step_models.card_llm(loop, "repair")
-    if card is None and (not model or model == (c.get("model") or loop._planner_model())):
+    planner = (getattr(loop, "_run_plan", None) or {}).get("model")      # the `plan` card's, when it is not the core's
+    if card is None and (not model or model == (planner or loop._planner_model())):
         return None
     cap = c.get("repair_max_tokens")
 

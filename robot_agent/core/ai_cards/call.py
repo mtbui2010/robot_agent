@@ -12,6 +12,10 @@ class CardError(ValueError):
     """A card cannot be used; the message names it and says why."""
 
 
+class CardNotConfigured(CardError):
+    """There is no card of that name (a skill may then do without the model)."""
+
+
 class Card:
     """One usable card. ``used``: the line that answered the last call, ``{line, label, model, fallback}``."""
 
@@ -31,6 +35,15 @@ class Card:
         if self.kind != kind:
             raise CardError(f"card '{self.name}' is a {self.kind} card: it has no {method}()")
 
+    def _need_models(self, given: Optional[str]) -> None:
+        """Every enabled line names a model (or the caller does): said before any server is asked, so that a line
+        left incomplete does not count as a server that is down."""
+        if given:
+            return
+        for i in self.pool.enabled():
+            if not self.pool.servers[i].get('model'):
+                raise CardError(f"card '{self.name}': line {i + 1} ({self.pool.servers[i].get('url')}) names no model")
+
     def _call(self, fn, what: str):
         """``fn(line, client)`` on the first line that answers."""
         answered = []
@@ -45,6 +58,7 @@ class Card:
 
     def chat(self, **kwargs):
         self._need('vlms', 'chat')
+        self._need_models(kwargs.get('model'))
         out = self._client.chat(**kwargs)
         self._note(self.pool.last_used)
         return out
@@ -56,17 +70,16 @@ class Card:
     def predict(self, **kwargs):
         """visionserve ``predict``; the model is the line's (a line without one takes the caller's)."""
         self._need('visions', 'predict')
+        self._need_models(kwargs.get('model'))
 
         def one(line, client):
-            asked = dict(kwargs, model=line['model']) if line.get('model') else dict(kwargs)
-            if not asked.get('model'):
-                raise CardError(f"card '{self.name}': the line {line.get('url')} names no model")
-            return client.predict(**asked)
+            return client.predict(**(dict(kwargs, model=line['model']) if line.get('model') else kwargs))
         return self._call(one, 'predict')
 
     def post(self, path: str, json: Optional[dict] = None, timeout: Optional[float] = None):
         """POST ``<line url><path>``; the line's model is sent as ``model``. The decoded JSON answer."""
         self._need('vlas', 'post')
+        self._need_models((json or {}).get('model'))
         from ...connect.pool import vla_post
         return self._call(lambda line, session: vla_post(line, session, path, json, timeout), path)
 
@@ -84,7 +97,7 @@ def ai(name: str, kind: Optional[str] = None) -> Card:
     from ...state import current
     entry = _entry(current().dm, name)
     if entry is None:
-        raise CardError(f"AI card '{name}' is not configured (add it in the Connections panel)")
+        raise CardNotConfigured(f"AI card '{name}' is not configured (add it in the Connections panel)")
     if kind is not None and entry.type != kind:
         raise CardError(f"AI card '{name}' is a {entry.type} card, not {kind}")
     if entry.pool is None:

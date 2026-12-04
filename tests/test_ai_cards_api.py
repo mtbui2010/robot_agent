@@ -130,7 +130,7 @@ def test_delete_dismisses_and_restore_brings_back(api, tmp_path):
     assert client.post('/ai/cards/unknown/restore').json()['ok'] is False
     assert client.delete('/ai/cards/unknown').json()['ok'] is False
     import json
-    assert json.loads((tmp_path / 'ai_cards.json').read_text()) == {'dismissed': []}
+    assert json.loads((tmp_path / 'ai_cards.json').read_text()) == {'dismissed': [], 'migrated': True}
 
 
 def test_an_override_of_a_step_is_reported(api, monkeypatch):

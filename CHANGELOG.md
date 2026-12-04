@@ -4,6 +4,7 @@ robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
 ## 2026-12-04 (AI role cards)
+- **Opt-in:** all of this is active only for a robot that declares `AI_CARDS`; others behave as before (except the removal of `SERVER_CONFIGS`). Old connections are migrated once. New: `CardNotConfigured`.
 - New: every use of an AI server goes through a role card, a named ordered list of lines ([docs/ai_cards.md](docs/ai_cards.md)): kind `vlas`, `core.ai_cards.ai(name)`, robot-declared `AI_CARDS`, per-step cards (`understand`, `translate`, `plan`, `verify`, `dialog`, `repair`), `GET/PUT/DELETE /ai/cards`, `GET /ai/models`. Writing and asking for models: robot computer only.
 - **Behaviour change:** at start the active LLM connection becomes the locked card `llm` (the others' servers as disabled lines, old ids as aliases); several speech connections become `stt`. `llm` cannot be deleted or renamed, also through `/connects`.
 - **Behaviour change:** `warmup_servers` warms line 1 of every card (before: every enabled server); `cards` and `all_lines` are new arguments.

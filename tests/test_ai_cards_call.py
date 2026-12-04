@@ -9,7 +9,7 @@ from robot_agent.core.ai_cards import CardError, ai
 
 @pytest.fixture
 def servers(monkeypatch):
-    declare(monkeypatch, None)
+    declare(monkeypatch, {})
     return install_servers(monkeypatch)
 
 
@@ -90,7 +90,7 @@ def test_a_voice_card_transcribes_on_the_next_line_when_one_fails(servers, monke
 
 
 def test_a_vla_card_posts_to_its_line_with_its_model(servers, monkeypatch, tmp_path):
-    start(monkeypatch, location(tmp_path, [card_item('policy', 'vlas', {'url': 'http://fake-broken:9'},
+    start(monkeypatch, location(tmp_path, [card_item('policy', 'vlas', {'url': 'http://fake-broken:9', 'model': 'pol-0'},
                                                      {'url': VLA, 'model': 'pol-a'})]))
     servers.broken.add('http://fake-broken:9')
     card = ai('policy', kind='vlas')

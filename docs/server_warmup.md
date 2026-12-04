@@ -21,6 +21,9 @@ It is not in any manifest and is never offered to a planner.
 
 ## What a call warms
 
+A robot that declares no `AI_CARDS` ([ai_cards.md "Opt-in"](ai_cards.md#opt-in)): every enabled server of the `vlms` and
+`voices` connections; `visions` and `vlas` are `skipped`; `cards` and `all_lines` are not read. With cards:
+
 | argument | meaning |
 |---|---|
 | `kinds` | a list or `'a, b'` text of `vlms`, `visions`, `voices`, `vlas`; not given: the first three (with `cards`: the kinds of those cards) |

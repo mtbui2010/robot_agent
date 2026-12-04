@@ -162,6 +162,8 @@ class ServerState:
 class ServerPool:
     """Ordered servers of one connection, with their state. Thread-safe."""
 
+    cards = False          # True for the pool of an AI role card (set by the DeviceManager)
+
     def __init__(self, cid: str, kind: str, servers: list[dict], cooldown_sec: float = 60.0):
         self.cid, self.kind = cid, kind
         self.servers = servers
@@ -577,18 +579,29 @@ class VlmPool(ServerPool):
         def one(i, sess):
             s = self.servers[i]
             t = float(timeout or s.get('timeout') or DEFAULT_TIMEOUT['vlms'])
+            if not self.cards:                          # a card's line settings only
+                s = {k: v for k, v in s.items() if k not in ('keep_alive', 'think')}
             return _CHAT[provider_of(s)](sess, s, body, t)
         return self.call(one)
 
     def planner_server(self) -> dict | None:
-        """The Ollama server a planner gets for its run (it talks to Ollama itself, so nothing would fall back for it):
-        the first usable one that answers a probe. With only one there is nothing to choose and nothing is probed."""
+        """The first usable Ollama server (the SAGE planner talks to Ollama itself). Of a card, so that something falls
+        back for the planner: the first one that answers, asked in order until one does."""
         usable = [i for i in self.order() if provider_of(self.servers[i]) == 'ollama']
         if not usable:
             return None
-        if len(usable) > 1:
-            usable = [i for i in usable if self.check(i)] or usable
+        if self.cards and len(usable) > 1:
+            return self.servers[next((i for i in usable if self._answers(i)), usable[0])]
         return self.servers[usable[0]]
+
+    def _answers(self, i: int) -> bool:
+        """Is Ollama there? Only its version is asked."""
+        try:
+            requests.get(f"{self.servers[i]['url']}/api/version", timeout=(CONNECT_TIMEOUT, 3)).raise_for_status()
+            return True
+        except Exception as e:
+            self.mark(i, 'down', _short(e))
+            return False
 
 
 def make_pool(cid: str, kind: str, servers: list[dict], cooldown_sec: float = 60.0) -> ServerPool:
@@ -697,7 +710,7 @@ TIDY_ID = {'vlms': 'vlm', 'visions': 'visionserve', 'voices': 'whisper'}
 def _server_key(kind: str, s: dict) -> tuple:
     if kind == 'vlms':
         return provider_of(s), s.get('url', ''), s.get('model', '')
-    return (s.get('url', ''), s.get('model', ''))
+    return (s.get('url', ''), s.get('model', '') if kind == 'voices' else '')
 
 
 def tidy_connections(items: list[dict]) -> tuple[list[dict], list[dict]]:

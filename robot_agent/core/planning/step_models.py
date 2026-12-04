@@ -35,7 +35,7 @@ def direct_cfg(llm_cfg, **changes) -> dict:
     """The LLM config of a model named outside the cards. A card's config (``name: pool``) always answers with the
     card's own models, so it becomes a plain client of the same server."""
     cfg = dict(llm_cfg or {})
-    if cfg.get("name") == "pool":
+    if cfg.pop("card", None) and cfg.get("name") == "pool":
         cfg["name"] = "llama"                      # the server a planner config carries is an Ollama one
         cfg.pop("connection", None)
     return dict(cfg, **changes)

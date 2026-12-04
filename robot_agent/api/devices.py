@@ -1,3 +1,6 @@
+import contextlib
+import functools
+
 from fastapi import APIRouter
 from pydantic import BaseModel
 
@@ -5,6 +8,19 @@ from ..state import current
 from ..core.device_manager import ConnectType
 
 router = APIRouter()
+
+
+def _editing():
+    """The device manager's card lock: a card edit and a connection edit do not interleave."""
+    return getattr(current().dm, 'card_lock', None) or contextlib.nullcontext()
+
+
+def _one_at_a_time(route):
+    @functools.wraps(route)                        # FastAPI reads the wrapped signature
+    def edit(*args, **kwargs):
+        with _editing():
+            return route(*args, **kwargs)
+    return edit
 
 
 def _locked(cid: str) -> str:
@@ -49,6 +65,7 @@ def connects_servers():
 
 
 @router.post('/connects')
+@_one_at_a_time
 def add_connect(req: AddConnectReq):
     target = req.config.get('agent_name') or req.config.get('conn_name') or ''
     if current().dm.is_locked(target) and req.type != 'vlms':
@@ -58,6 +75,7 @@ def add_connect(req: AddConnectReq):
 
 
 @router.delete('/connects/{cid:path}')
+@_one_at_a_time
 def remove_connect(cid: str):
     if current().dm.is_locked(cid):
         return {'ok': False, 'error': _locked(cid)}
@@ -65,6 +83,7 @@ def remove_connect(cid: str):
 
 
 @router.put('/connects/{cid:path}')
+@_one_at_a_time
 def update_connect(cid: str, req: UpdateConnectReq):
     if current().dm.is_locked(cid) and (req.config.get('agent_name') or req.config.get('conn_name') or '') != cid:
         return {'id': cid, 'error': _locked(cid), 'warning': ''}

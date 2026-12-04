@@ -22,8 +22,9 @@ def env():
 
 @pytest.fixture
 def servers(monkeypatch):
-    declare(monkeypatch, None)
+    declare(monkeypatch, {})
     monkeypatch.setattr(utils, '_llm_client', None)
+    monkeypatch.setattr(utils, '_card_client', None)
     return install_servers(monkeypatch)
 
 
@@ -94,7 +95,7 @@ def test_a_closed_loop_reads_its_planner_line_at_each_run(make_assist, env, agen
     from robot_agent.core.planning.assist_loop import AssistLoop
     from fakes import FakeSkillRegistry
     (tmp_path / 'loc').mkdir()
-    dm = DeviceManager(location(tmp_path / 'loc', [two_lines(), two_lines('plan', 'planner')]))
+    dm = DeviceManager(location(tmp_path / 'loc', [two_lines(), two_lines('plan', 'planner')]), robot_pkg='cardbot')
     dm.load_saved()
     ua = UnifiedAgent(skill_registry=FakeSkillRegistry(FakeRobot(env, {})), device_manager=dm)
     first = AssistLoop(ua, emit=None, log_dir=str(tmp_path))
@@ -116,7 +117,8 @@ def test_translate_sees_a_changed_card(servers, monkeypatch, tmp_path):
 
 
 def test_a_configured_client_is_rebuilt_only_when_its_cfg_changes(built, monkeypatch):
-    monkeypatch.setattr(utils, '_llm_client', None)
+    monkeypatch.setattr(utils, '_card_client', None)
+    monkeypatch.setattr(utils, '_cards_on', lambda: True)
     cfg = {'name': 'llama', 'model': 'a'}
     utils._llm(cfg), utils._llm(dict(cfg)), utils._llm(dict(cfg, model='b'))
     assert [c['model'] for c in built.cfgs] == ['a', 'b']
@@ -154,7 +156,8 @@ def test_a_named_understand_model_wins_over_the_card(make_assist, built, monkeyp
 
 
 def test_a_model_named_outside_the_cards_is_not_swallowed_by_the_card_pool(built):
-    got = step_models.direct_cfg({'name': 'pool', 'connection': 'llm', 'url': LLM, 'model': 'card', 'num_ctx': 4}, model='x')
+    got = step_models.direct_cfg({'name': 'pool', 'card': True, 'connection': 'llm', 'url': LLM, 'model': 'card',
+                                  'num_ctx': 4}, model='x')
     assert got == {'name': 'llama', 'url': LLM, 'model': 'x', 'num_ctx': 4}
     assert step_models.direct_cfg({'name': 'fake', 'model': 'a'}, model='x') == {'name': 'fake', 'model': 'x'}
 

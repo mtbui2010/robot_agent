@@ -35,14 +35,38 @@ except Exception as e:
 # LLM access
 # ---------------------------------------------------------------------------
 
-_llm_client = None          # (cfg, client) of the last config a client was built from
+_llm_client = None          # the one client of a robot without AI role cards
+_card_client = None         # with them: (cfg, client) of the last config a client was built from
 _llm_client_lock = threading.Lock()
 
 
 def _llm(llm_cfg: dict | None = None):
-    """The LLM client for utility calls (translation, phrasing): *llm_cfg* when given, else the ``translate`` card,
-    else the ``llm`` card. A card is looked up at every call, so an edit of it takes effect at once."""
+    """The LLM client for utility calls (translation, phrasing). With AI role cards: *llm_cfg* when given, else the
+    ``translate`` card, else the ``llm`` card, looked up at every call. Without: one client, made at the first use."""
+    if _cards_on():
+        return _card_llm(llm_cfg)
     global _llm_client
+    if _llm_client is None:
+        with _llm_client_lock:
+            if _llm_client is None:              # double-checked locking
+                cfg = llm_cfg
+                if not cfg:
+                    from robot_agent.state import current
+                    cfg = current().dm.active_llm_config()
+                _llm_client = init_llm_client(cfg=cfg)
+    return _llm_client
+
+
+def _cards_on() -> bool:
+    try:
+        from robot_agent.state import current
+        return bool(getattr(current().dm, 'cards_on', False))
+    except Exception:                            # noqa: BLE001 - no running agent: no cards
+        return False
+
+
+def _card_llm(llm_cfg: dict | None):
+    global _card_client
     cfg = llm_cfg
     if not cfg:
         from robot_agent.state import current
@@ -56,9 +80,9 @@ def _llm(llm_cfg: dict | None = None):
         return init_llm_client(cfg=cfg)
     key = repr(sorted(cfg.items()))
     with _llm_client_lock:                       # parallel skills share one client per config
-        if _llm_client is None or _llm_client[0] != key:
-            _llm_client = (key, init_llm_client(cfg=cfg))
-        return _llm_client[1]
+        if _card_client is None or _card_client[0] != key:
+            _card_client = (key, init_llm_client(cfg=cfg))
+        return _card_client[1]
 
 
 def translate(text: str, to_language: str = 'korean', llm_cfg: dict | None = None) -> str:
