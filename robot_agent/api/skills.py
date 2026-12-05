@@ -289,16 +289,17 @@ def send_to_agent(agent_name: str, params: dict = {}):
     node = current().dm._ros_node
     if node is None:
         return {'isdone': False, 'msg': 'No ROS node available'}
-    # a Stop from here on is for this command too; nor does it go past the pack's say on who may move
-    with stopped_work.running(agent_name), direct_command.scope(agent_name) as refused:
-        return refused if refused else _send_now(node, agent_name, params)
+    from ..core.run_control import begin_run
+    with stopped_work.running(agent_name):  # a Stop from here on is for this command too
+        # a past cancel is cleared first (one whose work or owner still moves is not), as in a plan; then the
+        # pack has its say on who may move, and may claim the robot for the send
+        if not begin_run(node):
+            return stopped_work.refusal()
+        with direct_command.scope(agent_name) as refused:
+            return refused if refused else _send_now(node, agent_name, params)
 
 
 def _send_now(node, agent_name: str, params: dict) -> dict:
-    from ..core import stopped_work
-    from ..core.run_control import begin_run
-    if not begin_run(node):             # a past cancel is cleared; one whose work still runs is not
-        return stopped_work.refusal()
     agent = node.agents.get(agent_name)
     if agent is None:
         return {'isdone': False, 'msg': f'No skill or device agent "{agent_name}"'}

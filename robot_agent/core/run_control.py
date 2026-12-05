@@ -255,8 +255,9 @@ def begin_run(node=None, own_run: bool = False) -> bool:
     nothing was cleared and the caller must not run its command. With
     ``own_run`` (an executive starting its run) the refusal also cancels that
     run, so the executive ends it as cancelled at its next check."""
+    seen = direct_command.read_owner()      # the pack's hook, asked outside the lock
     with _LOCK:
-        if _stop_not_obeyed():
+        if stopped_work.pending() or direct_command.stop_not_obeyed(seen):
             _teleop_off()
             if own_run:
                 _cancel_own_run()
@@ -276,6 +277,7 @@ def begin_run(node=None, own_run: bool = False) -> bool:
         if estop.latched() or (run is not None and run.cancel_requested):
             return True
         _CANCEL.clear()
+        direct_command.stop_cleared()
         _END_DIALOG.clear()
         _teleop_off()
         n = _node(node)
@@ -285,12 +287,6 @@ def begin_run(node=None, own_run: bool = False) -> bool:
             except Exception:
                 pass
         return True
-
-
-def _stop_not_obeyed() -> bool:
-    """Work a Stop hit is still in flight: stopped work, or a Cancel that the pack's owner of the motion (its
-    ``motion_owned`` hook, core/direct_command.py) has not finished obeying."""
-    return stopped_work.pending() or (_CANCEL.is_set() and direct_command.motion_owned())
 
 
 def _cancel_own_run() -> None:
@@ -345,6 +341,7 @@ def request_cancel(node=None) -> dict:
 def _stop_robot(node=None) -> dict:
     """Cancel the ROS work in flight and release blocked listens."""
     stopped_work.stop_all()          # first: from here on nothing may clear this stop until that work ends
+    direct_command.stop_pressed()    # nor, while the pack's owner of the motion still moves, the next command
     result = {'errors': {}}
     n = _node(node)
     if n is not None:

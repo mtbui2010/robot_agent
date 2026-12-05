@@ -167,3 +167,74 @@ def test_a_run_that_starts_while_the_owner_has_not_obeyed_a_cancel_is_cancelled(
     run_control.request_cancel(node)
     run = run_control.manager().start('a made-up task').run
     assert run_control.begin_run(node, own_run=True) is False and run.cancel_requested
+
+
+# ── review of kc3-up: a raising hook, the order of the claim, the lock, the run-manager stop ──
+class OwnsWhileSending(Pack):
+    """Like a pack whose direct send to the model connection claims the robot for the length of the send."""
+
+    @contextlib.contextmanager
+    def command_scope(self, name):
+        self.owned = True
+        try:
+            yield None
+        finally:
+            self.owned = False
+
+
+class RaisingHook(Pack):
+    def motion_owned(self):
+        raise RuntimeError('a bug in the pack')
+
+
+def test_a_raising_motion_owned_hook_counts_as_not_owned(monkeypatch, node):
+    use(monkeypatch, RaisingHook())
+    run_control.request_cancel(node)
+    assert run_control.begin_run(node) is True and not run_control.cancel_requested()
+    run_control.request_cancel(node)
+    assert run_control.begin_run(node) is True and not run_control._LOCK.locked()
+
+
+def test_a_send_that_claims_the_robot_runs_after_a_finished_stop(monkeypatch, node):
+    use(monkeypatch, OwnsWhileSending())
+    run_control.request_cancel(node)                              # pressed earlier; nothing runs any more
+    assert skills_api.send_to_agent('arm', {}) == {'isdone': True}
+    assert node.agents['arm'].sent == [{}]
+
+
+def test_a_send_the_owner_refuses_keeps_a_stop_that_is_still_needed(monkeypatch, node):
+    use(monkeypatch, Pack(owned=True))
+    run_control.request_cancel(node)
+    assert skills_api.send_to_agent('arm', {})['isdone'] is False
+    assert node.agents['arm'].sent == [] and run_control.cancel_requested()
+
+
+def test_the_hook_is_not_asked_under_the_run_control_lock(monkeypatch, node):
+    pack = use(monkeypatch, Pack(owned=True))
+    held = []
+    pack.motion_owned = lambda: held.append(run_control._LOCK.locked()) or True
+    run_control.request_cancel(node)
+    assert run_control.begin_run(node) is False and held and not any(held)
+
+
+def test_a_stop_pressed_while_the_hook_is_read_is_not_dropped(monkeypatch, node):
+    pack = use(monkeypatch, Pack())
+    run_control.request_cancel(node)                              # an earlier Stop, which the owner has obeyed
+
+    def a_new_stop_meanwhile():                                   # a second Stop lands while the hook answers
+        run_control.request_cancel(node)
+        return False
+    pack.motion_owned = a_new_stop_meanwhile
+    assert run_control.begin_run(node) is False and run_control.cancel_requested()
+
+
+def test_a_stop_through_the_run_manager_holds_while_the_owner_has_not_obeyed(monkeypatch, node):
+    use(monkeypatch, Pack(owned=True))
+    monkeypatch.setattr(run_control, '_node', lambda n=None: node)
+    node.cancel_all = lambda: {'cancelled': ['arm']}
+    run = run_control.manager().start('a made-up task').run
+    run_control.manager().inject(run.run_id, 'stop')              # a spoken stop
+    run_control.manager().finish(run.run_id, ok=False)
+    cleared = []
+    node.clear_cancel = lambda: cleared.append(1)
+    assert run_control.begin_run(node) is False and not cleared   # the node's cancel stays up

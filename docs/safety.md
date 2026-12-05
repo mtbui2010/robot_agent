@@ -228,9 +228,12 @@ A run the stop ends says so: its `stopped` / `done` events carry `msg: "Stopped 
 **A pack that owns its motion** (for example while a policy drives it) has two optional hooks, used by
 `core/direct_command.py`: `command_scope(name)`, a context manager around every command that goes to a device agent
 without a skill (`POST /agent/<name>/send`, a client agent's `GET`, answered 409, and a plan step naming an agent) that
-yields None or the refusal to answer; and `motion_owned()`: while it is true after a Cancel, that Cancel counts as
-stopped work, so a new command is refused and nothing is cleared ([run_manager](run_manager.md#after-a-stop)).
-Stop (`request_cancel`, `/runs/{id}/cancel`) and the emergency stop ask neither.
+yields None or the refusal to answer; and `motion_owned()`: while it is true after a Stop (the button, a spoken stop,
+`/runs/{id}/cancel`), that Stop counts as stopped work, so a new command is refused and nothing is cleared
+([run_manager](run_manager.md#after-a-stop)). The core asks `motion_owned()` only while a Stop is open and outside its
+run lock; a Stop pressed while it answers is kept; a hook that raises is logged and read as "not owned". A direct send
+first clears a finished Stop, then enters `command_scope`, so a pack may claim the robot there.
+Stop and the emergency stop ask neither.
 
 Who may release the latch: the same callers as for any command, [Who may command](#who-may-command); pressing the stop is
 open to every origin and address. The dashboard asks the operator to have the robot in sight; the server cannot check that.
