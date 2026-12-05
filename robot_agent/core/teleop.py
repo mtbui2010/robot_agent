@@ -165,15 +165,21 @@ def bridge() -> TeleopBridge:
             from ..state import current
             return current().cm.get('TELEOP')
 
-        cache: dict = {}
-
-        def transport():
-            from ..state import current
-            node = getattr(current().dm, '_ros_node', None)
-            if node is None:
-                return None
-            if cache.get('node') is not node:       # one transport per ROS node (it holds the publishers)
-                cache['node'], cache['tr'] = node, RosTransport(node)
-            return cache['tr']
-        _BRIDGE = TeleopBridge(cfg, transport)
+        _BRIDGE = TeleopBridge(cfg, node_transport())
     return _BRIDGE
+
+
+def node_transport():
+    """A getter of the String transport on the agent's ROS node, None without one (also used by the recorder)."""
+    cache: dict = {}
+
+    def transport():
+        from ..state import current
+        node = getattr(current().dm, '_ros_node', None)
+        # a sim without ROS keeps a node of its own for the robot's reads: it has no topics
+        if not hasattr(node, 'create_subscription'):
+            return None
+        if cache.get('node') is not node:       # one transport per ROS node (it holds the publishers)
+            cache['node'], cache['tr'] = node, RosTransport(node)
+        return cache['tr']
+    return transport
