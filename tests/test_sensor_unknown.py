@@ -201,14 +201,9 @@ def _picks(robot):
     return [t[0] for t in robot.trace].count("pick")
 
 
-# NOT FIXED (needs the owner's permission): the health wait retries inside RecoverPhase._apply_policy, before any
-# ladder, and that body is pinned to tests/legacy_ref/s14_recover.py
-WAITS = pytest.mark.xfail(strict=True, reason="OPEN: the health wait still retries a Pick without reading the hand")
-
-
+# "perception_unavailable" and "busy" retry from the health wait (RecoverPhase._apply_policy), before any ladder
 @pytest.mark.parametrize("hand", [{"isdone": True}, BROKEN], ids=["full", "unread"])
-@pytest.mark.parametrize("code", [pytest.param("perception_unavailable", marks=WAITS), pytest.param("busy", marks=WAITS),
-                                  "grasp_failed", "absent", "unknown", "timeout"])
+@pytest.mark.parametrize("code", ["perception_unavailable", "busy", "grasp_failed", "absent", "unknown", "timeout"])
 def test_a_failed_pick_is_never_retried_while_the_hand_is_full_or_unread(make_assist, env, agent_state, code, hand):
     robot = _FullHand(env, {"apple": DESK}, code, hand)
     events = run_task(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING, replans=[BRING[1:]])), TASK)

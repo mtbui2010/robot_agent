@@ -84,6 +84,14 @@ class StepLadder:
             return STOP, ""
         return None, extra
 
+    def _full_hand_stop(self, r, st, reason):
+        """A Pick that is about to be tried again opens the gripper first: the event that ends the run when the hand
+        holds something or cannot be read, else None."""
+        if st.get("action") != "Pick":
+            return None
+        held = self._holding(r.node, default=None if self.robot.holding_sensor() else False)
+        return self._finish_full_hand(r, st["object"], held, reason) if held or held is None else None
+
     def _finish_full_hand(self, r, o, held, reason):
         """Something is in the gripper (a neighbour?), or it may be (``held`` None): never carry on, never open on it."""
         r.world.holding = f"unknown object (picking {o})"

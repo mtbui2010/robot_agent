@@ -2,7 +2,9 @@
 EXACTLY as they were in assist_loop.py:3081-3255 at 6f844de (before _step_succeeded, _reset_container, _apply_policy,
 _wait_on_robot and _wait_health moved to phases/recover.py and _step_failed chose its ladder through the pack). Used by
 tests/test_pack_recovery.py as the reference (syntax trees and the old dict of six action names); never edit the method
-bodies. The one relative import inside _wait_health is left as written (it is not run here)."""
+bodies. The one relative import inside _wait_health is left as written (it is not run here).
+One change on purpose, approved by the owner on 2026-12-05 (a safety fix): _apply_policy reads the hand before it
+retries a Pick (the three ``elif full`` lines)."""
 import re  # noqa: F401
 import time  # noqa: F401
 
@@ -148,6 +150,9 @@ class RefRecover:
             return None
         if st.get("action") == "Find":
             r.world.found = None
+        elif full := self._full_hand_stop(r, st, reason):  # never grasp again over a held or unread hand
+            yield full
+            return _STOP
         yield r.ev("recover", at_index=r.i, kind="wait_health", code=code.value,
                    msg=f"{skill} could not run ({code.value}); waited for the robot, trying again")
         return _NEXT                                      # the same step again, in place (r.i unchanged)

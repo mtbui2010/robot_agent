@@ -110,6 +110,9 @@ class RecoverPhase:
             return None
         if st.get("action") == "Find":
             r.world.found = None
+        elif full := self._full_hand_stop(r, st, reason):  # never grasp again over a held or unread hand
+            yield full
+            return _STOP
         yield r.ev("recover", at_index=r.i, kind="wait_health", code=code.value,
                    msg=f"{skill} could not run ({code.value}); waited for the robot, trying again")
         return _NEXT                                      # the same step again, in place (r.i unchanged)
