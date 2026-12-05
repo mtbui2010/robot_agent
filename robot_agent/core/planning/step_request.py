@@ -218,11 +218,23 @@ def _stopped_early(result: dict, lang: str) -> dict:
             'say': text, 'say_lang': lang}
 
 
+def _not_begun():
+    """None when the request may start (a past cancel dropped); else its closing event. Asks the pack's hook: not on
+    the event loop."""
+    from .. import run_control, stopped_work
+    try:
+        if run_control.begin_run():
+            return None
+        return {**stopped_work.refusal(), 'event': 'done', 'status': 'aborted', 'success': False}
+    except Exception as err:                      # the request still ends with a done event
+        return {'event': 'done', 'status': 'error', 'success': False, 'msg': str(err)}
+
+
 async def _run_steps(agent, sentence: str, lang: str, plan_only: bool, options: dict):
-    from .. import stopped_work
-    from ..run_control import begin_run, cancel_requested
-    if not begin_run():                           # drop a past cancel; refused while stopped work still runs
-        yield {**stopped_work.refusal(), 'event': 'done', 'status': 'aborted', 'success': False}
+    from ..run_control import cancel_requested
+    refused = await asyncio.get_running_loop().run_in_executor(None, _not_begun)
+    if refused:                                   # stopped work still runs, or the start failed
+        yield refused
         return
     yield {'event': 'start', 'prompt': sentence}
     yield {'event': 'status', 'msg': 'Understanding...'}

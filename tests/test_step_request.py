@@ -176,3 +176,23 @@ def test_nothing_is_planned_while_work_a_stop_hit_still_runs(agent, monkeypatch)
 
 async def _collect(events):
     return [e async for e in events]
+
+
+def test_a_failing_start_still_ends_with_a_done_event(agent, monkeypatch):
+    from robot_agent.core import run_control
+
+    def broken(*a, **k):
+        raise RuntimeError('a made-up failure')
+    monkeypatch.setattr(run_control, 'begin_run', broken)
+    events = asyncio.run(_collect(agent.run(KO, lang='ko', planner='steps')))
+    assert not CALLS and events[-1]['event'] == 'done' and events[-1]['success'] is False
+    assert 'a made-up failure' in events[-1]['msg']
+
+
+def test_the_start_runs_off_the_event_loop(agent, monkeypatch):
+    import threading
+    from robot_agent.core import run_control
+    threads, real = [], run_control.begin_run
+    monkeypatch.setattr(run_control, 'begin_run', lambda *a, **k: threads.append(threading.current_thread()) or real(*a, **k))
+    run(agent, monkeypatch, {'status': 'clear', 'steps': list(KO_STEPS)}, plan_only=True)
+    assert threads and threads[0] is not threading.main_thread()      # the loop runs in the main thread here
