@@ -130,7 +130,7 @@ Each entry under `skills:` becomes a `SkillSpec` ([`types.py:188-217`](https://g
 | `params` | A JSON schema of the skill's keyword arguments. |
 | `pre`, `hold`, `effects` | Predicates that must hold before, while, and after the skill. |
 | `verify` | Checks after success: `symbolic`, `sensor` (another skill reads the outcome) or `vlm` (a yes/no question on a camera image). |
-| `interruptible` | `false` means a stop must not cut the skill in the middle (for example while the arm holds something). |
+| `interruptible` | `false` declares that a cut in the middle leaves something to look after (the arm holds something). A stop still cuts it at once. |
 | `errors` | The failure codes the skill may return. Each must be one of the 13 `FailureCode` values, or loading fails. |
 | `version` | The skill's own version string, default `"1.0"`. |
 
@@ -151,7 +151,7 @@ The kcare `pick` entry, copied from [`manifest.yaml:114-131`](https://github.com
     hold: []
     effects: ["holding(?inputs)", "not found(?inputs)", "not hand_empty()"]
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]
-    interruptible: false        # the arm is in the grasp: finish or release safely
+    interruptible: false        # the arm is in the grasp (a stop still cuts it at once)
     # timeout: the pick action server does not answer in time (the skill raises); estop: the arm stops
     errors: [absent, unreachable, grasp_failed, perception_unavailable, hw_fault, timeout, estop, cancelled, software]
     version: "1.0"

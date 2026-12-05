@@ -1,8 +1,5 @@
-"""D18: a stop during a manifest interruptible=false skill waits for it to end (run_control)."""
-
-
-import threading
-import time
+"""A run cancel or the Stop button cancels the robot's goals while the skill is still in flight (was D18: deferred).
+The same through the planning loops: test_stop_at_once.py."""
 
 import pytest
 
@@ -23,10 +20,10 @@ class Node:
     """The CustomNode surface run_control touches."""
 
     def __init__(self):
-        self.cancels = []
+        self.cancels = 0
 
     def cancel_all(self):
-        self.cancels.append(time.time())
+        self.cancels += 1
         return {"cancelled": ["arm"]}
 
     def clear_cancel(self):
@@ -40,68 +37,18 @@ def node(monkeypatch):
     return n
 
 
-def _bound_run(mgr, goal="bring the cup", role="owner"):
-    run = mgr.start(goal, user_id="alice", role=role).run
-    run_control.begin_run()                 # this thread is the run's executive
-    return run
-
-
-# ── D18: stop during a non-interruptible skill ──────────────────────────────
-def test_stop_waits_for_a_non_interruptible_skill(mgr, node):
-    run = _bound_run(mgr)
-    evs = []
-    run.subscribe(evs.append)
-    inside = threading.Event()
-
-    def pick():
-        with run_control.uninterruptible("pick"):
-            inside.set()
-            time.sleep(0.2)
-    t = threading.Thread(target=lambda: (run_control.manager().bind_thread(run), pick()))
-    t.start()
-    assert inside.wait(1.0)
-    t_stop = time.time()
-    assert mgr.inject(run.run_id, "stop").action == "cancelled"
-    assert run.cancel_requested and node.cancels == []           # the run stops now, the arm does not
-    t.join(2.0)
-    assert len(node.cancels) == 1 and node.cancels[0] - t_stop >= 0.1
-    assert any(e["event"] == "run_stop_deferred" and e["skill"] == "pick" for e in evs)
-
-
-def test_stop_cuts_an_interruptible_skill_at_once(mgr, node):
-    run = _bound_run(mgr)
-    with run_control.uninterruptible("move", interruptible=True):
-        mgr.cancel(run.run_id)
-        assert len(node.cancels) == 1
-    assert len(node.cancels) == 1
-
-
-def test_deferred_stop_is_bounded(mgr, node, monkeypatch):
-    monkeypatch.setenv("ROBOT_AGENT_UNINTERRUPTIBLE_MAX_S", "0.05")
-    run = _bound_run(mgr)
-    with run_control.uninterruptible("pick"):
-        mgr.cancel(run.run_id)
-        time.sleep(0.2)                         # the skill hangs: the stop cuts it after max_s
-        assert len(node.cancels) == 1
-    assert len(node.cancels) == 1               # and is not sent twice
-
-
-def test_dashboard_stop_stays_immediate(mgr, node):
-    run = _bound_run(mgr)
-    with run_control.uninterruptible("pick"):
-        run_control.request_cancel()
-        assert len(node.cancels) == 1 and run.cancel_requested
-
-
-def test_run_skill_marks_the_manifest_flag(mgr, node):
+@pytest.mark.parametrize("stop", [lambda mgr, run: mgr.cancel(run.run_id), lambda mgr, run: run_control.request_cancel()],
+                         ids=["run cancel", "stop button"])
+def test_a_stop_cancels_the_goals_inside_the_skill(mgr, node, stop):
     from robot_agent.core.planning.robot import run_skill
-    run = _bound_run(mgr)
+    run = mgr.start("bring the cup").run
+    run_control.begin_run()                 # this thread is the run's executive
     seen = []
 
     class SR:
-        def execute(self, skill, params, node=None, log_fn=None):
-            seen.append(run.critical)
+        def execute(self, skill, params, node_=None, log_fn=None):
+            stop(mgr, run)
+            seen.append(node.cancels)
             return {"isdone": True}
-    run_skill(SR(), "pick", {}, interruptible=False)
-    run_skill(SR(), "move", {})
-    assert seen == ["pick", None] and run.critical is None
+    run_skill(SR(), "pick", {}, None)
+    assert seen == [1] and run.cancel_requested

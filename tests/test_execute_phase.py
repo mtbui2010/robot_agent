@@ -292,8 +292,8 @@ def frozen(monkeypatch):
         box["T"].append(("find_precheck", st.get("action"), on))
         return box["pre"]
 
-    def run(sr, skill, params, node, log_fn=None, interruptible=True):
-        box["T"].append(("run_skill", skill, jd(params), interruptible))
+    def run(sr, skill, params, node, log_fn=None):
+        box["T"].append(("run_skill", skill, jd(params)))
         return box["res"]
     for mod in (old, execute):
         monkeypatch.setattr(mod, "find_precheck", precheck)

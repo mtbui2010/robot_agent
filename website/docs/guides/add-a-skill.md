@@ -133,7 +133,7 @@ Each field is explained on [Robot package and core](../contracts/robot-package.m
 | `params` | A JSON schema of the keyword arguments. `check_manifest` compares it with the function (step 5). |
 | `pre`, `effects` | Predicates. They must agree with the shared action model for a known action. |
 | `errors` | Only the codes in the table above, the 13 members of [FailureCode](../start/glossary.md#failurecode). Any other word stops the manifest from loading. |
-| `interruptible` | `false` when a stop in the middle is unsafe (the arm holds something): the stop waits until the skill ends. See [interruptible](../start/glossary.md#interruptible). |
+| `interruptible` | `false` declares that a cut in the middle leaves something to look after (the arm holds something). No stop waits for it. See [interruptible](../start/glossary.md#interruptible). |
 | `description` | Optional. When present, the planner's prompt line uses it (step 7). |
 
 **The verify spec.** After a skill reports success, the core can check the outcome. `verify` is a list; each item has a `kind`:

@@ -135,6 +135,9 @@ declares the same data is byte-identical (pins in the CHANGELOG).
 
 A software stop of the agent for every robot and backend. It does **not** replace the hard button.
 
+Neither this nor the ordinary Stop (button, spoken, run cancel) waits for a skill: a manifest's `interruptible: false`
+delays no stop ([run_manager](run_manager.md#stop-latency)). The arm may be left mid-grasp, holding what it held.
+
 | Route | Does |
 |---|---|
 | `GET /robot/estop` | `{estopped, hook}`; changes nothing |

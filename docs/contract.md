@@ -36,7 +36,7 @@ skills:
     hold: []
     effects: ["holding(?inputs)", "not hand_empty"]
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]   # symbolic | sensor (expect) | vlm (prompt)
-    interruptible: false       # holding / pulling: finish or release safely before stopping
+    interruptible: false       # holding / pulling; accepted, but a stop still cuts it at once
     errors: [grasp_failed, unreachable]     # FailureCode values this skill may return
     version: "1.0"
     alias_actions: [PutIn]     # optional: more actions this skill realises
