@@ -246,10 +246,10 @@ class SkillRegistry:
             out = self._run_code(skill, name, params, node, log_fn)
         from .skill_errors import checked
         from . import stopped_work
-        from .direct_belief import note_cut, note_result
+        from .direct_belief import cut_answer, note_result
         out = checked(skill.name, out)              # its code against the manifest's `errors`
         if stopped_work.in_this_thread():           # a Stop cut or ended it: what it did is unknown
-            return stopped_work.unanswered(out, note_cut(skill.name, params))
+            return cut_answer(skill.name, params, out)
         note_result(skill.name, params, out)        # a structured run: what the hand holds now
         return out
 

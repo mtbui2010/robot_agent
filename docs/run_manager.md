@@ -188,11 +188,14 @@ right?") follows only answers heard through the robot's I/O: a typed answer cann
   away, spoken "stop", `/runs/{id}/cancel`, an observer's cancel and the emergency stop. A manifest's
   `interruptible: false` is accepted and delays nothing (owner decision, 2026-12-05; before, a run cancel waited up to
   30 s and `ROBOT_AGENT_UNINTERRUPTIBLE_MAX_S` set that, now ignored). Pause is not a stop: it holds between steps.
-- **The hand after a stop.** A skill a stop cut or ended counts as one that never answered, whatever it returned:
-  its answer is `isdone: false` (`code: cancelled`, or its own), a take is applied to the belief (the hand errs toward
-  holding), a release is not, so the hand is never newly emptied. The message says "check the hand" and an active run
-  gets a `check_hand` event. All skill paths go through `SkillRegistry.execute`; a direct device send
-  (`/agent/<name>/send`) has no action rule and changes no belief.
+- **The hand after a stop.** The effects of a skill a stop cut or ended count as those of one that never answered. A
+  take or release (asked of the action model and the pack's `apply_skill_effect`, on copies of the world) answers
+  `isdone: false` (`code: cancelled`, or its own), a take is applied to the belief (the hand errs toward holding), a
+  release is not, so the hand is never newly emptied. The message says "check the hand" and how to correct the belief
+  (`PUT /agent/world`, the dashboard's world edit), and an active run gets a `check_hand` event. Any other skill (a
+  motion, a read, the hand sensor) keeps the answer it gave: a rewritten read would look like "hand empty". All skill
+  paths go through `SkillRegistry.execute`; a direct device send (`/agent/<name>/send`) and a raw skill that neither
+  the manifest nor the hook knows change no belief and ask for no check.
 - **LLM / planner calls.** `run_control.call_cancellable(fn, ...)` runs the understand call, SAGE's
   `generate_plan` / `edit_block` / `replan` in a worker and raises `RunCancelled` within 10 ms of a stop;
   AssistLoop ends the run `aborted`. The abandoned call finishes in the background and is ignored.
