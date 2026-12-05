@@ -193,3 +193,12 @@ def test_marking_keeps_a_never_answered_failure_never_answered():
     assert isinstance(marked, NoAnswer) and marked['model_step'] == 'open::box.top'
     plain = model_steps.mark('policy', {'inputs': 'box.top'}, {'isdone': False}, written='open')
     assert not isinstance(plain, NoAnswer) and plain['model_step'] == 'open::box.top'
+
+
+def test_a_model_group_without_a_table_is_not_touched(robot, monkeypatch):
+    """A robot that declares a model skill but no table: its failures are plain failures, not model steps."""
+    monkeypatch.setattr(model_steps, 'declared', lambda: {'plain': {'skill': 'policy', 'prepare': 'to_start'}})
+    FAIL.add('policy')
+    out = robot.sr.execute('policy', {'inputs': 'tidy the shelf'})
+    assert out['isdone'] is False and 'model_step' not in out
+    assert model_steps.mark('to_start', {}, {'isdone': False}) == {'isdone': False}

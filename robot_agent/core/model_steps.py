@@ -61,7 +61,9 @@ def is_action(name) -> bool:
 
 
 def _declared_skills(key: str) -> set:
-    return {group[key] for group in declared().values() if isinstance(group, dict) and group.get(key)}
+    """The ``key`` skills of the groups that declare a table (a group without one is not touched)."""
+    return {group[key] for group in declared().values()
+            if isinstance(group, dict) and group.get(key) and group.get('table')}
 
 
 # ── resolving one step ───────────────────────────────────────────────────────
