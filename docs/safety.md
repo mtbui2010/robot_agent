@@ -141,7 +141,7 @@ A software stop of the agent for every robot and backend. It does **not** replac
 | `POST /robot/estop` | latches, sends declared stop commands, calls the pack's `estop` hook, cancels the run, ROS goals, listens and teleop |
 | `POST /robot/estop/clear` | calls the pack's `estop_clear` hook and releases the latch only when it accepted |
 
-Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, run_id?}` with HTTP 200; read `ok`.
+Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, unconfirmed, run_id?}` with HTTP 200; read `ok`.
 
 | Case | `ok` | `code` | latch |
 |---|---|---|---|
@@ -149,10 +149,19 @@ Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, run_id?}` 
 | the pack has no `estop` hook (only the agent stopped; the robot may still move) | false | `unsupported` | on |
 | the stop hook raised or answered `ok: false` / did not answer in 5 s | false | `hw_fault` or its code / `timeout` | on |
 | the hook confirmed but a declared stop command did not go out | false | `hw_fault` | on |
+| the stop hook or a cancel hook said nothing: "no confirmation from ..." (names in `unconfirmed`) | false | `unknown` | on |
 | clear accepted (or a pack with no hook at all) | true | `""` | off |
 | the pack has a stop hook but no clear hook (clear the robot on the robot) | false | `unsupported` | off |
 | the clear hook failed | false | its code | stays |
 | pressed again while a clear ran (the robot is stopped again) | false | `estop` | on |
+
+**Only an explicit yes confirms a stop** (`contract.stop_confirmed`): `True`, a successful `SkillResult`, or a dict
+with a truthy `isdone` (without that key `ok` exactly `True`). Anything else that is not a refusal (`None`, `''`, `{}`, a
+text) is "no confirmation", which is not proof of a failure: check that the robot stands still. The same holds for a node
+cancel hook (`add_cancel_hook`), and for a connection's `cancel_func`, where `False` is also an answer ("nothing
+cancelled"); a `cancel_func` that raises, or a cancel not back in 3 s, is listed too. Every other hook still runs, nothing
+waits longer, and the latch stays. `POST /agent/cancel` then answers `ok: false` with the names in `unconfirmed`.
+`estop_clear` is read as before (`None` is accepted).
 
 While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agent/<name>/send` the same, a teleop
 switch-on is 409 (also through `POST /recorder/start` with a configured teleop function; recording without one is allowed),

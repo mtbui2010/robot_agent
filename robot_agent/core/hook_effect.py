@@ -55,8 +55,10 @@ def _hand_state(world) -> list:
 
 
 def _operator_emptied(world, before: dict) -> bool:
-    """Did an operator edit of ``holding`` arrive while the hook ran?"""
+    """Did an operator edit that emptied the hand arrive while the hook ran?"""
     entry = getattr(world, 'provenance', {}).get('holding') or {}
+    if entry.get('value') is not None:          # e.g. only holding_since edited: the operator did not empty it
+        return False
     return entry.get('source') == 'operator' and entry != (before.get('provenance') or {}).get('holding')
 
 

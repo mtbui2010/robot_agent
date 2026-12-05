@@ -83,7 +83,7 @@ def client():
 
 
 def test_estop_calls_the_hook_latches_and_cancels_the_run(monkeypatch, client):
-    pack = use(monkeypatch, Pack())
+    pack = use(monkeypatch, Pack(estop=True))                # saying nothing would be "no confirmation"
     run = run_control.manager().start(goal='tidy up').run
     body = client.post('/robot/estop').json()
     assert body['ok'] and body['estopped'] and body['hook'] and body['code'] == '' and body['run_id'] == run.run_id

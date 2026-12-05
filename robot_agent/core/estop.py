@@ -6,7 +6,7 @@ device send or client-device read, teleop switch-on (by any path) and new run is
 ``estop_clear(node=...)`` hook and releases the latch only when the robot accepted. The latch lives in this process: a
 restarted agent starts unlatched (a robot service keeps its own latch, which :func:`clear` also reaches).
 
-The answer of both is ``{ok, estopped, hook, code, msg, cancelled, errors}``. ``ok`` False with code ``unsupported`` means the
+The answer of both is ``{ok, estopped, hook, code, msg, cancelled, errors, unconfirmed}``. ``ok`` False with code ``unsupported`` means the
 robot pack has no hook: only the agent stopped, and the robot may still be moving.
 """
 from __future__ import annotations
@@ -17,7 +17,7 @@ import threading
 from typing import Callable, Optional
 
 from ..connect import stop_gate
-from ..contract import FailureCode, SkillResult
+from ..contract import FailureCode, SkillResult, stop_confirmed
 from . import stop_commands
 from .estop_state import Announcer
 
@@ -116,14 +116,26 @@ def say_why_ended(event: dict) -> dict:
     return {**event, 'msg': ENDED_WORDS, 'code': FailureCode.ESTOP.value}
 
 
-def _start_hook(fn: Callable, node) -> Callable[[], SkillResult]:
+def _no_confirmation(names: list) -> str:
+    return f'no confirmation from {", ".join(names)}: check that the robot stands still'
+
+
+def _read_stop(raw) -> SkillResult:
+    """The stop hook's answer; one that says neither yes nor no is no confirmation (``data['silent']``)."""
+    result = SkillResult.from_legacy(raw)
+    if not result.ok or stop_confirmed(raw):
+        return result
+    return SkillResult(False, FailureCode.UNKNOWN, _no_confirmation([STOP_HOOK]), data={'silent': True})
+
+
+def _start_hook(fn: Callable, node, read: Callable = SkillResult.from_legacy) -> Callable[[], SkillResult]:
     """Call ``fn`` in its own thread; the returned function waits for its answer (at most HOOK_TIMEOUT_S)."""
     box: list = []
 
     def work():
         try:
             with stop_gate.stop_path():                             # the hook's own commands go out
-                box.append(SkillResult.from_legacy(fn(node=node)))
+                box.append(read(fn(node=node)))
         except Exception as e:                                      # noqa: BLE001 - a stop must never raise
             box.append(SkillResult.failure(FailureCode.HW_FAULT, f'{type(e).__name__}: {e}'))
     thread = threading.Thread(target=work, name='estop-hook', daemon=True)
@@ -139,7 +151,7 @@ def _start_hook(fn: Callable, node) -> Callable[[], SkillResult]:
 
 def _answer(ok: bool, has_hook: bool, code='', msg: str = '', **extra) -> dict:
     return {'ok': ok, 'estopped': latched(), 'hook': has_hook, 'code': getattr(code, 'value', code) or '', 'msg': msg,
-            'cancelled': [], 'errors': {}, **extra}
+            'cancelled': [], 'errors': {}, 'unconfirmed': [], **extra}
 
 
 def press(node=None) -> dict:
@@ -157,9 +169,9 @@ def press(node=None) -> dict:
     commanded = stop_commands.start(declared, HOOK_TIMEOUT_S)
     stop_gate.settle()                              # sends already under way end before the hook's own
     stop = hook(STOP_HOOK)
-    answer = _start_hook(stop, node) if stop is not None else None   # first: the robot must not wait for the cancel
+    answer = _start_hook(stop, node, _read_stop) if stop is not None else None   # first: the robot must not wait for the cancel
     cancel = request_cancel(node)
-    kept = {k: cancel[k] for k in ('cancelled', 'errors', 'run_id') if k in cancel}
+    kept = {k: cancel[k] for k in ('cancelled', 'errors', 'unconfirmed', 'run_id') if k in cancel}
     unsent = commanded()
     if unsent:
         kept['errors'] = {**kept.get('errors', {}), 'stop_command': unsent}
@@ -168,13 +180,17 @@ def press(node=None) -> dict:
                        'this robot pack has no emergency-stop hook: the agent cancelled and refuses commands, '
                        'but the robot itself was not stopped', **kept)
     robot = answer()
+    if robot.data.get('silent'):
+        kept['unconfirmed'] = [STOP_HOOK, *kept.get('unconfirmed', [])]
     if not robot.ok:
         log.error(f'emergency stop: the robot did not confirm: {robot.msg}')
         return _answer(False, True, robot.code, robot.msg, **kept)
     if unsent:
         return _answer(False, True, FailureCode.HW_FAULT, f'a declared stop command did not go out: {unsent}', **kept)
-    if not cancel['ok']:
+    if cancel.get('errors'):
         return _answer(False, True, FailureCode.SOFTWARE, 'the robot stopped, but a cancel failed', **kept)
+    if kept.get('unconfirmed'):
+        return _answer(False, True, FailureCode.UNKNOWN, _no_confirmation(kept['unconfirmed']), **kept)
     return _answer(True, True, **kept)
 
 
