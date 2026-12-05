@@ -51,12 +51,34 @@ act on the current run: the run the thread was bound to by `begin_run()` (the fi
 `start()` binds the run's executive thread), else the robot's active run. With no run (a skill started
 from the CLI) the old process-global flag is used, as before.
 
-- `begin_run()` no longer clears anything while the active run is being cancelled.
+- `begin_run()` no longer clears anything while the active run is being cancelled, or while work a Stop hit is still
+  running ([After a Stop](#after-a-stop)).
 - `request_cancel()` (dashboard Stop, `/agent/cancel`, a client going away) cancels the active run
   without a role check, then stops the robot as before. Its answer `{ok, cancelled, errors}` says `ok: false` when any step of the stop raised
   (a partial stop is not a clean stop); an empty `cancelled` alone is not an error (nothing may have been in flight), so a caller that must know
   what stopped reads that list.
 - New: `wait_if_paused()`, `check_cancel()`, `current_run()`, `manager()`.
+
+## After a Stop
+
+A Stop stays up until the work that was running when it was pressed has ended (`core/stopped_work.py`). Work is every
+skill call (`SkillRegistry.execute`), `POST /skill/<name>`, `POST /agent/<name>/send` and a pose move. "Stop" is every
+path that cancels the robot's work: the Stop button, `/agent/cancel`, a client going away, a run cancel (spoken "stop",
+`/runs/{id}/cancel`) and the emergency stop. While such work is in flight:
+
+- `begin_run()` clears nothing and returns False; `cancel_requested()` stays True in that work and its helper threads.
+- `POST /skill/<name>` and `POST /agent/<name>/send` answer `{isdone: false, code: "cancelled"}` without running; a pose
+  move is 409; `/ws/agent` starts no run (`error` with `code: cancelled`; `refused` with `reason: stopping` for a client
+  that sent `busy: "refuse"` or a `client_ref`).
+
+When it has ended, the next command clears the Stop and runs; nothing has to be acknowledged. An idle Stop holds nothing.
+
+Chosen on the side of stopping: a new command sent while the stopped work is still winding down is refused too (send it
+again), and a skill that ignores the Stop and never returns keeps commands refused until it does or the agent restarts.
+
+Not covered: a client that sends its steps one at a time (a script, a page) and sends the next one after the stopped one
+has returned looks like a new command; it must stop on the `isdone: false` answer, or the emergency stop (latched) is
+the one to press. The CLI runs in its own process: the agent's flags do not reach it.
 
 ## Intent router
 
@@ -207,4 +229,4 @@ Measured on the scenario suite (T1, fake robot, 10 runs each, median / max):
 | a robot skill in flight (MoveTo, Pick, ...) | by the robot, not Python | ROS goals cancelled by `cancel_all`; a skill declared `interruptible: false` finishes first (at most 30 s); the run ends at the step boundary; not testable without ROS |
 | legacy `utils.translate` in `UnifiedAgent.run` (non-closed-loop path) | no | gap, not used by the closed loops |
 
-The next run starts clean: `begin_run` clears the flag unless the active run is being cancelled, a run has its own flag, and the listen slots are removed in `finally`.
+The next run starts clean: `begin_run` clears the flag unless the active run is being cancelled or stopped work still runs, a run has its own flag, and the listen slots are removed in `finally`.

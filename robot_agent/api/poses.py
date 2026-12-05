@@ -12,7 +12,7 @@ Reading changes nothing.
 from fastapi import APIRouter, HTTPException
 
 from ..core import poses as P
-from ..core import run_control
+from ..core import run_control, stopped_work
 from ..core.recorder import bridge as recorder_bridge
 from ..state import current
 from . import models as M
@@ -93,12 +93,14 @@ def run_pose(pid: str):
     label, plan = got
     state = current()
     node = state.dm._ros_node
-    run_control.begin_run(node)               # a cancel must not leak into this move; switches teleop off
-    _mark(label, 'start')
-    try:
-        out = P.run_plan(state.sr, plan, node=node, name=f'pose {label}')
-    except Exception as e:
-        out = {'isdone': False, 'msg': str(e)}
+    with stopped_work.running():              # a Stop between two steps of the pose is for the whole move
+        if run_control.begin_run(node) is False:    # clears a past cancel, teleop off; False: stopped work runs
+            raise HTTPException(status_code=409, detail=stopped_work.REFUSED_WORDS)
+        _mark(label, 'start')
+        try:
+            out = P.run_plan(state.sr, plan, node=node, name=f'pose {label}')
+        except Exception as e:
+            out = {'isdone': False, 'msg': str(e)}
     ok = bool(out.get('isdone', True))
     _mark(label, 'end', ok)
     return {'isdone': ok, 'msg': str(out.get('msg', '')), 'plan': plan}

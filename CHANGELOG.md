@@ -3,6 +3,11 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (a Stop is not undone by the next call)
+- **Fix:** outside a run, a second `POST /skill/<name>` (or `/agent/<name>/send`, a pose move, a new run) cleared an earlier Stop while the stopped skill was still running, which then carried on. The emergency-stop latch was not affected.
+- **Behaviour change:** while work that was running at a Stop has not ended, those commands are refused (`code: cancelled`, pose 409, `/ws/agent` `reason: stopping`) and no flag is cleared; this includes an operator's new command, which must be sent again ([run_manager](docs/run_manager.md#after-a-stop)).
+- New: `core/stopped_work.py`; `run_control.begin_run` returns False when it refuses.
+
 ## 2026-12-05 (secrets: url queries, echoed errors, web log)
 Details: [docs/secrets.md](docs/secrets.md).
 - **API change:** secret query parameters (`api_key`, `token`, `key`, `sig` and the like) are left out of shown urls, named `url.query` in `secrets_set`, kept on save-back and removed by `clear_secrets`; a connection's `name` is shown without them.

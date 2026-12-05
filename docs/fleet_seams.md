@@ -111,7 +111,9 @@ open, not a reconnect after a lost one.
 While a run is active the robot answers `{"event": "refused", "reason": "busy", "run_id": "<active run>"}` and closes: nothing is
 injected and nothing starts. Without the field a second client observes the active run and its prompt goes into it as an event (the
 behaviour for people, `tests/test_run_manager_api.py::test_second_client_observes_and_injects`). With no active run, `busy` changes
-nothing. A ref'd duplicate of the active run is answered `duplicate` (above), not `busy`.
+nothing. A ref'd duplicate of the active run is answered `duplicate` (above), not `busy`. With no active run but work that a Stop
+hit still in flight, a client with `busy: "refuse"` or a `client_ref` is answered `{"event": "refused", "reason": "stopping"}`
+([run_manager](run_manager.md#after-a-stop)).
 
 Order of the checks: `bad_ref`, the `client_ref` verdict, `busy`, the empty prompt (`{"event": "error", "msg": "empty prompt: no run was
 started"}`, unchanged), then the start (a start that lost a race to another client: `busy` again with `busy: "refuse"`, else observe).
