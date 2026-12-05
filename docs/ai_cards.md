@@ -23,6 +23,9 @@ A card is an AI connection of the location whose id is the card's name (`connect
 * Kinds (`type`): `vlms` (text and images), `visions`, `voices` (speech to text), `vlas` (new).
 * A line (`servers[i]`): `url`, `model`, `enabled`; `vlms` also `provider`, `api_key_env` (the NAME of the variable,
   never the key; see "Cloud keys"). Advanced, optional: `num_ctx`, `keep_alive`, `timeout`, `think`, `slow_sec`.
+* Optional, absent = nothing changes: `text_model` / `vision_model` (`vlms`, Ollama: the model for messages without /
+  with an image, before `model`); `full_llm_config: true` (the LLM config built from this line also holds `think` and
+  `timeout`, so a client made for another model sends them); `warm_keep_alive` (the `keep_alive` of a warm-up only).
 * Order of the lines is the priority. A line that cannot be reached, times out or fails with a server error is skipped
   for `cooldown_sec` (60). "Nothing found" is an answer, not a failure. The card is `warn` while a later line serves.
 * Every card has at least one line; to switch a card off, disable its lines.
@@ -72,6 +75,9 @@ card = ai("detector", kind="visions")   # CardNotConfigured, or CardError: wrong
 out = card.predict(image=img, prompt="cup.", box_threshold=0.25)   # visions: the model is the LINE's
 card.used                               # {"line": 0, "label": "...", "model": "...", "fallback": False}
 ```
+
+A skill that asks one detector server for several models passes `predict(keep_model=True, model=...)`: its model then
+wins over the line's.
 
 `vlms`: `.chat(...)` (as the pool client today); `voices`: `.transcribe(...)`; `vlas`: `.post(path, json)`.
 `.post()` sends the line's model unless the body names one, and returns the decoded JSON. A line is also left on any

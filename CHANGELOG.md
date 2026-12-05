@@ -17,6 +17,11 @@ manifest format, the event schema). See `docs/contract.md`.
 - **Behaviour change:** while work that was running at a Stop has not ended, those commands are refused (`code: cancelled`, pose 409, `/ws/agent` `reason: stopping`) and no flag is cleared; this includes an operator's new command, which must be sent again ([run_manager](docs/run_manager.md#after-a-stop)).
 - New: `core/stopped_work.py`; `run_control.begin_run` returns False when it refuses (`own_run=True`: the executive's run is cancelled); the refusal names the work, `GET /runs` has `stopping` while it holds.
 
+## 0.2.1, 2026-12-05 (card lines: separate text / vision model and settings for other clients)
+- `robot_agent.__version__`; a warm-up of a card line with only `text_model` / `vision_model` loads those.
+- New optional card line fields `text_model`, `vision_model`, `full_llm_config`, `warm_keep_alive`, and
+  `Card.predict(keep_model=True)` ([docs/ai_cards.md](docs/ai_cards.md)). A line without them behaves as before.
+
 ## 2026-12-05 (a silent stop hook is not a stop; only stricter)
 - **Behaviour change:** an `estop` hook that returns `None` or anything without a yes or no is no longer a confirmed stop: `ok: false`, `code: unknown`, "no confirmation from estop" ([safety](docs/safety.md#emergency-stop)). Hooks must return `True` or `{isdone: true}`.
 - **Behaviour change:** the same for node cancel hooks and `cancel_func` (also returning `False`), for a `cancel_func` that raises, or any agent cancel not back in 3 s: listed in `unconfirmed` (new field of `/robot/estop`, `/agent/cancel`, `CustomNode.cancel_all`) and `ok: false`. Hooks still all run, the latch stays.

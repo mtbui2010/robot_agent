@@ -126,7 +126,7 @@ def _clean_line(kind: str, raw: Any) -> dict:
             except (TypeError, ValueError):
                 # the value is not echoed: a key may have been typed into this field
                 raise ValueError(f'{key} must be a number') from None
-    for key in ('enabled', 'think'):
+    for key in ('enabled', 'think', 'full_llm_config'):
         if key in line and not isinstance(line[key], bool):
             raise ValueError(f'{key} must be true or false')
     if line.get('url') and models.url_error(line['url']):
