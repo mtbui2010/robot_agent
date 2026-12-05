@@ -23,6 +23,8 @@ class FakeUA:
 
     def __init__(self):
         self.release = threading.Event()
+        self.may_end_cancelled = threading.Event()      # cleared by a test: a cancelled run stays "cancelling" until set
+        self.may_end_cancelled.set()
         self.prompts = []
 
     async def run(self, prompt, **kw):
@@ -33,6 +35,8 @@ class FakeUA:
         while not self.release.is_set():
             run_control.wait_if_paused(0.01)
             if run_control.cancel_requested():
+                while not self.may_end_cancelled.is_set():
+                    await asyncio.sleep(0.01)
                 yield {'event': 'done', 'status': 'aborted', 'success': False, 'msg': 'Cancelled by user'}
                 return
             step += 1
@@ -67,6 +71,7 @@ def guarded(client, monkeypatch, tmp_path):
     app.include_router(agent_api.router)
     dashboards.install(app)
     with TestClient(app, client=('192.168.1.20', 5000)) as c:
+        c.ua = client.ua
         yield c
 
 
@@ -173,5 +178,12 @@ def test_a_page_that_is_not_trusted_may_pause_but_not_resume_or_speak(guarded):
         with pytest.raises(WebSocketDisconnect):
             with client.websocket_connect('/ws/agent', headers=FOREIGN):
                 pass
-        assert client.post(f'/runs/{rid}/cancel', headers=FOREIGN).json()['action'] == 'cancelled'
-        assert client.post(f'/runs/{rid}/pause', headers=FOREIGN).json()['action'] == 'ignored'   # a cancel is not undone
+        client.ua.may_end_cancelled.clear()       # else the run may end before the next pause, which then gets 409
+        try:
+            assert client.post(f'/runs/{rid}/cancel', headers=FOREIGN).json()['action'] == 'cancelled'
+            assert client.post(f'/runs/{rid}/pause', headers=FOREIGN).json()['action'] == 'ignored'   # a cancel is not undone
+            assert client.get(f'/runs/{rid}').json()['state'] == 'cancelling'
+        finally:
+            client.ua.may_end_cancelled.set()
+        assert _until(ws, lambda e: e['event'] == 'done')['status'] == 'aborted'
+        assert client.post(f'/runs/{rid}/pause', headers=FOREIGN).status_code == 409             # an ended run too
