@@ -4,7 +4,10 @@ Made-up packs on ``fakeline`` (extends the standard pack): a custom action (Fast
 own package (``s14_line.fasten_again`` in tests/fakeline/s14_recovery.py: the same step again once, then the planner); a goal
 kind with the builtin ``stop`` (``by_kind: {on: stop}``: a failed Pick ends the run, no grasp retry); an action sent to the
 builtin ``planner`` (``by_action: {Pick: planner}``: a failed Pick is replanned at once). Every fact here is made up
-(assumed)."""
+(assumed).
+One change on purpose, approved by the owner on 2026-12-05 (a safety fix): a Pick with no ladder reads the hand before the
+replan (``RecoverPhase._no_ladder``), so s14_by_action_planner.cassette.json gained that one ``grasp_succeed`` call (it
+reads empty; the rest of the run is unchanged). The cassette was edited by hand, not recorded again."""
 
 from scenario_sets.s01_kinds import BIN, JIG, line
 

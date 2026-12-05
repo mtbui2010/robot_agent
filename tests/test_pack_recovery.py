@@ -127,8 +127,10 @@ def test_step_failed_keeps_every_statement_but_the_choice_of_the_ladder():
 
 
 # -- (3) differential: the old dict and the new path over every action -------------------------------------------------------
-class _Host(recover.RecoverPhase):
-    """A loop with only what ``_run_policy`` uses: ``robot`` (its pack) and ``_finish``."""
+class _Host(recover.RecoverPhase, assist_loop.StepLadder):
+    """A loop with only what ``_run_policy`` uses: ``robot`` (its pack), ``_finish`` and ``_full_hand_stop`` (StepLadder).
+    One change on purpose, approved by the owner on 2026-12-05 (a safety fix): ``planner`` / ``tree`` read the hand of a
+    Pick first (``_no_ladder``), so the host now has the StepLadder mixin too; the steps here are no Pick and read nothing."""
 
     def __init__(self, pack=None):
         self.robot = NS(pack=pack) if pack is not None else None

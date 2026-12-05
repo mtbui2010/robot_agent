@@ -159,7 +159,7 @@ class RecoverPhase:
     def _run_policy(self, r, st, reason, rule, ladders):
         """The pack's recovery policy of the failed step ``st`` (core/pack/recovery.py), run with the engine's ``ladders``:
         (outcome or None, replan hint). ``planner`` and ``tree`` give (None, ""): the planner's repair follows, and it leaves a
-        tree's own step failed (service ``no_replan``); ``stop`` ends the run."""
+        tree's own step failed (service ``no_replan``), after the hand read of ``_no_ladder``; ``stop`` ends the run."""
         pack = pack_recovery.selecting_pack(goal_semantics.pack_of(self))
         kinds = [g.get("type") for g in (getattr(r, "goals", None) or ()) if isinstance(g, dict)]
         builtin, fn, entry = pack_recovery.policy(pack, pack_recovery.policy_name(pack, st.get("action"), kinds))
@@ -168,4 +168,14 @@ class RecoverPhase:
         if builtin == "stop":
             yield self._finish(r, "failed", msg=f"{st.get('action')} {st.get('object')} failed: {reason} (recovery policy: stop)")
             return _STOP, ""
-        return None, ""
+        return (yield from self._no_ladder(r, st, reason, ""))
+
+    def _no_ladder(self, r, st, reason, hint):
+        """A failed step that goes to the planner with no ladder of its own (a refuted step, a ``planner`` / ``tree`` policy):
+        a Pick reads the hand first, as the pick ladder and the health wait do (``_full_hand_stop``): (_STOP, "") when the
+        hand holds something or cannot be read, else (None, ``hint``). Any other step reads nothing."""
+        full = self._full_hand_stop(r, st, reason)       # None for a step that is not a Pick, or an empty hand
+        if full is not None:
+            yield full                                   # never grasp again over a held or unread hand
+            return _STOP, ""
+        return None, hint

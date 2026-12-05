@@ -551,10 +551,10 @@ class AssistLoop(*PHASE_MIXINS, WhichOne, SearchHooks, StepLadder, ClosedLoop):
         r.sensor_only = bool(rec.verifies) and all(v.ok for v in rec.verifies if v.layer != "sensor") \
             and any(v.layer == "sensor" and not v.ok for v in rec.verifies)
         no = refuted(rec.verifies)                     # the VLM / its Find said it did not happen: replan
-        # the pack's recovery policy of the step (phases/recover.py) runs one of the engine's ladders, which it gets by name
+        # the pack's recovery policy of the step (phases/recover.py) runs one of the engine's ladders, which it gets by name; no ladder: _no_ladder
         ladders = {"find": self._recover_find, "pick": self._recover_pick, "move": self._recover_move,
                    "search_open": self._recover_open, "release": self._recover_place}
-        out, extra = (yield from self._run_policy(r, st, reason, rule, ladders)) if no is None else (None, self._refuted(r, st, no))
+        out, extra = yield from (self._run_policy(r, st, reason, rule, ladders) if no is None else self._no_ladder(r, st, reason, self._refuted(r, st, no)))
         if out is not None:
             return out
         # ── a new plan: the planner's suffix repair ──

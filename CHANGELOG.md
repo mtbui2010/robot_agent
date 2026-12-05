@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (no Pick again over a full or unread hand)
+- **Fix (safety):** a Pick the VLM / observation check refuted, and a Pick whose pack recovery policy is `planner` or `tree`, went to the planner and ran again without reading the hand. Both now read it first, as the pick ladder and the health wait do: a full or unread hand ends the run. Other steps and an empty hand are unchanged (one more hand read).
+
 ## 0.3.0, 2026-12-05
 `robot_agent.__version__` 0.3.0: the dated entries below, down to 0.2.1, are in it (among them behaviour changes of the contract).
 - No behaviour change: long functions split; three English regexes moved to `lang/en.json` `patterns` (`leading_determiner`, `room_tail`, `speaker_place`).

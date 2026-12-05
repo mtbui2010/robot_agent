@@ -215,3 +215,86 @@ def test_a_failed_pick_with_an_empty_hand_is_still_retried(make_assist, env):
     robot = _FullHand(env, {"apple": DESK}, "perception_unavailable", {"isdone": False})
     run_task(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING)), TASK)
     assert _picks(robot) > 1
+
+
+# ── the two paths that skip the pick ladder: a refuted Pick, and a pack whose Pick policy is ``planner`` / ``tree`` ──
+HANDS = {"full": {"isdone": True}, "unread": BROKEN, "empty": {"isdone": False}}
+
+
+class _Refuted(FakeRobot):
+    """A Pick the skill reports done (the object stays where it was) while the hand sensor answers `hand`."""
+
+    def __init__(self, env, objects, hand):
+        super().__init__(env, objects)
+        self.hand = hand
+
+    def execute(self, skill, params, node=None, log_fn=None):
+        if skill == "grasp_succeed" and any(t[0] == "pick" for t in self.trace):
+            return dict(self.hand)
+        if skill == "pick":
+            self.trace.append(("pick", params.get("inputs"), True, "grasped"))
+            return {"isdone": True, "msg": "grasped"}
+        return super().execute(skill, params, node, log_fn)
+
+
+def _refuting(loop):
+    """The check after a Pick asks the VLM, which always says no."""
+    from robot_agent.contract import VerifySpec
+    loop.robot.manifest.skill_for("Pick").verify.append(VerifySpec(kind="vlm", prompt="Is the {object} in the hand?"))
+    loop.robot.adapter.vlm_ask = lambda *a, **k: "no"
+    return loop
+
+
+def _pick_policy(loop, name):
+    loop.robot.use_pack({"schema": 2, "name": "unit_pick_policy", "extends": "household", "assumed": True,
+                         "recovery": {"by_action": {"Pick": name}}})
+    return loop
+
+
+@pytest.mark.parametrize("hand", ["full", "unread"])
+def test_a_refuted_pick_is_not_replanned_while_the_hand_is_full_or_unread(make_assist, env, agent_state, hand):
+    robot = _Refuted(env, {"apple": DESK}, HANDS[hand])
+    loop = _refuting(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING, replans=[BRING[1:]]), vlm_verify=True))
+    events = run_task(loop, TASK)
+    assert _picks(robot) == 1
+    assert done(events)["status"] == "failed" and agent_state.world.holding == "unknown object (picking apple)"
+
+
+def test_a_refuted_pick_with_an_empty_hand_is_still_replanned(make_assist, env):
+    robot = _Refuted(env, {"apple": DESK}, HANDS["empty"])
+    planner = ScriptedPlanner(BRING, replans=[BRING[1:]])
+    run_task(_refuting(make_assist(robot, FakeLLM(APPLE), planner, vlm_verify=True)), TASK)
+    assert _picks(robot) > 1 and any(c[0] == "replan" for c in planner.calls)
+
+
+@pytest.mark.parametrize("policy", ["planner", "tree"])
+@pytest.mark.parametrize("hand", ["full", "unread"])
+def test_a_pick_policy_without_a_ladder_reads_the_hand_first(make_assist, env, agent_state, policy, hand):
+    robot = _FullHand(env, {"apple": DESK}, "grasp_failed", HANDS[hand])
+    loop = _pick_policy(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING, replans=[BRING[1:]])), policy)
+    events = run_task(loop, TASK)
+    assert _picks(robot) == 1
+    assert done(events)["status"] == "failed" and agent_state.world.holding == "unknown object (picking apple)"
+
+
+@pytest.mark.parametrize("policy", ["planner", "tree"])
+def test_a_pick_policy_without_a_ladder_still_replans_an_empty_hand(make_assist, env, policy):
+    robot = _FullHand(env, {"apple": DESK}, "grasp_failed", HANDS["empty"])
+    planner = ScriptedPlanner(BRING, replans=[BRING[1:]])
+    run_task(_pick_policy(make_assist(robot, FakeLLM(APPLE), planner), policy), TASK)
+    assert _picks(robot) > 1 and any(c[0] == "replan" for c in planner.calls)
+
+
+def test_a_failed_step_other_than_pick_never_reads_the_hand_for_the_gate(make_assist, env):
+    calls = []
+
+    class _Counting(FakeRobot):
+        def execute(self, skill, params, node=None, log_fn=None):
+            calls.append(skill)
+            return super().execute(skill, params, node, log_fn)
+    robot = _Counting(env, {"apple": DESK}, faults=[{"skill": "find", "obj": "apple", "kind": "fail", "nth": 1}])
+    loop = make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING, replans=[BRING[1:]]))
+    loop.robot.use_pack({"schema": 2, "name": "unit_find_policy", "extends": "household", "assumed": True,
+                         "recovery": {"by_action": {"Find": "planner"}}})
+    assert done(run_task(loop, TASK))["status"] == "success"
+    assert "grasp_succeed" not in calls[:calls.index("pick")]      # the failed Find was replanned without a hand read

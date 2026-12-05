@@ -199,6 +199,13 @@
     }
    },
    {
+    "skill": "grasp_succeed",
+    "params": {},
+    "result": {
+     "isdone": false
+    }
+   },
+   {
     "skill": "find",
     "params": {
      "inputs": "bracket"
