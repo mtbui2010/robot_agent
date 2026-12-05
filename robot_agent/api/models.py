@@ -94,6 +94,7 @@ class EstopResult(EstopState):
     msg: str = ''
     cancelled: list = []
     errors: dict = {}
+    unconfirmed: list = []        # hooks that gave no confirmation that they stopped
     run_id: Optional[str] = None
 
 
@@ -300,6 +301,7 @@ class CancelResult(_Open):
     ok: bool
     cancelled: list = []
     errors: dict = {}
+    unconfirmed: list = []
     run_id: Optional[str] = None
 
 

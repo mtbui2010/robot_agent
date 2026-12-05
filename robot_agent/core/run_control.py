@@ -25,11 +25,14 @@ active run: a new run starts with its own, clear flag.
 """
 
 import contextlib
+import logging
 import os
 import threading
 import time
 
 from . import estop
+
+log = logging.getLogger('robot_agent.run_control')
 
 _CANCEL = threading.Event()
 _LOCK = threading.Lock()
@@ -327,8 +330,9 @@ def _teleop_off() -> None:
 def request_cancel(node=None) -> dict:
     """Stop the robot: cancel in-flight ROS work and block further commands.
 
-    Returns ``{'ok', 'cancelled', 'errors'}`` — which agents had something to
-    cancel, and which raised while doing so. ``ok`` is False when anything raised
+    Returns ``{'ok', 'cancelled', 'errors', 'unconfirmed'}`` — which agents had
+    something to cancel, which raised, and which gave no confirmation. ``ok`` is
+    False when anything raised or is unconfirmed
     (a stop that failed in part must not read as a clean stop); an empty
     ``cancelled`` alone is not an error (nothing may have been in flight), so a
     caller that needs to know what stopped reads that list. Never raises: a Stop
@@ -336,7 +340,7 @@ def request_cancel(node=None) -> dict:
     """
     with _LOCK:
         _CANCEL.set()
-        result = {'ok': True, 'cancelled': [], 'errors': {}}
+        result = {'ok': True, 'cancelled': [], 'errors': {}, 'unconfirmed': []}
         # The active run ends too (no role check: this is the Stop button and
         # the "client went away" path).
         try:
@@ -350,7 +354,7 @@ def request_cancel(node=None) -> dict:
         out = _stop_robot(node)
         result['errors'].update(out.pop('errors'))
         result.update(out)
-        result['ok'] = not result['errors']
+        result['ok'] = not (result['errors'] or result['unconfirmed'])
         return result
 
 
@@ -361,6 +365,8 @@ def _stop_robot(node=None) -> dict:
     if n is not None:
         try:
             result.update(n.cancel_all())
+            if result.get('unconfirmed'):          # a spoken stop has no answer to carry this
+                log.warning(f'stop: no confirmation from {", ".join(result["unconfirmed"])}')
         except Exception as e:
             result['errors']['node'] = str(e)
     # Release any HRI skill blocked on the dashboard microphone, which would

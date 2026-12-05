@@ -90,7 +90,7 @@ def test_an_answer_that_is_not_a_dict(robot, answer):
     ANSWER['value'] = answer
     assert not succeeded(run(robot, 'act::\nafter::')) and 'after' not in CALLS
     assert not succeeded(run(robot, 'act:: && after::x'))
-    passes = not any(answer is bad for bad in (None, False, OTHERS[-1]))      # OTHERS[-1]: a failed SkillResult
+    passes = not any(answer is bad for bad in (None, False, '', 0, OTHERS[-1]))   # OTHERS[-1]: a failed SkillResult
     both = robot.agent._exec_parallel([['act', ''], ['after', '']], None, {})       # an open-loop group
     assert both['isdone'] == passes
     assert succeeded(run(robot, 'plan_one::')) == bool(answer)

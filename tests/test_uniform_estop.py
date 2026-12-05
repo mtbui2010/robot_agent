@@ -30,7 +30,7 @@ class Pack:
     """An adapter with both hooks; ``answers`` says what each returns (an exception is raised)."""
 
     def __init__(self, **answers):
-        self.answers, self.calls = answers, []
+        self.answers, self.calls = {'estop': True, 'estop_clear': True, **answers}, []  # silence confirms nothing
 
     def _do(self, name):
         self.calls.append(name)

@@ -68,3 +68,14 @@ def test_a_failed_group_does_not_refill_a_hand_the_operator_emptied_during_its_h
 
     run_effect_hook(hook, world, 'place', 'shelf', {'isdone': False, 'rets': [{'isdone': True}]}, None, group=True)
     assert world.holding is None
+
+
+def test_a_failed_group_keeps_the_hand_when_the_operator_edit_did_not_empty_it():
+    world = WorldState(holding='mug', holding_since=1.0)
+
+    def hook(seen, skill, params, result, node):
+        operator_edit(seen, holding_since=5.0)          # touches the hand's record, does not empty it
+        seen.holding = None                             # the skill releases
+
+    run_effect_hook(hook, world, 'place', 'shelf', {'isdone': False, 'rets': [{'isdone': True}]}, None, group=True)
+    assert world.holding == 'mug'

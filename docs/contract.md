@@ -158,7 +158,7 @@ An answer that is **not a dict** is not made a success where it was not one:
 | path | `True`, a text, a successful `SkillResult` | `None`, `False`, `''`, `0`, `[]` |
 |---|---|---|
 | structured step, also with `!` | the run ends with an error | `None`: a failed step (`!` ignores it); the others: an error |
-| `&&` group of a run | structured: the group fails; open loop: success | the group fails; open loop: `''`, `0`, `[]` count as success (as before) |
+| `&&` group of a run | structured: the group fails; open loop: success | the group fails (also open loop: `''`, `0`, `[]`) |
 | plan skill step | success (its truth value) | failure (`!` ignores it) |
 | CLI | exit 1 | exit 1 |
 | `POST /skill/<name>` | returned as it is | `None` / `False`: `{isdone: false}` |
@@ -221,8 +221,8 @@ A robot pack adds these methods to its adapter (`configs/adapter.py`) when it ca
 
 | Method | Returns | Used by |
 |---|---|---|
-| `estop(node=None)` | None, a bool or a result dict (`{ok, code, msg}`) | `POST /robot/estop` ([safety.md](safety.md)) |
-| `estop_clear(node=None)` | the same | `POST /robot/estop/clear` |
+| `estop(node=None)` | a bool or a result dict (`{ok, code, msg}`); `None` is "no confirmation" | `POST /robot/estop` ([safety.md](safety.md)) |
+| `estop_clear(node=None)` | the same; without a yes the latch stays | `POST /robot/estop/clear` |
 | `body_capabilities(node=None)` | `{backend, provides[], unsupported[]}` (any subset) | `GET /robot/manifest` ([fleet_seams.md](fleet_seams.md)) |
 
 They must answer quickly: use a short timeout towards the robot service. A failure of a stop hook is raised or answered

@@ -1,7 +1,9 @@
 """Option ``replan_guard`` (default OFF): the planner key for the failed block, sub-goals rebuilt after a goal change, declared critical findings of a
 replan's suffix through the one refine. Hook-level tests on stubs and made-up worlds, plus loop-level runs of the default path and a goal change."""
+import inspect
 from types import SimpleNamespace as NS
 
+import embodiplan
 import pytest
 
 from embodiplan.action_model import Capabilities, SymbolicState
@@ -83,10 +85,27 @@ def test_the_planner_is_built_with_the_key_when_the_option_is_on(make_assist, en
     assert "replan_block_fix" not in got[0] and got[1]["replan_block_fix"] is True
 
 
-def test_the_backend_hands_the_key_to_the_planner_and_forwards_sub_goals():
-    b = SageBackend(host="http://127.0.0.1:1", model="x", replan_block_fix=True)
-    assert b._p.replan_block_fix is True
+def test_the_backend_hands_the_key_to_the_planner(monkeypatch):
+    got = []                                                    # holds with any embodiplan: what the backend asks it to build
+    monkeypatch.setattr(embodiplan, "get", lambda name, **kw: got.append((name, kw)) or NS())
+    SageBackend(host="http://127.0.0.1:1", model="x", replan_block_fix=True)
+    SageBackend(host="http://127.0.0.1:1", model="x")
+    assert got[0][0] == "SAGE" and got[0][1]["replan_block_fix"] is True and "replan_block_fix" not in got[1][1]
+
+
+def _installed_sage_has_block_fix():
+    from embodiplan.sage import SAGEPlanner
+    return "replan_block_fix" in inspect.signature(SAGEPlanner.__init__).parameters
+
+
+@pytest.mark.skipif(not _installed_sage_has_block_fix(),
+                    reason="the installed embodiplan SAGEPlanner has no replan_block_fix: it ignores the key, so block_fix does nothing here")
+def test_the_installed_planner_takes_the_key():
+    assert SageBackend(host="http://127.0.0.1:1", model="x", replan_block_fix=True)._p.replan_block_fix is True
     assert SageBackend(host="http://127.0.0.1:1", model="x")._p.replan_block_fix is False
+
+
+def test_the_backend_forwards_sub_goals():
     seen = {}
 
     class P:
