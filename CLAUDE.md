@@ -18,33 +18,13 @@ Full rule text and reasons: [docs/rules.md](docs/rules.md). Docs index: [docs/RE
 11. Use the contract types (`SkillSpec`, `SkillResult`, `FailureCode`) at the core / robot boundary.
 12. Keep this file short: one-line rules and links; details go in `docs/*.md`.
 13. Layers: `contract` <- engine (`core`) <- options (`robot_agent/options`); the engine never imports an option, options never import each other ([architecture](docs/architecture.md)).
-14. No domain facts in the engine or in options (names, words of a language, hazard rules, tuned thresholds): they are robot-profile or language-pack data; missing data = the feature does nothing.
+14. No domain or benchmark facts (names, words of a language, hazard rules, tuned thresholds) in the engine or in options: they are robot-profile or language-pack data labelled `sourced` / `assumed`; missing data = the feature does nothing. Safety and permission rules are per-robot configuration.
 15. An option is a registered module (`OptionSpec`: keys, hooks, order), not `if self.cfg` branches in the loop; old code may not grow ([options](docs/options.md), `tools/lint_arch.py`).
-
 16. ROS types only under `connect/`; skills and the core use `robot_agent.contract.bus` ([bus](docs/bus.md), lint-enforced).
 
 ## Test
 
 `make ci` = `make lint-core` (robot names, layers, size, option wiring) then `make test` (pytest, ~100 s); before a commit. Details: [docs/testing.md](docs/testing.md).
-
-## Docs
-
-- [docs/rules.md](docs/rules.md): full rules with reasons
-- [docs/testing.md](docs/testing.md): test commands, fakes, golden tests
-- [docs/contract.md](docs/contract.md): adapter, manifest, contract types
-- [docs/architecture.md](docs/architecture.md): layers, size limits, what is enforced; [docs/options.md](docs/options.md): the option interface
-- [docs/bus.md](docs/bus.md): the robot bus port, adapters, ROS release profiles
-- [docs/run_manager.md](docs/run_manager.md): runs, cancel / pause, intent router
-- [docs/dialog.md](docs/dialog.md): dialog, yes/no answers, typed refusals, understand sampling
-- [docs/planners.md](docs/planners.md): planner interface, plug-ins by module:Class / entry point
-- [docs/memory.md](docs/memory.md): planner memory (seed pool, recording, cleaning)
-- [docs/verify.md](docs/verify.md): verification layers, VLM verify, sensor health, LLM-call budget
-- [docs/observe.md](docs/observe.md): RunRecord, metrics, replay, event schema
-- [docs/training_images.md](docs/training_images.md): docker images for training openpi / LeRobot policies (`make build-openpi-train`, `make build-lerobot-train`)
-- Planning-layer specs: [closed loop](docs/CLOSED_LOOP_ARCHITECTURE.md), [action mapper](docs/ACTION_MAPPER_SPEC.md), [records / verify / voice](docs/TRACKING_VERIFY_VOICE.md)
-
-## Quy tắc phát triển chung (skill `dev-principles`)
-Chi tiết và lint: `~/.claude/skills/dev-principles/SKILL.md`; cấu hình repo: `.dev-principles.json`.
-1. **Tổng quát hóa:** không đặt dữ kiện riêng của một robot, ngôn ngữ, miền hay benchmark trong lõi; chúng là dữ liệu khai báo (manifest, gói ngôn ngữ, hồ sơ robot) có nhãn nguồn `sourced`/`assumed`; thiếu dữ liệu thì tính năng không làm gì. Luật an toàn và quyền hạn là cấu hình theo từng robot.
-2. **Mô-đun:** mỗi tính năng/tùy chọn là một mô-đun đăng ký vào lõi; phân tầng, giới hạn kích thước hàm/file (baseline trong `.dev-principles.baseline.json`: không được tăng); khi tái cấu trúc phải chứng minh hành vi giống hệt (phát lại từng byte).
-3. **Trước khi báo xong hoặc merge:** `python3 ~/.claude/skills/dev-principles/scripts/layers.py .`, `size_baseline.py . --check`, `literal_scan.py <thư mục lõi> --check --baseline .dev-principles.literals.json`.
+Before saying done or merging, also run the skill `kit-dev:dev-principles` scripts (config `.dev-principles.json`, baselines must not grow): `layers.py .`,
+`size_baseline.py . --check`, `literal_scan.py robot_agent/core --check --baseline .dev-principles.literals.json`.
+A refactor must prove identical behaviour (byte-for-byte replay).

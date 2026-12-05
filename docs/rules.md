@@ -127,7 +127,8 @@ No object, place, person or skill names, no word lists or regexes of a human lan
 thresholds tuned on a dev set. Such facts are declared data with provenance (`sourced` / `assumed`): the robot's manifest and safety profile,
 a language pack. What is dangerous depends on the robot (a household robot and a factory robot differ), so it is per-robot configuration; the
 engine ships an empty default (`SafetyProfile.EMPTY`, fail open). Tests cover an empty profile, a second robot's profile and a made-up
-language. The benchmark's judge, generator and simulated-user rules are never read by the system under test.
+language. The benchmark's judge, generator and simulated-user rules are never read by the system under test. Permission rules, like safety
+rules, are per-robot configuration.
 
 Why: one engine serves many robots, languages and benchmarks; a fact written in code is silently wrong for all but one of them.
 
@@ -141,3 +142,14 @@ may not grow. Moving code out of the loop keeps the old option names, manifest k
 byte-identical replay of recorded episodes.
 
 Why: the loop had 66 option keys read in 67 branches across 4,000 lines; each option added a few more, and no one could read what a flag did.
+
+The same holds for any new feature: it is a module registered into the core. Layering and function / file size limits have baselines
+(`tools/arch_baseline.json`, `.dev-principles.baseline.json`) that must not grow, and a refactor proves identical behaviour by
+byte-for-byte replay. Checks to run: [testing.md](testing.md).
+
+## 16. ROS types only under `connect/`
+
+`rclpy` and ROS message modules are imported only under `robot_agent/connect/`; skills and the core use the neutral port
+`robot_agent.contract.bus`. `tools/lint_arch.py` enforces it (allowlist `tools/ros_import_allowlist.txt`). See [bus.md](bus.md).
+
+Why: the ROS release (and the Python that goes with it) then appears only in an adapter and a profile file.
