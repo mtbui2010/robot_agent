@@ -4,6 +4,7 @@ tree goal ("bt") and an ``on`` goal is a SAGE goal ("no bt"). Four orders of thr
 bt - no bt - bt, no bt - bt - no bt, bt - bt - no bt, no bt - no bt - bt. A planner double gives one plan per planner call, so the number of
 planner calls and the world each call saw are checked."""
 import json
+import re
 
 import pytest
 
@@ -160,6 +161,8 @@ def test_order_nobt_nobt_bt_with_no_tree_declared_the_run_is_byte_identical_to_m
     def run(mixed):
         loop, robot, planner, evs = _run(make_assist, [GIZMO_TO_BENCH, WIDGET_TO_SHELF, go(CRATE)], [CARRY_GIZMO + CARRY_WIDGET + [f"MoveTo {CRATE}"]],
                                          mixed=mixed, trees={})
-        return json.dumps([{k: v for k, v in e.items() if k not in ("run_id", "t", "ts", "elapsed_s", "started_at", "plan_sec")} for e in evs
-                           if e["event"] != "reconcile"], sort_keys=True, default=str), robot.trace, planner.calls
+        said = json.dumps([{k: v for k, v in e.items() if k not in ("run_id", "t", "ts", "elapsed_s", "started_at")} for e in evs
+                           if e["event"] != "reconcile"], sort_keys=True, default=str)
+        # plan_sec is a wall time and also sits inside nested values (0.0 in one run, 0.01 in the other)
+        return re.sub(r'"plan_sec": [0-9.]+', '"plan_sec": 0', said), robot.trace, planner.calls
     assert run(True) == run(False)
