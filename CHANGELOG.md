@@ -3,7 +3,8 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
-## 2026-12-05 (card lines: separate text / vision model and settings for other clients)
+## 0.2.1, 2026-12-05 (card lines: separate text / vision model and settings for other clients)
+- `robot_agent.__version__`; a warm-up of a card line with only `text_model` / `vision_model` loads those.
 - New optional card line fields `text_model`, `vision_model`, `full_llm_config`, `warm_keep_alive`, and
   `Card.predict(keep_model=True)` ([docs/ai_cards.md](docs/ai_cards.md)). A line without them behaves as before.
 

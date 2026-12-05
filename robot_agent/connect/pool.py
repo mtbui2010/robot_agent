@@ -418,17 +418,18 @@ class ServerPool:
             with self._lock:
                 self.state[i].status, self.state[i].last_sec, self.state[i].checked = 'ok', round(dt, 2), time.time()
 
-    def _ollama_cpu(self, i: int) -> str:
+    def _ollama_cpu(self, i: int, model: str | None = None) -> str:
         """'' or 'on the CPU: 40 % of qwen3-vl:8b in RAM' from Ollama's /api/ps."""
         s = self.servers[i]
         try:
             r = requests.get(f"{s['url']}/api/ps", timeout=(CONNECT_TIMEOUT, 5))
             r.raise_for_status()
             for m in r.json().get('models', []):
-                if m.get('name') == s.get('model') or m.get('model') == s.get('model'):
+                asked = model or s.get('model')
+                if m.get('name') == asked or m.get('model') == asked:
                     size, vram = float(m.get('size') or 0), float(m.get('size_vram') or 0)
                     if size and vram < 0.95 * size:
-                        return f'on the CPU: {100 * (1 - vram / size):.0f} % of {s.get("model")} in RAM'
+                        return f'on the CPU: {100 * (1 - vram / size):.0f} % of {asked} in RAM'
         except Exception:
             pass
         return ''
@@ -466,6 +467,13 @@ class ServerPool:
             self.mark(i, 'ok', '', took)    # of a card, a probe is no call and no load: it gives no time
         return True
 
+    def _warm_models(self, s: dict) -> list:
+        """The Ollama models a warm-up of line *s* loads: its ``model``; of a card's line without one, its text and
+        vision models."""
+        if s.get('model') or not self.cards:
+            return [s.get('model')]
+        return list(dict.fromkeys(m for m in (s.get('text_model'), s.get('vision_model')) if m)) or [None]
+
     def warm(self, i: int, vision_models=()) -> float:
         """Load the model on server i (or, for a cloud API, check the key and model). Seconds taken; raises."""
         s, t0 = self.servers[i], time.time()
@@ -478,14 +486,15 @@ class ServerPool:
                     # and the next chat (num_ctx 8192) had to load it again (2026-10-21)
                     # warm_keep_alive: how long a LOADED model stays, for a line whose calls send none
                     stay = s.get('warm_keep_alive') or s.get('keep_alive', '30m')
-                    req = {'model': s.get('model'), 'prompt': '', 'keep_alive': stay}
-                    if s.get('num_ctx'):
-                        req['options'] = {'num_ctx': int(s['num_ctx'])}
-                    r = requests.post(f"{s['url']}/api/generate", json=req, timeout=(CONNECT_TIMEOUT, 180))
-                    r.raise_for_status()
-                    cpu = self._ollama_cpu(i)
-                    if cpu:
-                        raise _OnCpu(cpu)
+                    for model in self._warm_models(s):
+                        req = {'model': model, 'prompt': '', 'keep_alive': stay}
+                        if s.get('num_ctx'):
+                            req['options'] = {'num_ctx': int(s['num_ctx'])}
+                        r = requests.post(f"{s['url']}/api/generate", json=req, timeout=(CONNECT_TIMEOUT, 180))
+                        r.raise_for_status()
+                        cpu = self._ollama_cpu(i, model)
+                        if cpu:
+                            raise _OnCpu(cpu)
                 else:
                     self._guard_key(s)
                     _cloud_model_check(s)

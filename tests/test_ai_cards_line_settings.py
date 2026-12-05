@@ -60,7 +60,7 @@ def test_warm_keep_alive_is_what_a_warm_up_sends(monkeypatch):
     sent = []
     monkeypatch.setattr(requests, 'post', lambda url, json=None, **_: sent.append(json) or mock.Mock())
     pool = pool_mod.make_pool('llm', 'vlms', [{'provider': 'ollama', 'url': URL, 'model': 'm', 'warm_keep_alive': '2m'}])
-    monkeypatch.setattr(pool, '_ollama_cpu', lambda i: '')
+    monkeypatch.setattr(pool, '_ollama_cpu', lambda i, model=None: '')
     pool.warm(0)
     assert sent[0]['keep_alive'] == '2m'
 
@@ -78,3 +78,28 @@ def test_a_detector_call_keeps_its_model_only_when_it_asks_to():
     assert _predicted('line-model', model='mine') == 'line-model'
     assert _predicted('line-model', model='mine', keep_model=True) == 'mine'
     assert _predicted('line-model', keep_model=True) == 'line-model'
+
+
+def _warmed(line, cards=True):
+    pool = pool_mod.make_pool('llm', 'vlms', [dict(line)])
+    pool.cards = cards
+    sent = []
+    with mock.patch.object(requests, 'post', lambda url, json=None, **_: sent.append(json['model']) or mock.Mock()), \
+            mock.patch.object(pool, '_ollama_cpu', lambda i, model=None: ''):
+        pool.warm(0)
+    return sent
+
+
+def test_a_line_with_only_a_text_and_a_vision_model_warms_both():
+    assert _warmed(LINE) == ['m-text', 'm-vision']
+    assert _warmed(dict(LINE, vision_model='m-text')) == ['m-text']
+    assert _warmed(dict(LINE, model='m')) == ['m']
+
+
+def test_the_core_says_its_version():
+    import re
+    from pathlib import Path
+
+    import robot_agent
+    declared = re.search(r'^version = "(.+)"$', (Path(__file__).parents[1] / 'pyproject.toml').read_text(), re.M)
+    assert robot_agent.__version__ == declared.group(1) == '0.2.1'
