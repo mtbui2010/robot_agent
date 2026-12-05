@@ -6,6 +6,7 @@ first use.
 """
 
 __all__ = ['create_app']
+__version__ = '0.2.1'          # as in pyproject.toml; a robot may require a minimum at start
 
 
 def __getattr__(name):

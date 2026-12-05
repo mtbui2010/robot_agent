@@ -599,6 +599,10 @@ class DeviceManager:
             if self.cards_on:
                 out['card'] = True              # a model named elsewhere must not use it
             out.update({k: s[k] for k in ('url', 'model', 'num_ctx') if s.get(k)})
+            if self.cards_on:                       # a client built from this config needs the same settings
+                out.update({k: s[k] for k in ('text_model', 'vision_model') if s.get(k)})
+                if s.get('full_llm_config'):
+                    out.update({k: s[k] for k in ('think', 'timeout') if s.get(k) is not None})
             return out
         # Keep `name` — `init_llm_client` reads it as the backend id
         # (llama/chatgpt/…); only drop the connection-plumbing keys. Mirrors the
