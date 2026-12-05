@@ -5,6 +5,7 @@ manifest format, the event schema). See `docs/contract.md`.
 
 ## 2026-12-05 (no Pick again over a full or unread hand)
 - **Fix (safety):** a Pick the VLM / observation check refuted, and a Pick whose pack recovery policy is `planner` or `tree`, went to the planner and ran again without reading the hand. Both now read it first, as the pick ladder and the health wait do: a full or unread hand ends the run. Other steps and an empty hand are unchanged (one more hand read).
+- **Fix (safety):** the same read now follows any other recovery policy a pack registers for a Pick (another engine ladder such as `std.move_ladder`, or its own callable) when it retries or replans without running the pick ladder.
 
 ## 0.3.0, 2026-12-05
 `robot_agent.__version__` 0.3.0: the dated entries below, down to 0.2.1, are in it (among them behaviour changes of the contract).

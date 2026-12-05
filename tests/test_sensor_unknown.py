@@ -6,6 +6,7 @@ import pytest
 
 from fakes import FakeLLM, FakeRobot, ScriptedPlanner, done, run_task, steps
 from robot_agent.contract import FailureCode, Manifest, NamemapAdapter, NoAnswer, SkillResult, sensor_reading
+from robot_agent.core.options import NEXT
 from robot_agent.core.planning.base import WorldState
 from robot_agent.core.planning.phases.exec_helpers import ExecHelpers
 from robot_agent.core.planning.robot import RobotView, run_skill
@@ -298,3 +299,59 @@ def test_a_failed_step_other_than_pick_never_reads_the_hand_for_the_gate(make_as
                          "recovery": {"by_action": {"Find": "planner"}}})
     assert done(run_task(loop, TASK))["status"] == "success"
     assert "grasp_succeed" not in calls[:calls.index("pick")]      # the failed Find was replanned without a hand read
+
+
+# ── review of b84b8dc: a pack's own registered policy for a Pick (another ladder, or a callable that says "again") ──
+def _again_once(run, step, reason, rule, ctx):
+    """A made-up policy: the failed step once more in place (no hand read), then the planner."""
+    if run.code_tries.get((FailureCode.GRASP_FAILED, step.get("action"), step.get("object")), 0) > 1:
+        return None, ""
+    yield run.ev("recover", at_index=run.i, kind="retry", msg="again")
+    return NEXT, ""
+
+
+AGAIN = {"schema": 2, "name": "unit_pick_again", "extends": "household", "assumed": True,
+         "recovery": {"policies": {"unit_hand.again": {"callable": "unit_hand.again", "assumed": True}},
+                      "by_kind": {"on": "unit_hand.again"}}}
+
+
+def _own_policy(loop, policy, monkeypatch):
+    """The made-up pack's Pick policy: the standard MoveTo ladder, or ``_again_once`` (registered for this test only)."""
+    if policy == "move_ladder":
+        return _pick_policy(loop, "std.move_ladder")
+    from robot_agent.core.pack import REGISTRY
+    monkeypatch.setitem(REGISTRY._items["recovery"], "unit_hand.again", (_again_once, __name__))
+    loop.robot.use_pack(AGAIN)
+    return loop
+
+
+@pytest.mark.parametrize("policy", ["move_ladder", "again"])
+@pytest.mark.parametrize("hand", ["full", "unread"])
+def test_a_registered_pick_policy_that_is_not_the_pick_ladder_reads_the_hand(make_assist, env, agent_state, monkeypatch,
+                                                                              policy, hand):
+    robot = _FullHand(env, {"apple": DESK}, "grasp_failed", HANDS[hand])
+    loop = _own_policy(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING, replans=[BRING[1:]])), policy, monkeypatch)
+    events = run_task(loop, TASK)
+    assert _picks(robot) == 1
+    assert done(events)["status"] == "failed" and agent_state.world.holding == "unknown object (picking apple)"
+
+
+@pytest.mark.parametrize("policy", ["move_ladder", "again"])
+def test_a_registered_pick_policy_still_retries_an_empty_hand(make_assist, env, monkeypatch, policy):
+    robot = _FullHand(env, {"apple": DESK}, "grasp_failed", HANDS["empty"])
+    loop = _own_policy(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING, replans=[BRING[1:]])), policy, monkeypatch)
+    run_task(loop, TASK)
+    assert _picks(robot) > 1
+
+
+def test_the_pick_ladder_reads_the_hand_once_per_failure(make_assist, env):
+    calls = []
+
+    class _Counting(FakeRobot):
+        def execute(self, skill, params, node=None, log_fn=None):
+            calls.append(skill)
+            return super().execute(skill, params, node, log_fn)
+    robot = _Counting(env, {"apple": DESK}, faults=[{"skill": "pick", "obj": "apple", "kind": "fail", "nth": 1}])
+    run_task(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING, replans=[BRING[1:]])), TASK)
+    first, second = [i for i, c in enumerate(calls) if c == "pick"][:2]
+    assert calls[first:second].count("grasp_succeed") == 1          # the std pick ladder's own read, no second one
