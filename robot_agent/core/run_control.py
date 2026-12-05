@@ -21,16 +21,16 @@ so Stop still means "stop the robot".
 
 :func:`begin_run` used to clear the flag at every entry, which also wiped a
 Stop pressed for a run still finishing. It now never clears the cancel of an
-active run: a new run starts with its own, clear flag.
+active run: a new run starts with its own, clear flag. Nor does it clear
+anything while work that was running at a Stop has not ended
+(:mod:`.stopped_work`): it returns False and the caller refuses the command.
 """
 
-import contextlib
 import logging
-import os
 import threading
 import time
 
-from . import estop
+from . import estop, stopped_work
 
 log = logging.getLogger('robot_agent.run_control')
 
@@ -69,56 +69,11 @@ def manager():
 
 def _on_run_cancel(run) -> None:
     """A run was cancelled through the manager (a spoken "stop", POST
-    /runs/{id}/cancel): stop the robot now, not only at the next step; inside a
-    non-interruptible skill (Pick mid-grasp, a drawer pull) after it ends, see
-    :func:`uninterruptible`. The run itself is cancelled at once either way."""
-    held = run.defer_stop() if run is not None else None
-    if held is not None:
-        token, skill = held
-        max_s = uninterruptible_max_s()
-        run.publish({'event': 'run_stop_deferred', 'skill': skill, 'max_s': max_s, 'origin': 'run_control',
-                     'msg': f'stopping when {skill} has finished (it must not be cut)'})
-        t = threading.Timer(max_s, _deferred_stop_due, (run, token))
-        t.daemon = True
-        t.start()
-        return
+    /runs/{id}/cancel, an observer's socket): stop the robot now, not only at
+    the next step. Nothing delays it, whatever the manifest says about the skill
+    in flight (``interruptible``)."""
     with _LOCK:
         _stop_robot()
-
-
-def uninterruptible_max_s() -> float:
-    """How long a stop waits for a non-interruptible skill before it cuts it anyway."""
-    try:
-        return float(os.environ.get('ROBOT_AGENT_UNINTERRUPTIBLE_MAX_S', '30'))
-    except ValueError:
-        return 30.0
-
-
-def _deferred_stop_due(run, token) -> None:
-    if run.take_deferred_stop(token):
-        with _LOCK:
-            _stop_robot()
-
-
-@contextlib.contextmanager
-def uninterruptible(skill: str, interruptible: bool = False):
-    """Run a skill the manifest marks ``interruptible: false`` inside this: a
-    stop of the run that arrives meanwhile does not cancel the robot's goals
-    until the skill has finished (at most :func:`uninterruptible_max_s`), so a
-    grasp or a drawer pull is not cut half-way. The run is cancelled at once and
-    the executive stops at the step boundary. ``interruptible`` True (or no run)
-    is a no-op. The hardware e-stop never goes through here."""
-    run = current_run() if not interruptible else None
-    if run is None:
-        yield
-        return
-    token = run.begin_critical(skill)
-    try:
-        yield
-    finally:
-        if run.end_critical(token):
-            with _LOCK:
-                _stop_robot()
 
 
 def is_cancel(exc: BaseException) -> bool:
@@ -210,11 +165,15 @@ def current_run():
 
 def cancel_requested() -> bool:
     """True once the current run was asked to stop; with no run, between a
-    :func:`request_cancel` and the next :func:`begin_run`."""
+    :func:`request_cancel` and the next :func:`begin_run`. Also True in work a
+    Stop hit, and in its helper threads, whatever run has started since."""
+    if stopped_work.in_this_thread():
+        return True
     run = current_run()
-    if run is not None:
-        return run.cancel_requested
-    return _CANCEL.is_set()
+    if run is None:
+        return _CANCEL.is_set() or stopped_work.pending()
+    # a thread that no run is bound to may belong to the stopped work
+    return run.cancel_requested or (stopped_work.pending() and _manager().thread_run() is not run)
 
 
 def wait_if_paused(timeout: float | None = None) -> bool:
@@ -283,15 +242,25 @@ def _node(node=None):
         return None
 
 
-def begin_run(node=None) -> None:
+def begin_run(node=None, own_run: bool = False) -> bool:
     """A new execution starts (plan, skill, direct agent send).
 
     The calling thread is bound to the robot's active run when that run has
     not begun yet (the API started it and this is its executive). The stale
     process flag and the node's cancel are cleared, except while the active run
     is being cancelled: a skill command or a second entry must not undo
-    someone's Stop."""
+    someone's Stop.
+
+    False: work that was running when Stop was pressed is still in flight;
+    nothing was cleared and the caller must not run its command. With
+    ``own_run`` (an executive starting its run) the refusal also cancels that
+    run, so the executive ends it as cancelled at its next check."""
     with _LOCK:
+        if stopped_work.pending():
+            _teleop_off()
+            if own_run:
+                _cancel_own_run()
+            return False
         run = None
         try:
             mgr = _manager()
@@ -305,7 +274,7 @@ def begin_run(node=None) -> None:
             run = None
         # a cancelled run and the emergency-stop latch keep the cancel flags up
         if estop.latched() or (run is not None and run.cancel_requested):
-            return
+            return True
         _CANCEL.clear()
         _END_DIALOG.clear()
         _teleop_off()
@@ -315,6 +284,15 @@ def begin_run(node=None) -> None:
                 n.clear_cancel()
             except Exception:
                 pass
+        return True
+
+
+def _cancel_own_run() -> None:
+    """The executive that may not start: its run (none: the process flag) reads cancelled from here on."""
+    _CANCEL.set()
+    run = _manager().active()
+    if run is not None:
+        _manager().cancel(run.run_id, role='owner', hooks=False)      # nothing of this run is on the robot yet
 
 
 def _teleop_off() -> None:
@@ -360,6 +338,7 @@ def request_cancel(node=None) -> dict:
 
 def _stop_robot(node=None) -> dict:
     """Cancel the ROS work in flight and release blocked listens."""
+    stopped_work.stop_all()          # first: from here on nothing may clear this stop until that work ends
     result = {'errors': {}}
     n = _node(node)
     if n is not None:

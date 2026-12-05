@@ -44,7 +44,7 @@ A skill entry is a [SkillSpec](../start/glossary.md#skillspec). This is `pick` (
 | `pre` | `found(?inputs)`, `hand_empty()` | Must be true before the step runs. `?inputs` means the parameter of that name. |
 | `effects` | `holding(?inputs)`, `not found(?inputs)`, `not hand_empty()` | What should be true after it succeeds. |
 | `verify` | `symbolic`, and `sensor` with skill `grasp_succeed` | How to check the result. See [VerifySpec](skills-and-failures.md#verifyspec-how-a-step-is-checked). |
-| `interruptible` | `false` | A stop request waits until the skill ends, because the arm is mid-grasp. |
+| `interruptible` | `false` | The arm is mid-grasp. A stop still cuts the skill at once. |
 | `errors` | `absent, unreachable, grasp_failed, perception_unavailable, hw_fault, timeout, estop, cancelled, software` | Failure codes this skill may return. See [Skills, results, failure codes](skills-and-failures.md). |
 
 Every key above is validated when the file loads. The full key list is in [`manifest.py`](https://github.com/mtbui2010/robot_agent/blob/3269923/robot_agent/contract/manifest.py#L40-L116). Besides the keys shown above, the contract now knows two more top-level sections, `limits` (what the body can carry) and `safety` (a hazard profile), and a long list of optional `planner:` keys, among them `planner.options` (settings of the registered options, see [options](https://github.com/mtbui2010/robot_agent/blob/3269923/docs/options.md)). A bad value stops the load with one error that lists each bad field by path. Keys the contract does not know are kept and ignored; `check_manifest` reports them as warnings.

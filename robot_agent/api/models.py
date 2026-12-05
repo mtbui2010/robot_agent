@@ -332,6 +332,7 @@ class RunInfo(_Open):
 class RunList(_Open):
     active: Optional[str] = None
     runs: list[RunInfo] = []
+    stopping: list[str] = []        # what was running at a Stop and has not ended; commands are refused meanwhile
 
 
 class RunControlResult(_Open):

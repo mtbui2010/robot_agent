@@ -135,6 +135,9 @@ declares the same data is byte-identical (pins in the CHANGELOG).
 
 A software stop of the agent for every robot and backend. It does **not** replace the hard button.
 
+Neither this nor the ordinary Stop (button, spoken, run cancel) waits for a skill: a manifest's `interruptible: false`
+delays no stop ([run_manager](run_manager.md#stop-latency)). The arm may be left mid-grasp, holding what it held.
+
 | Route | Does |
 |---|---|
 | `GET /robot/estop` | `{estopped, hook}`; changes nothing |
@@ -167,7 +170,8 @@ sends `POST /robot/estop/clear` again.
 While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agent/<name>/send` the same, a teleop
 switch-on is 409 (also through `POST /recorder/start` with a configured teleop function; recording without one is allowed),
 `GET /agent/<name>/get` of a service or action client is 409 (it sends a request), and `/ws/agent` starts no run (`error` with `code: estop`; `refused` with `reason: estopped` for a client
-that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop.
+that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop. (The ordinary Stop is not latched, but
+no command clears it while the work it stopped is still running: [run_manager](run_manager.md#after-a-stop).)
 
 Every teleop command goes through `TeleopBridge.command`, which refuses anything but `disable` and `speed` while latched.
 The command publisher is created at the first listing; a `disable` sent before a reader is matched is repeated in the

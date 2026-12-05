@@ -378,7 +378,7 @@ class UnifiedAgent:
         def _blocking():
             _ds_dir = None
             try:
-                begin_run()          # drop a cancel left over from a past run
+                begin_run(own_run=True)   # drop a past cancel; refused: cancelled
                 emit({'event': 'start', 'prompt':prompt})
                 _ds_dir = _begin_dataset(log_data, log_mode)
                 if _ds_dir:
@@ -593,7 +593,7 @@ class UnifiedAgent:
         def _blocking():
             _ds_dir = None
             try:
-                begin_run()          # drop a cancel left over from a past run
+                begin_run(own_run=True)   # drop a past cancel; refused: cancelled
                 emit({'event': 'start', 'prompt':plan})
                 from ..observe.record import note_direct
                 note_direct(plan, lang)                                    # RunRecord context (replay)

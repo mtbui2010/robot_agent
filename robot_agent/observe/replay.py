@@ -421,7 +421,7 @@ def replay(target, mode: str = 'plan', planner: str = 'auto', robot_pkg: Optiona
                 rp = ReplayPlanner(rec.rows, res.warnings, mismatches)
                 loop._make_planner = lambda: rp
             from ..core.run_control import begin_run
-            begin_run()
+            begin_run(own_run=True)
             with serving(store):
                 out = []
                 for ev in loop.run_blocking(ctx.get('task', ''), ctx.get('lang', 'en'),

@@ -226,11 +226,14 @@ def delete_skill(name: str):
 
 @router.post('/skill/{name}')
 def execute_skill(name: str, params: dict = {}):
+    from ..core import stopped_work
     from ..core.run_control import begin_run
     state = current()
     node = state.dm._ros_node
-    begin_run(node)          # a cancel must not leak into the next command
-    out = state.sr.execute(name, params, node=node)
+    with stopped_work.running(name):        # a Stop from here on is for this command too
+        if not begin_run(node):             # a past cancel is cleared; one whose work still runs is not
+            return stopped_work.refusal()
+        out = state.sr.execute(name, params, node=node)
     # a dict says its failure in isdone; another answer is rewritten only when it is a failure
     return step_answer(out) if isinstance(out, dict) or not skill_verdict(out).ok else out
 
@@ -274,14 +277,21 @@ def get_from_agent(agent_name: str):
 
 @router.post('/agent/{agent_name}/send')
 def send_to_agent(agent_name: str, params: dict = {}):
-    from ..core import estop
-    from ..core.run_control import begin_run
+    from ..core import estop, stopped_work
     if estop.latched():                     # a direct device command does not go through the skill registry
         return estop.refusal(agent_name)
     node = current().dm._ros_node
     if node is None:
         return {'isdone': False, 'msg': 'No ROS node available'}
-    begin_run(node)          # a cancel must not leak into the next command
+    with stopped_work.running(agent_name):  # a Stop from here on is for this command too
+        return _send_now(node, agent_name, params)
+
+
+def _send_now(node, agent_name: str, params: dict) -> dict:
+    from ..core import stopped_work
+    from ..core.run_control import begin_run
+    if not begin_run(node):             # a past cancel is cleared; one whose work still runs is not
+        return stopped_work.refusal()
     agent = node.agents.get(agent_name)
     if agent is None:
         return {'isdone': False, 'msg': f'No skill or device agent "{agent_name}"'}

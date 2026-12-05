@@ -68,7 +68,13 @@ def _robot_namemap():
 
 def has_effect_hook() -> bool:
     """Does the robot mirror raw skills onto the world itself (``apply_skill_effect`` in its namemap)?"""
-    return callable(getattr(_robot_namemap(), 'apply_skill_effect', None))
+    return effect_hook() is not None
+
+
+def effect_hook():
+    """The robot's own ``apply_skill_effect``, or None."""
+    fn = getattr(_robot_namemap(), 'apply_skill_effect', None)
+    return fn if callable(fn) else None
 
 
 def _read_robot_xy(node, agent=None):
@@ -771,8 +777,7 @@ class ClosedLoop:
                          params=params, status="running", started_at=started)
         yield r.ev("step_start", index=r.i, action=action, object=obj, skill=skill_name,
                    say=self._announce(r, "step_start", step, action, obj))
-        res = run_skill(self.sr, skill_name, params, r.node, log_fn=self._log_fn(r.i),
-                        interruptible=r.robot.interruptible(skill_name))
+        res = run_skill(self.sr, skill_name, params, r.node, log_fn=self._log_fn(r.i))
         rec.result = res.to_legacy()
         # A cancelled skill fails like any other, but replanning around
         # it would start the robot moving again — stop instead.

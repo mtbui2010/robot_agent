@@ -206,7 +206,9 @@ class SkillRegistry:
                 log_fn=None) -> dict:
         # recorded on the current run's RunRecord (robot_agent.observe)
         from ..observe.record import observed_skill
-        return observed_skill(name, params, lambda: self._execute(name, params, node, log_fn))
+        from . import stopped_work
+        with stopped_work.running(name):        # a Stop meanwhile stays up until this call has returned
+            return observed_skill(name, params, lambda: self._execute(name, params, node, log_fn))
 
     def _execute(self, name: str, params: dict, node: Any = None,
                  log_fn=None) -> dict:
@@ -243,8 +245,11 @@ class SkillRegistry:
         with _spoken_scope(said):
             out = self._run_code(skill, name, params, node, log_fn)
         from .skill_errors import checked
-        from .direct_belief import note_result
+        from . import stopped_work
+        from .direct_belief import cut_answer, note_result
         out = checked(skill.name, out)              # its code against the manifest's `errors`
+        if stopped_work.in_this_thread():           # a Stop cut or ended it: what it did is unknown
+            return cut_answer(skill.name, params, out)
         note_result(skill.name, params, out)        # a structured run: what the hand holds now
         return out
 
