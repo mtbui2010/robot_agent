@@ -7,49 +7,58 @@ from __future__ import annotations
 import contextlib
 import threading
 
-REFUSED_WORDS = 'not run: what was running when Stop was pressed has not ended yet; send it again when it has'
-
 _LOCK = threading.Lock()
-_STOPPED: dict = {}                 # token of work in flight -> was a Stop pressed while it ran
+_WORK: dict = {}                    # token of work in flight -> [its name, was a Stop pressed while it ran]
 _local = threading.local()          # the tokens of the calling thread, outermost first
 
 
 @contextlib.contextmanager
-def running():
-    """Around one skill call or device send, from before it clears any flag until it has returned."""
+def running(name: str):
+    """Around one skill call or device send ``name``, from before it clears any flag until it has returned."""
     token = object()
     mine = _local.__dict__.setdefault('tokens', [])
     with _LOCK:
-        _STOPPED[token] = False
+        _WORK[token] = [name, False]
     mine.append(token)
     try:
         yield
     finally:
         mine.pop()
         with _LOCK:
-            del _STOPPED[token]
+            del _WORK[token]
 
 
 def stop_all() -> None:
     """A Stop: everything in flight now is stopped work until it ends."""
     with _LOCK:
-        for token in _STOPPED:
-            _STOPPED[token] = True
+        for work in _WORK.values():
+            work[1] = True
+
+
+def stopped_names() -> list:
+    """The names of the stopped work still in flight, oldest first, each once."""
+    with _LOCK:
+        return list(dict.fromkeys(name for name, stopped in _WORK.values() if stopped))
 
 
 def pending() -> bool:
     """Is some stopped work still in flight?"""
-    with _LOCK:
-        return any(_STOPPED.values())
+    return bool(stopped_names())
 
 
 def in_this_thread() -> bool:
     """Is the calling thread inside work that a Stop hit?"""
     with _LOCK:
-        return any(_STOPPED.get(token) for token in getattr(_local, 'tokens', ()))
+        return any(_WORK[token][1] for token in getattr(_local, 'tokens', ()))
+
+
+def refused_words() -> str:
+    """Why a fresh command is not run, naming what it waits for."""
+    what = ', '.join(stopped_names()) or 'what was running'      # it may have ended since the refusal
+    return f'not run: {what} was running when Stop was pressed and has not ended yet; send it again when it has'
 
 
 def refusal() -> dict:
     """The legacy skill answer of a command not run because stopped work is still in flight."""
     from ..contract import FailureCode
-    return {'isdone': False, 'code': FailureCode.CANCELLED.value, 'msg': REFUSED_WORDS}
+    return {'isdone': False, 'code': FailureCode.CANCELLED.value, 'msg': refused_words()}

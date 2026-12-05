@@ -88,7 +88,7 @@ def decide(mgr, data: dict, prompt, direct, user_id: str, role) -> tuple:
         if act is None and stopped_work.pending():     # no run starts while the work of a Stop is still in flight
             if busy or ref is not None:
                 return 'answer', _refused('stopping'), None
-            return 'answer', {'event': 'error', 'code': 'cancelled', 'msg': stopped_work.REFUSED_WORDS}, None
+            return 'answer', {'event': 'error', 'code': 'cancelled', 'msg': stopped_work.refused_words()}, None
         start = mgr.start(goal=prompt, user_id=user_id, role=role, **({'client_ref': ref} if ref is not None else {}))
     if start.started:
         return 'start', None, start

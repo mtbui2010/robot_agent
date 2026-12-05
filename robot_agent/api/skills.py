@@ -230,7 +230,7 @@ def execute_skill(name: str, params: dict = {}):
     from ..core.run_control import begin_run
     state = current()
     node = state.dm._ros_node
-    with stopped_work.running():            # a Stop from here on is for this command too
+    with stopped_work.running(name):        # a Stop from here on is for this command too
         if not begin_run(node):             # a past cancel is cleared; one whose work still runs is not
             return stopped_work.refusal()
         out = state.sr.execute(name, params, node=node)
@@ -283,7 +283,7 @@ def send_to_agent(agent_name: str, params: dict = {}):
     node = current().dm._ros_node
     if node is None:
         return {'isdone': False, 'msg': 'No ROS node available'}
-    with stopped_work.running():            # a Stop from here on is for this command too
+    with stopped_work.running(agent_name):  # a Stop from here on is for this command too
         return _send_now(node, agent_name, params)
 
 

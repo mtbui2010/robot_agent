@@ -93,9 +93,9 @@ def run_pose(pid: str):
     label, plan = got
     state = current()
     node = state.dm._ros_node
-    with stopped_work.running():              # a Stop between two steps of the pose is for the whole move
+    with stopped_work.running(f'pose {label}'):  # a Stop between two steps of the pose is for the whole move
         if run_control.begin_run(node) is False:    # clears a past cancel, teleop off; False: stopped work runs
-            raise HTTPException(status_code=409, detail=stopped_work.REFUSED_WORDS)
+            raise HTTPException(status_code=409, detail=stopped_work.refused_words())
         _mark(label, 'start')
         try:
             out = P.run_plan(state.sr, plan, node=node, name=f'pose {label}')

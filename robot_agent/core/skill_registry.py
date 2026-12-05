@@ -207,7 +207,7 @@ class SkillRegistry:
         # recorded on the current run's RunRecord (robot_agent.observe)
         from ..observe.record import observed_skill
         from . import stopped_work
-        with stopped_work.running():            # a Stop meanwhile stays up until this call has returned
+        with stopped_work.running(name):        # a Stop meanwhile stays up until this call has returned
             return observed_skill(name, params, lambda: self._execute(name, params, node, log_fn))
 
     def _execute(self, name: str, params: dict, node: Any = None,

@@ -289,7 +289,7 @@ def _node(node=None):
         return None
 
 
-def begin_run(node=None) -> bool:
+def begin_run(node=None, own_run: bool = False) -> bool:
     """A new execution starts (plan, skill, direct agent send).
 
     The calling thread is bound to the robot's active run when that run has
@@ -299,10 +299,14 @@ def begin_run(node=None) -> bool:
     someone's Stop.
 
     False: work that was running when Stop was pressed is still in flight;
-    nothing was cleared and the caller must not run its command."""
+    nothing was cleared and the caller must not run its command. With
+    ``own_run`` (an executive starting its run) the refusal also cancels that
+    run, so the executive ends it as cancelled at its next check."""
     with _LOCK:
         if stopped_work.pending():
             _teleop_off()
+            if own_run:
+                _cancel_own_run()
             return False
         run = None
         try:
@@ -328,6 +332,14 @@ def begin_run(node=None) -> bool:
             except Exception:
                 pass
         return True
+
+
+def _cancel_own_run() -> None:
+    """The executive that may not start: its run (none: the process flag) reads cancelled from here on."""
+    _CANCEL.set()
+    run = _manager().active()
+    if run is not None:
+        _manager().cancel(run.run_id, role='owner', hooks=False)      # nothing of this run is on the robot yet
 
 
 def _teleop_off() -> None:

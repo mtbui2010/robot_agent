@@ -2,6 +2,7 @@
 
 Outside a run, a second ``POST /skill/<name>`` used to clear the Stop (``begin_run``), so a multi-step skill still
 running carried on. Made-up node and skills, no ROS, no LLM."""
+import asyncio
 import threading
 import types
 
@@ -10,10 +11,11 @@ import pytest
 pytest.importorskip('fastapi')
 from fastapi import HTTPException
 
+from robot_agent.api import agent as agent_api
 from robot_agent.api import poses as poses_api
 from robot_agent.api import run_start
 from robot_agent.api import skills as skills_api
-from robot_agent.core import run_control
+from robot_agent.core import run_control, stopped_work, unified_agent
 from robot_agent.core.skill_registry import SkillRegistry
 from robot_agent.interact.run_manager import reset_manager
 
@@ -225,3 +227,68 @@ def test_a_run_cancel_holds_the_flags_like_the_stop_button(env, monkeypatch):
     _finish(thread)
     assert JOB.saw_stop is True
     assert skills_api.execute_skill('quick', {})['isdone'] is True
+
+
+def test_the_refusal_names_the_skill_still_running(env):
+    thread = _stop_during(env)
+    assert 'long_job' in skills_api.execute_skill('quick', {})['msg']
+    kind, msg, _ = run_start.decide(run_control.manager(), {}, 'tidy up', False, '', None)
+    assert kind == 'answer' and 'long_job' in msg['msg']
+    _finish(thread)
+
+
+def test_the_status_of_runs_shows_the_work_a_stop_waits_for(env):
+    assert 'stopping' not in agent_api.list_runs()
+    thread = env.start(lambda: skills_api.execute_skill('long_job', {}))
+    assert JOB.entered.wait(2)
+    assert 'stopping' not in agent_api.list_runs()                      # running, not stopped
+    run_control.request_cancel(env.node)
+    assert agent_api.list_runs()['stopping'] == ['long_job']            # once, though route and registry both hold it
+    _finish(thread)
+    assert 'stopping' not in agent_api.list_runs()
+
+
+@pytest.mark.parametrize('direct', [True, False])
+def test_an_executive_refused_by_begin_run_ends_its_run_as_cancelled(env, monkeypatch, direct):
+    """The run must not carry on when the stopped work ends while it is under way."""
+    thread = _stop_during(env)
+    monkeypatch.setattr(unified_agent, '_begin_dataset', lambda *a: _finish(thread))     # right after begin_run
+    monkeypatch.setattr(unified_agent, '_emit_world', lambda *a, **k: None)
+    monkeypatch.setattr(run_control, '_node', lambda node=None: env.node)
+    run = run_control.manager().start('quick').run
+    agent = unified_agent.UnifiedAgent(skill_registry=env.sr, device_manager=types.SimpleNamespace(_ros_node=env.node))
+    if not direct:                                                      # the open-loop path with a made-up planner
+        from robot_agent.connect import llm
+        from robot_agent.core.planning import direct_prompt
+        from robot_agent.core.planning.robot import RobotView
+        monkeypatch.delenv('ROBOT_AGENT_CLOSED_LOOP', raising=False)
+        monkeypatch.delenv('ROBOT_AGENT_PLANNER', raising=False)
+        monkeypatch.setattr(llm, 'init_llm_client', lambda cfg=None: None)
+        monkeypatch.setattr(direct_prompt, 'plan_answer', lambda *a: 'quick::')
+        monkeypatch.setattr(RobotView, 'load', staticmethod(lambda pkg: None))
+        monkeypatch.setattr('robot_agent.state.current', lambda: types.SimpleNamespace(robot_pkg='r'))
+        monkeypatch.setattr(agent, 'effective_llm_cfg', lambda *a: {})
+
+    async def drain():
+        events = agent.run_direct(plan='quick::') if direct else agent.run('do it')
+        return [e async for e in events]
+
+    events = asyncio.run(drain())
+    assert QUICK == [] and run.cancel_requested
+    assert events[-1]['event'] == 'done' and events[-1]['status'] == 'aborted'
+
+
+def test_an_executive_with_no_run_stays_cancelled_after_the_stopped_work_ends(env):
+    """Replay starts an executive with no run: refused, it must still read stopped."""
+    thread = env.start(lambda: env.sr.execute('long_job', {}, node=env.node))
+    assert JOB.entered.wait(2)
+    run_control.manager()
+    stopped_work.stop_all()                 # a stop by run cancel sets no process flag
+    seen = []
+
+    def executive():
+        assert run_control.begin_run(env.node, own_run=True) is False
+        _finish(thread)
+        seen.append(run_control.cancel_requested())
+    env.start(executive).join(3)
+    assert seen == [True]

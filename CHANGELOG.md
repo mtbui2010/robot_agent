@@ -6,7 +6,7 @@ manifest format, the event schema). See `docs/contract.md`.
 ## 2026-12-05 (a Stop is not undone by the next call)
 - **Fix:** outside a run, a second `POST /skill/<name>` (or `/agent/<name>/send`, a pose move, a new run) cleared an earlier Stop while the stopped skill was still running, which then carried on. The emergency-stop latch was not affected.
 - **Behaviour change:** while work that was running at a Stop has not ended, those commands are refused (`code: cancelled`, pose 409, `/ws/agent` `reason: stopping`) and no flag is cleared; this includes an operator's new command, which must be sent again ([run_manager](docs/run_manager.md#after-a-stop)).
-- New: `core/stopped_work.py`; `run_control.begin_run` returns False when it refuses.
+- New: `core/stopped_work.py`; `run_control.begin_run` returns False when it refuses (`own_run=True`: the executive's run is cancelled); the refusal names the work, `GET /runs` has `stopping` while it holds.
 
 ## 2026-12-05 (a silent stop hook is not a stop; only stricter)
 - **Behaviour change:** an `estop` hook that returns `None` or anything without a yes or no is no longer a confirmed stop: `ok: false`, `code: unknown`, "no confirmation from estop" ([safety](docs/safety.md#emergency-stop)). Hooks must return `True` or `{isdone: true}`.

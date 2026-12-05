@@ -243,9 +243,11 @@ def _result_or_raise(res) -> dict:
 
 @router.get('/runs', response_model=M.RunList, **OPEN)
 def list_runs():
+    from ..core import stopped_work
     mgr = _runs()
     act = mgr.active()
-    return {'active': act.run_id if act is not None else None,
+    held = stopped_work.stopped_names()       # absent while nothing holds: the answer is then as before
+    return {'active': act.run_id if act is not None else None, **({'stopping': held} if held else {}),
             'runs': [r.to_dict() for r in mgr.list()]}
 
 

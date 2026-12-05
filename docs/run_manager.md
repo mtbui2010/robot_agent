@@ -71,6 +71,9 @@ path that cancels the robot's work: the Stop button, `/agent/cancel`, a client g
   move is 409; `/ws/agent` starts no run (`error` with `code: cancelled`; `refused` with `reason: stopping` for a client
   that sent `busy: "refuse"` or a `client_ref`).
 
+The refusal text names the work it waits for, and `GET /runs` lists it in `stopping` (absent when nothing holds). There is
+no way to force it clear. A run whose executive is refused by `begin_run(own_run=True)` ends `aborted`.
+
 When it has ended, the next command clears the Stop and runs; nothing has to be acknowledged. An idle Stop holds nothing.
 
 Chosen on the side of stopping: a new command sent while the stopped work is still winding down is refused too (send it
@@ -127,7 +130,7 @@ role-checked.
   the run ends. When it disconnects, the run is not cancelled.
 - Run-manager notices: `run_state` (state changes), `run_input` (someone said something),
   `run_refused`.
-- `GET /runs` returns `{"active", "runs"}`. `GET /runs/{id}?events=true`. `POST /runs/{id}/cancel`,
+- `GET /runs` returns `{"active", "runs"}`, plus `stopping` while a Stop holds ([After a Stop](#after-a-stop)). `GET /runs/{id}?events=true`. `POST /runs/{id}/cancel`,
   `POST /runs/{id}/pause`, `POST /runs/{id}/resume` and `POST /runs/{id}/inject` take the body
   `{"user_id", "role"[, "text"]}`. They return 403 when the role is refused, 404 for an unknown run and
   409 for a run that has ended.
