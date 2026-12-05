@@ -96,6 +96,26 @@ def test_a_node_without_ros_counts_as_no_ros(monkeypatch, caplog):
     assert caplog.records == []
 
 
+def test_a_node_with_ros_topics_still_gets_the_teleop_disable(monkeypatch):
+    """The other side of the check above: a real node must get a transport, or a stop goes silent."""
+    import types
+    from robot_agent import state
+    sent = []
+
+    class Transport(FakeTransport):
+        def __init__(self, node):                                  # stands in for RosTransport(node)
+            super().__init__()
+            self.sent = sent
+
+    node = types.SimpleNamespace(create_subscription=None, create_publisher=None)
+    running = types.SimpleNamespace(dm=types.SimpleNamespace(_ros_node=node), cm={'TELEOP': CFG})
+    monkeypatch.setattr(state, 'current', lambda: running)
+    monkeypatch.setattr(T, 'RosTransport', Transport)
+    monkeypatch.setattr(T, '_BRIDGE', None)
+    T.bridge().stop_all()
+    assert ('/teleop/arm/command', {'cmd': 'disable'}) in sent
+
+
 def test_a_new_ros_node_resubscribes():
     trs = [FakeTransport(), FakeTransport()]
     cur = {'i': 0}
