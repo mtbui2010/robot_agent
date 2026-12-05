@@ -219,8 +219,11 @@ def _stopped_early(result: dict, lang: str) -> dict:
 
 
 async def _run_steps(agent, sentence: str, lang: str, plan_only: bool, options: dict):
+    from .. import stopped_work
     from ..run_control import begin_run, cancel_requested
-    begin_run()                                   # drop a cancel left over from a past run
+    if not begin_run():                           # drop a past cancel; refused while stopped work still runs
+        yield {**stopped_work.refusal(), 'event': 'done', 'status': 'aborted', 'success': False}
+        return
     yield {'event': 'start', 'prompt': sentence}
     yield {'event': 'status', 'msg': 'Understanding...'}
     try:

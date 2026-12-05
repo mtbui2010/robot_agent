@@ -159,3 +159,20 @@ def test_a_question_moves_nothing(agent, monkeypatch):
     assert not CALLS
     assert events[-1] == {'event': 'done', 'success': False, 'status': 'question', 'ask': True,
                           'msg': '어느 서랍이요?', 'say': '어느 서랍이요?', 'say_lang': 'ko'}
+
+
+def test_nothing_is_planned_while_work_a_stop_hit_still_runs(agent, monkeypatch):
+    from robot_agent.core import run_control, stopped_work
+    asked = []
+    monkeypatch.setattr(step_request, '_llm', lambda agent: asked.append(1))
+    with stopped_work.running('a made-up skill'):                # still in flight when Stop is pressed
+        run_control.request_cancel()
+        events = asyncio.run(_collect(agent.run(KO, lang='ko', planner='steps')))
+    run_control._CANCEL.clear()
+    assert not CALLS and not asked
+    assert events[-1]['event'] == 'done' and events[-1]['success'] is False
+    assert events[-1]['code'] == 'cancelled' and 'a made-up skill' in events[-1]['msg']
+
+
+async def _collect(events):
+    return [e async for e in events]
