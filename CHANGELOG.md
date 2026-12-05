@@ -3,6 +3,10 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (card lines: separate text / vision model and settings for other clients)
+- New optional card line fields `text_model`, `vision_model`, `full_llm_config`, `warm_keep_alive`, and
+  `Card.predict(keep_model=True)` ([docs/ai_cards.md](docs/ai_cards.md)). A line without them behaves as before.
+
 ## 2026-12-05 (secrets: url queries, echoed errors, web log)
 Details: [docs/secrets.md](docs/secrets.md).
 - **API change:** secret query parameters (`api_key`, `token`, `key`, `sig` and the like) are left out of shown urls, named `url.query` in `secrets_set`, kept on save-back and removed by `clear_secrets`; a connection's `name` is shown without them.

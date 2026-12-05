@@ -55,6 +55,8 @@ PROVIDERS = ('ollama', 'openai', 'gemini', 'anthropic')
 CLOUD = ('openai', 'gemini', 'anthropic')
 # Older provider names (the `llm` connection's `name`).
 _PROVIDER_ALIAS = {'llama': 'ollama', 'chatgpt': 'openai', 'claude': 'anthropic', 'google': 'gemini'}
+# line settings only a card's pool sends (docs/ai_cards.md); a pool without cards ignores them
+CARD_ONLY = ('keep_alive', 'think', 'text_model', 'vision_model')
 KEY_ENV = {'openai': ('OPENAI_API_KEY',), 'gemini': ('GOOGLE_API_KEY', 'GEMINI_API_KEY'),
            'anthropic': ('ANTHROPIC_API_KEY',)}
 CLOUD_URL = {'openai': 'https://api.openai.com', 'gemini': 'https://generativelanguage.googleapis.com',
@@ -474,7 +476,9 @@ class ServerPool:
                     # with the server's num_ctx, as every chat sends it: without, Ollama loaded the model with its
                     # full context (qwen3-vl:8b: 262144, 48 GB — 14-90 % in RAM on the A6000, flagged "on the CPU"),
                     # and the next chat (num_ctx 8192) had to load it again (2026-10-21)
-                    req = {'model': s.get('model'), 'prompt': '', 'keep_alive': s.get('keep_alive', '30m')}
+                    # warm_keep_alive: how long a LOADED model stays, for a line whose calls send none
+                    stay = s.get('warm_keep_alive') or s.get('keep_alive', '30m')
+                    req = {'model': s.get('model'), 'prompt': '', 'keep_alive': stay}
                     if s.get('num_ctx'):
                         req['options'] = {'num_ctx': int(s['num_ctx'])}
                     r = requests.post(f"{s['url']}/api/generate", json=req, timeout=(CONNECT_TIMEOUT, 180))
@@ -577,9 +581,16 @@ def _split_system(messages: list[dict]) -> tuple[str, list[dict]]:
     return system, [m for m in messages if m.get('role') != 'system']
 
 
+def line_model(server: dict, messages) -> str | None:
+    """The model a line asks for these messages: its ``vision_model`` when they hold an image, its ``text_model``
+    when they do not, else its ``model``."""
+    own = 'vision_model' if any(m.get('images') for m in messages or []) else 'text_model'
+    return server.get(own) or server.get('model')
+
+
 def _chat_ollama(sess, s: dict, body: dict, timeout: float) -> str:
     b = dict(body)
-    b['model'] = s.get('model') or b.get('model')
+    b['model'] = line_model(s, b.get('messages')) or b.get('model')
     b['stream'] = False
     opts = dict(b.get('options') or {})
     if s.get('num_ctx'):
@@ -694,7 +705,7 @@ class VlmPool(ServerPool):
             s = self.servers[i]
             t = float(timeout or s.get('timeout') or DEFAULT_TIMEOUT['vlms'])
             if not self.cards:                          # a card's line settings only
-                s = {k: v for k, v in s.items() if k not in ('keep_alive', 'think')}
+                s = {k: v for k, v in s.items() if k not in CARD_ONLY}
             self._guard_key(s)
             return _CHAT[provider_of(s)](sess, s, body, t)
         return self.call(one)
@@ -790,8 +801,9 @@ def pool_llm(pool: VlmPool):
         def init(self, **_):
             self.pool = pool
             s = pool.servers[pool.primary() or 0]
-            self.url, self.text_model = s.get('url', ''), s.get('model', '')
-            self.vision_model = self.text_model
+            self.url = s.get('url', '')
+            self.text_model = s.get('text_model') or s.get('model', '')
+            self.vision_model = s.get('vision_model') or s.get('model', '')
 
         def make_msg(self, prompt, rgb=None, rgb_path=None, crop_roi=None, **kwargs):
             msg = kwargs['guide'].replace('COMMAND_HERE', prompt) if 'guide' in kwargs else prompt
@@ -811,7 +823,7 @@ def pool_llm(pool: VlmPool):
                 body['options'] = opts
             out = self.pool.chat(body)
             used = self.pool.last_used
-            self.current_model = self.pool.servers[used].get('model') if used is not None else None
+            self.current_model = line_model(self.pool.servers[used], msgs) if used is not None else None
             return out
 
     return PoolLLM()
