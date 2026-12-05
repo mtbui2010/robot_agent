@@ -36,6 +36,18 @@ def _tasks_value(name: str):
     return getattr(mod, name, None) if mod is not None else None
 
 
+def config_value(name: str):
+    """The live value of the config group ``name`` (override, else the robot's tasks.py), or None."""
+    try:
+        from robot_agent.state import current
+        val = current().cm.get(name)
+        if val is not None:
+            return val
+    except Exception:
+        pass
+    return _tasks_value(name)
+
+
 class _ConfigProxy:
     """Dict/list proxy that always fetches live values from ConfigManager."""
     def __init__(self, name, default=None):

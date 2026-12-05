@@ -119,13 +119,14 @@ def validate_plan(name: str, plan: str, registry) -> str:
     if existing is not None and existing.type != 'plan':
         article = 'an' if existing.type[:1] in 'aeiou' else 'a'
         return f'"{name}" is already {article} {existing.type} skill'
+    from . import model_steps
     steps = plan_lines(plan or '')
     if not steps:
         return 'the plan has no steps (one "skill::args" per line)'
     for no, group in steps:
         for action, _ in group:
             target = _bare(action)
-            if target != name and registry.resolve(target) is None:
+            if target != name and registry.resolve(target) is None and not model_steps.is_action(target):
                 return f'line {no}: unknown skill "{target}"'
     try:
         plan_params(plan)
@@ -265,6 +266,7 @@ def _apply_world_effect(action, params, result, node):
 
 
 def run_plan_skill(registry, skill, params: dict, node=None, log_fn=None) -> dict:
+    from . import model_steps
     from .run_control import cancel_requested
     from ..connect.parallel import run_parallel_check
 
@@ -279,8 +281,7 @@ def run_plan_skill(registry, skill, params: dict, node=None, log_fn=None) -> dic
             except Exception:
                 pass
 
-    declared = plan_params(skill.plan)
-    params = dict(params or {})
+    declared, params = plan_params(skill.plan), dict(params or {})
     values = {}
     for pname, default in declared.items():
         if pname in params:
@@ -290,14 +291,14 @@ def run_plan_skill(registry, skill, params: dict, node=None, log_fn=None) -> dic
         else:
             return {'isdone': False, 'msg': f'{skill.name}: missing parameter "{pname}"'}
     params.pop('inputs', None)              # given but not used by this plan
-    ctx = params                            # what the caller passed on (previous results)
-    origin = {k: 'caller' for k in ctx}     # trace: which step put each ctx key there
+    ctx, origin = params, {k: 'caller' for k in params}   # previous results; trace: who put each key
 
     steps = plan_lines(skill.plan)
     report, last = [], {'isdone': True}
     _local.depth = depth + 1
     try:
-        for i, (no, group) in enumerate(steps, 1):
+        prepared = model_steps.with_preparation(steps, registry, node, lambda s: s[1], lambda s, g: (s[0], g))
+        for i, (no, group) in enumerate(prepared, 1):
             text = ' && '.join(f'{a}::{s}' for a, s in group)
             if cancel_requested():
                 log(f'{skill.name} {i}/{len(steps)}: cancelled before {text}')
@@ -314,7 +315,7 @@ def run_plan_skill(registry, skill, params: dict, node=None, log_fn=None) -> dic
                 ret = registry.execute(name, p, node=node, log_fn=log_fn)
                 ret = step_answer(ret) if ret is None or isinstance(ret, dict) else {'isdone': bool(ret)}
                 if 'not registered' not in str(ret.get('msg', '')):
-                    if '!' in action:
+                    if '!' in action and not ret.get('model_step'):
                         ret['isdone'] = True
                     if '~' in action:
                         ret['isdone'] = False

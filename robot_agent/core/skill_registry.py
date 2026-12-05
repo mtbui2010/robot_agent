@@ -213,7 +213,7 @@ class SkillRegistry:
     def _execute(self, name: str, params: dict, node: Any = None,
                  log_fn=None) -> dict:
         from ..spoken import SpokenError, split_params, split_skill
-        from . import estop
+        from . import estop, model_steps
         if estop.latched():                         # nothing runs until the emergency stop is cleared
             return estop.refusal(name)
         try:
@@ -221,8 +221,10 @@ class SkillRegistry:
         except SpokenError as e:
             return {'isdone': False, 'msg': str(e)}
         skill = self.get(name)                      # a name or an alias
-        if skill is None:
-            return {'isdone': False, 'msg': f'Skill "{name}" not registered'}
+        if skill is None:                           # 'open::drawer.top': a model step, or nothing
+            run = lambda to, call: self._execute(to, call, node, log_fn)    # noqa: E731
+            return (model_steps.run_step(name, params, run)
+                    or {'isdone': False, 'msg': f'Skill "{name}" not registered'})
 
         if skill.type == 'plan':
             from .plan_skill import run_plan_skill
@@ -251,7 +253,7 @@ class SkillRegistry:
         if stopped_work.in_this_thread():           # a Stop cut or ended it: what it did is unknown
             return cut_answer(skill.name, params, out)
         note_result(skill.name, params, out)        # a structured run: what the hand holds now
-        return out
+        return model_steps.mark(skill.name, params, out)    # a failed model step stops its plan
 
     def _run_code(self, skill, name: str, params: dict, node: Any, log_fn) -> dict:
         if skill.type == 'internal':

@@ -14,6 +14,7 @@ from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
 from ..pack import action_rules, actions as action_data
+from .. import model_steps
 from ..skill_registry import CORE_SKILLS
 from . import action_model, concrete
 from .base import WorldState
@@ -118,6 +119,8 @@ class PlanCheck:
         """The step as the model sees it; None when it is not judged (and the report says why)."""
         self.report.skills[step.skill] = None
         skill = self.robot.find_skill(step.skill)
+        if skill is None and model_steps.is_action(step.skill):        # 'open::drawer.top': a learned policy
+            return self.model_step(step)
         if skill is None and step.skill not in self.robot.devices:
             self.report.missing[step.skill] = None
             self.report.problem(step.line, step.shown, 'unknown_skill', f'the robot has no skill "{step.skill}"')
@@ -135,6 +138,13 @@ class PlanCheck:
         model = {'action': action, 'object': obj, 'skill': skill.name}
         concrete.into_containers([model], self.robot.view, self.robot.env)
         return Judged(step, model)
+
+    def model_step(self, step: Step) -> None:
+        """A model step is only looked up in the robot's table: what it changes is not modelled."""
+        refusal = (model_steps.resolve(step.skill, step.params) or (None, None, None))[2]
+        if refusal:
+            self.report.problem(step.line, step.shown, 'unknown_skill', refusal['msg'])
+        self.unjudged(step, 'a learned policy step: no action rules', True)
 
     def spec_of(self, skill) -> tuple:
         """(the manifest's SkillSpec or None, the plan action or '') of a registry skill."""

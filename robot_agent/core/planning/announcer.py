@@ -46,6 +46,7 @@ PHRASES: dict[str, dict[str, str]] = {
         'plan_ready':   'Plan ready',
         'unsupported':  'Unsupported action',
         'llm_down':     "I can't reach my language model right now, so I have to stop this task",
+        'model_step_failed': 'Step {step} failed. I stopped and I am holding still. What should I do?',
     },
 }
 

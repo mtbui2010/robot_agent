@@ -1,3 +1,5 @@
+import contextlib
+
 from fastapi import APIRouter, HTTPException
 from pydantic import BaseModel, Field
 from typing import Literal, Optional
@@ -264,27 +266,32 @@ def get_from_agent(agent_name: str):
     agent = node.agents.get(agent_name)
     if agent is None:
         raise HTTPException(status_code=404, detail=f'No device agent "{agent_name}"')
-    from ..core import estop
+    from ..core import direct_command, estop
     # get() of a service / action client sends a request, which may start motion
-    if estop.latched() and 'client' in getattr(agent, 'conn_type', ''):
+    client = 'client' in getattr(agent, 'conn_type', '')
+    if estop.latched() and client:
         raise HTTPException(status_code=409, detail=f'{agent_name}: the emergency stop is latched; clear it first')
-    try:
-        value = agent.get()
-    except Exception as e:
-        raise HTTPException(status_code=500, detail=str(e))
+    with direct_command.scope(agent_name) if client else contextlib.nullcontext() as refused:
+        if refused:
+            raise HTTPException(status_code=409, detail=refused['msg'])
+        try:
+            value = agent.get()
+        except Exception as e:
+            raise HTTPException(status_code=500, detail=str(e))
     return {'value': _serialize_result(_ros_to_plain(value))}
 
 
 @router.post('/agent/{agent_name}/send')
 def send_to_agent(agent_name: str, params: dict = {}):
-    from ..core import estop, stopped_work
+    from ..core import direct_command, estop, stopped_work
     if estop.latched():                     # a direct device command does not go through the skill registry
         return estop.refusal(agent_name)
     node = current().dm._ros_node
     if node is None:
         return {'isdone': False, 'msg': 'No ROS node available'}
-    with stopped_work.running(agent_name):  # a Stop from here on is for this command too
-        return _send_now(node, agent_name, params)
+    # a Stop from here on is for this command too; nor does it go past the pack's say on who may move
+    with stopped_work.running(agent_name), direct_command.scope(agent_name) as refused:
+        return refused if refused else _send_now(node, agent_name, params)
 
 
 def _send_now(node, agent_name: str, params: dict) -> dict:

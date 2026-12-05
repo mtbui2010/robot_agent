@@ -3,6 +3,15 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## Model steps and the planner `steps` (not on main; branch kc3-up)
+- **New:** a plan step `verb::object.part` runs the model skill and prompt the robot declares in `VLA_CONFIGS` ([docs/model_steps.md](docs/model_steps.md)); an undeclared combination is refused with the supported list.
+- **New:** planner `steps`: a sentence in any language becomes a plan; parts and places the words do not say are not used, they are asked. While work a Stop hit still runs it plans nothing (as every new command).
+- **Behaviour change:** a failed model step (also the free form of a declared model skill) stops the plan, is not replanned or skipped with `!`, and asks (`stopped` event with `ask: true`). A model step cut by a Stop stays "never answered" (its take is applied, its release never).
+
+## Motion ownership hooks (not on main; branch kc3-up)
+- **New:** optional pack hooks `command_scope(name)` and `motion_owned()` ([docs/safety.md](docs/safety.md)): a pack can refuse direct device commands while something owns the robot's motion. A pack without them: no change.
+- **Behaviour change (packs with `motion_owned`):** a Cancel the owner of the motion has not yet obeyed counts as stopped work: a new command is refused as in "a Stop is not undone by the next call" (nothing is cleared). Stop and the emergency stop never ask either hook.
+
 ## 2026-12-05 (no Pick again over a full or unread hand)
 - **Fix (safety):** a Pick the VLM / observation check refuted, and a Pick whose pack recovery policy is `planner` or `tree`, went to the planner and ran again without reading the hand. Both now read it first, as the pick ladder and the health wait do: a full or unread hand ends the run. Other steps and an empty hand are unchanged (one more hand read).
 - **Fix (safety):** the same read now follows any other recovery policy a pack registers for a Pick (another engine ladder such as `std.move_ladder`, or its own callable) when it retries or replans without running the pick ladder.
