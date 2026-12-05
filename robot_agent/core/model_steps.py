@@ -135,8 +135,10 @@ def mark(skill: str, params: dict, out, written: str = ''):
         return out
     if not written and skill not in _declared_skills('skill') | _declared_skills('prepare'):
         return out
+    from ..contract import NoAnswer
     inputs = (params or {}).get('inputs')
-    return {**out, 'model_step': f"{written or skill}::{'' if inputs is None else inputs}"}
+    marked = {**out, 'model_step': f"{written or skill}::{'' if inputs is None else inputs}"}
+    return NoAnswer(marked) if isinstance(out, NoAnswer) else marked     # a cut step stays never answered
 
 
 # ── the move to a model's start pose ─────────────────────────────────────────

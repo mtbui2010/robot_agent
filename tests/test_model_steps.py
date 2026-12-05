@@ -165,3 +165,31 @@ def test_the_concrete_step_of_a_planner_knows_the_model_action(robot):
     view.adapter = types.SimpleNamespace(skill_map={})
     view.registry = robot.sr
     assert view.knows_skill('open') and not view.knows_skill('juggle')
+
+
+def test_a_failed_model_step_that_a_stop_cut_stays_never_answered(robot, monkeypatch):
+    """A Stop inside the model skill: what it did is unknown (contract.NoAnswer), also once the step is marked."""
+    from robot_agent.contract import NoAnswer
+    from robot_agent.core import run_control
+    from robot_agent.interact.run_manager import reset_manager
+    FAIL.add('policy')
+    real = policy
+
+    def stopped_inside(node=None, **params):                   # the Stop button is pressed while the policy runs
+        run_control.request_cancel()
+        return real(node, **params)
+    monkeypatch.setitem(globals(), 'policy', stopped_inside)   # the registry looks the stub up by name
+    try:
+        out = robot.sr.execute('open', {'inputs': 'box.top'})
+    finally:
+        reset_manager()
+        run_control._CANCEL.clear()
+    assert isinstance(out, NoAnswer) and out['isdone'] is False and out['model_step'] == 'open::box.top'
+
+
+def test_marking_keeps_a_never_answered_failure_never_answered():
+    from robot_agent.contract import NoAnswer
+    marked = model_steps.mark('policy', {'inputs': 'box.top'}, NoAnswer(isdone=False, msg='cut'), written='open')
+    assert isinstance(marked, NoAnswer) and marked['model_step'] == 'open::box.top'
+    plain = model_steps.mark('policy', {'inputs': 'box.top'}, {'isdone': False}, written='open')
+    assert not isinstance(plain, NoAnswer) and plain['model_step'] == 'open::box.top'
