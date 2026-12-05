@@ -2,7 +2,7 @@ import asyncio, base64, threading, time
 
 from . import estop
 from .run_control import begin_run, cancel_requested, wait_if_paused
-from ..contract import step_answer
+from ..contract import group_answer, step_answer
 from .hook_effect import run_effect_hook
 from typing import AsyncIterator, Any
 
@@ -757,7 +757,7 @@ class UnifiedAgent:
 
     def _exec_parallel(self, task_group: list, node: Any, ctx: dict, log_fn=None) -> dict:
         from ..connect.parallel import run_parallel_check
-        fns = [lambda t=task: self._exec_task(t, node, ctx, log_fn=log_fn) for task in task_group]
+        fns = [lambda t=task: group_answer(self._exec_task(t, node, ctx, log_fn=log_fn)) for task in task_group]
         return run_parallel_check(funcs=fns)
 
     def _parse_inputs(self, s: str) -> dict:

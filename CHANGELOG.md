@@ -8,6 +8,15 @@ manifest format, the event schema). See `docs/contract.md`.
 - **Behaviour change:** while work that was running at a Stop has not ended, those commands are refused (`code: cancelled`, pose 409, `/ws/agent` `reason: stopping`) and no flag is cleared; this includes an operator's new command, which must be sent again ([run_manager](docs/run_manager.md#after-a-stop)).
 - New: `core/stopped_work.py`; `run_control.begin_run` returns False when it refuses.
 
+## 2026-12-05 (a silent stop hook is not a stop; only stricter)
+- **Behaviour change:** an `estop` hook that returns `None` or anything without a yes or no is no longer a confirmed stop: `ok: false`, `code: unknown`, "no confirmation from estop" ([safety](docs/safety.md#emergency-stop)). Hooks must return `True` or `{isdone: true}`.
+- **Behaviour change:** the same for node cancel hooks and `cancel_func` (also returning `False`), for a `cancel_func` that raises, or any agent cancel not back in 3 s: listed in `unconfirmed` (new field of `/robot/estop`, `/agent/cancel`, `CustomNode.cancel_all`) and `ok: false`. Hooks still all run, the latch stays.
+- **Behaviour change:** an `estop_clear` hook without a yes no longer releases the latch (clear again); a declared stop-command builder returning no command is "no confirmation from stop_command".
+- New: `contract.stop_confirmed`, `contract.group_answer`.
+- **Fix:** an open-loop `&&` group fails on a member answering `''`, `0`, `[]` or `()` (it was a success).
+- **Fix:** after a failed `&&` group, an operator edit that did not empty the hand (e.g. only `holding_since`) no longer lets the hand read empty.
+- Old tests changed on purpose: `test_skill_verdict` (`''`, `0` fail an open-loop group), `test_uniform_estop` (the pack's hooks say `True`).
+
 ## 2026-12-05 (secrets: url queries, echoed errors, web log)
 Details: [docs/secrets.md](docs/secrets.md).
 - **API change:** secret query parameters (`api_key`, `token`, `key`, `sig` and the like) are left out of shown urls, named `url.query` in `secrets_set`, kept on save-back and removed by `clear_secrets`; a connection's `name` is shown without them.
@@ -115,7 +124,6 @@ Details: [docs/secrets.md](docs/secrets.md).
 - `RobotBus.call_service`: `request` may be a zero-argument callable, called only after the service is known to be there (the order of the old `align_shoes._ik`). `ROBOT_AGENT_ROS_PROFILE_STRICT=1`: an unknown `ROS_DISTRO` is a `BusConfigError`. `docs/bus.md`: "Adding a release" checklist.
 
 ## Unreleased
-<<<<<<< HEAD
 - An `http` camera connection may set `stream_hz`: the camera socket then polls it while somebody watches, so a dashboard
   shows a live view without ROS. Without the key nothing changes (one picture per `capture`).
 ### Uniform robot behaviour: codes `busy` / `unsupported`, an emergency stop, capabilities in the manifest
@@ -124,7 +132,6 @@ Details: [docs/secrets.md](docs/secrets.md).
 - New `GET /robot/estop`, `POST /robot/estop`, `POST /robot/estop/clear`: latched stop, cancels runs, optional adapter hooks `estop` / `estop_clear` ([docs/safety.md](docs/safety.md)). Unused, nothing changes.
 - `GET /robot/manifest` also carries `backend`, `provides`, `unsupported` when the pack implements `body_capabilities`; otherwise the answer is the old one. `docs/contract.md` now lists `budget_exceeded` too.
 
-=======
 ### Understand prompt: put away with no place, rooms, a thing after a message (2026-12-04)
 - "Put it away" with no place said is an `on` goal with `to` "" (the loop asks where); a room said with a place is part of it ("desk in room a"). Golden hashes updated (prompt only).
 - "in" only when the words say into or inside, or the place must be opened (else "on"); a bring that names no receiver is for "me". Owner's rulings.
@@ -145,7 +152,6 @@ Details: [docs/secrets.md](docs/secrets.md).
 - A model trained on the earlier prompt format (places list) has to be checked or retrained before use.
 - 2026-12-04 (owner decision) The understand prompt names two Korean / third-language place words: shelf, never rack (the
   Korean lathe word excepted); table, never bench.
->>>>>>> main
 ### Fix: an action connection can report an ABORTED goal as a failure (2026-12-03)
 - 2026-12-03 New per-connection key `fail_on_abort` (default false) for `ros_action` client connections: `ActionClientAgent.result_callback` then answers an ABORTED goal with `{'isdone': False, 'msg': '<id>: goal aborted'}` and forgets the goal, instead of running `decode_func` on the empty result (a nav2 `NavigateToPose` decode that returns `isdone: True` turned a failed navigation into a success). `DeviceManager.add_connect` forwards the key. Without the key nothing changes (a gripper still aborts on a normal stall). Tests: `tests/test_action_fail_on_abort.py` (2 of 6 fail without the fix). Not run on a robot.
 ### An `http` client connection can be a camera (2026-12-02)

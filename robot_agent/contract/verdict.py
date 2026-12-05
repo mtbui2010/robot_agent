@@ -26,6 +26,20 @@ def confirmed(raw: Any) -> bool:
     return bool(raw["isdone"]) if "isdone" in raw else raw.get("ok") is True
 
 
+def stop_confirmed(raw: Any) -> bool:
+    """A stop or cancel hook says it stopped: ``True``, a successful ``SkillResult`` or a :func:`confirmed` dict.
+    Saying nothing (None, '', a dict with neither flag, ...) confirms nothing."""
+    if isinstance(raw, SkillResult):
+        return raw.ok
+    return raw is True or confirmed(raw)
+
+
+def group_answer(raw: Any) -> Any:
+    """An open-loop ``&&`` member's answer: an empty one that is not a dict ('', 0, [], ()) fails, as unanswered."""
+    empty = isinstance(raw, (str, bytes, int, float, list, tuple, set)) and not isinstance(raw, bool) and not raw
+    return NoAnswer(isdone=False, msg=f'the step answered {raw!r}') if empty else raw
+
+
 def step_answer(raw: Any) -> dict:
     """The answer as the dict a plan reads: a failure always says ``isdone: False``.
 

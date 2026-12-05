@@ -28,13 +28,16 @@ from rclpy.executors import MultiThreadedExecutor
 from rclpy.node import Node
 from std_msgs.msg import String
 
-from ...contract import SkillResult
+from ...contract import SkillResult, stop_confirmed
 from ...contract.bus import BusEstopped
 from .. import stop_gate
 from ..helpers import Timer, data_info, printif, strftime, update_dict
 from ..serde import write_json
 from ..paths import log_dir as _log_dir
 from ..tcp_ip.node import make_agent as make_tcpip_agent
+
+# How long cancel_all waits for each agent's cancel.
+CANCEL_JOIN_S = 3.0
 
 # Initialise rclpy once per process; guard against double-init.
 if not rclpy.ok():
@@ -511,15 +514,19 @@ class ActionClientAgent(NodeAgent):
         wait loop returns immediately even if the server never answers.
         """
         self._cancelled = True
+        self.unconfirmed = False        # True: the cancel_func did not say whether it cancelled
         with self._goal_lock:
             handles, self._goal_handles = list(self._goal_handles), []
 
         if self.cancel_func is not None:
             try:
-                done = bool(self.cancel_func(self.node, self))
+                said = self.cancel_func(self.node, self)
+                done = bool(said)
+                self.unconfirmed = not stop_confirmed(said)        # False and None confirm nothing
             except Exception as e:
                 printif(f'{"=" * 5}{self.id}: cancel_func failed: {e}', do_print=self.do_log_msg)
                 done = False
+                self.unconfirmed = True
         else:
             done = False
             for h in handles:
@@ -976,6 +983,9 @@ class CustomNode(Node):
         that publishes to whatever stop topic it does have::
 
             node.add_cancel_hook(lambda: node.agents['mobile_stop'].send({}))
+
+        A hook confirms by returning True or a successful result dict; anything
+        else, None too, is reported as "no confirmation".
         """
         self._cancel_hooks.append(fn)
 
@@ -988,11 +998,12 @@ class CustomNode(Node):
 
         Cancels each action goal (the servers stop the motion), drops the
         service calls being waited on, and runs any cancel hooks. Returns
-        ``{'cancelled': [agent names], 'errors': {agent: msg}}``; it never
+        ``{'cancelled': [agent names], 'errors': {agent: msg}, 'unconfirmed':
+        [agent and hook names that did not say they stopped]}``; it never
         raises, so one broken agent cannot keep the rest from being stopped.
         """
         self._cancel_event.set()
-        cancelled, errors = [], {}
+        cancelled, errors, unconfirmed = [], {}, []
 
         # In parallel: each agent may wait on its cancel_goal service, and a
         # Stop button must not take one timeout per action connection.
@@ -1000,25 +1011,37 @@ class CustomNode(Node):
             try:
                 with stop_gate.stop_path():     # a cancel_func may publish or call to stop: never blocked
                     done = agent.cancel()
-                if done:
+                if getattr(agent, 'unconfirmed', False) is True:
+                    unconfirmed.append(name)
+                elif done:
                     cancelled.append(name)
             except Exception as e:
                 errors[name] = str(e)
 
-        threads = [threading.Thread(target=_cancel_one, args=(n, a), daemon=True)
-                   for n, a in list(self.agents.items())]
-        for t in threads:
+        threads = {n: threading.Thread(target=_cancel_one, args=(n, a), daemon=True)
+                   for n, a in list(self.agents.items())}
+        for t in threads.values():
             t.start()
-        for t in threads:
-            t.join(timeout=3.0)
+        for name, t in threads.items():
+            t.join(timeout=CANCEL_JOIN_S)
+            if t.is_alive():                    # still not answered
+                unconfirmed.append(name)
+        unconfirmed += self._run_cancel_hooks(errors)
+        print(f'===== cancel_all: {cancelled or "nothing in flight"}')
+        return {'cancelled': cancelled, 'errors': errors, 'unconfirmed': unconfirmed}
+
+    def _run_cancel_hooks(self, errors: dict) -> list:
+        """Run every cancel hook; the names of those that gave no confirmation (a raise goes to *errors*)."""
+        silent = []
         for hook in list(self._cancel_hooks):
+            name = getattr(hook, '__name__', 'cancel_hook')
             try:
                 with stop_gate.stop_path():     # a hook publishes a stop: it passes the e-stop latch
-                    hook()
+                    if not stop_confirmed(hook()):
+                        silent.append(name)
             except Exception as e:
-                errors[getattr(hook, '__name__', 'cancel_hook')] = str(e)
-        print(f'===== cancel_all: {cancelled or "nothing in flight"}')
-        return {'cancelled': cancelled, 'errors': errors}
+                errors[name] = str(e)
+        return silent
 
     def wait_until_connected(self):
         """Wait until all subscriber and service client agents are connected."""
