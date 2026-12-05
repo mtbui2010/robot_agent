@@ -3,6 +3,10 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (the hand after a stop)
+- **Fix:** a Pick cut by a Stop after the grasp left the belief "hand empty", so a next Pick could open the gripper on the object.
+- **Behaviour change:** a skill that a Stop cut or ended answers `isdone: false` even if it returned success; a take is applied, a release never; the message says to check the hand and the run gets `check_hand` ([run_manager](docs/run_manager.md#stop-latency)). Also on `POST /skill/<name>`, where the belief was not updated before.
+
 ## 2026-12-05 (a stop is never deferred)
 - **Behaviour change (safety, owner decision):** a run cancel (spoken "stop", `/runs/{id}/cancel`, an observer's cancel) now cancels the robot's goals at once, also inside a skill declared `interruptible: false` (it waited up to 30 s). The declaration is still accepted.
 - Removed: `run_control.uninterruptible` / `uninterruptible_max_s`, `Run.begin_critical` / `end_critical` / `defer_stop` / `take_deferred_stop` / `critical`, `run_skill(interruptible=)`, `RobotView.interruptible`, event `run_stop_deferred`, `ROBOT_AGENT_UNINTERRUPTIBLE_MAX_S`.

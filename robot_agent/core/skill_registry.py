@@ -245,8 +245,11 @@ class SkillRegistry:
         with _spoken_scope(said):
             out = self._run_code(skill, name, params, node, log_fn)
         from .skill_errors import checked
-        from .direct_belief import note_result
+        from . import stopped_work
+        from .direct_belief import note_cut, note_result
         out = checked(skill.name, out)              # its code against the manifest's `errors`
+        if stopped_work.in_this_thread():           # a Stop cut or ended it: what it did is unknown
+            return stopped_work.unanswered(out, note_cut(skill.name, params))
         note_result(skill.name, params, out)        # a structured run: what the hand holds now
         return out
 

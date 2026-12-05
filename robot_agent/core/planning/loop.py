@@ -68,7 +68,13 @@ def _robot_namemap():
 
 def has_effect_hook() -> bool:
     """Does the robot mirror raw skills onto the world itself (``apply_skill_effect`` in its namemap)?"""
-    return callable(getattr(_robot_namemap(), 'apply_skill_effect', None))
+    return effect_hook() is not None
+
+
+def effect_hook():
+    """The robot's own ``apply_skill_effect``, or None."""
+    fn = getattr(_robot_namemap(), 'apply_skill_effect', None)
+    return fn if callable(fn) else None
 
 
 def _read_robot_xy(node, agent=None):

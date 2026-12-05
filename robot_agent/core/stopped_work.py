@@ -52,6 +52,15 @@ def in_this_thread() -> bool:
         return any(_WORK[token][1] for token in getattr(_local, 'tokens', ()))
 
 
+def unanswered(raw, words: str) -> dict:
+    """The answer of a call that a Stop cut or ended: failed, and marked as never answered (``contract.NoAnswer``), so
+    that no caller applies a release from it. ``words`` come first in ``msg``; a code of its own is kept."""
+    from ..contract import FailureCode, NoAnswer
+    kept = raw if isinstance(raw, dict) else {}
+    msg = '; '.join(m for m in (words, str(kept.get('msg') or '')) if m)
+    return NoAnswer({**kept, 'isdone': False, 'code': kept.get('code') or FailureCode.CANCELLED.value, 'msg': msg})
+
+
 def refused_words() -> str:
     """Why a fresh command is not run, naming what it waits for."""
     what = ', '.join(stopped_names()) or 'what was running'      # it may have ended since the refusal
