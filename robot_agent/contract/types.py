@@ -201,7 +201,7 @@ class SkillSpec:
     hold: list = field(default_factory=list)          # ... while it runs
     effects: list = field(default_factory=list)       # ... after it succeeded
     verify: list = field(default_factory=list)        # list[VerifySpec]
-    interruptible: bool = True                        # False: holding / pulling -> finish or release safely
+    interruptible: bool = True                        # declared: holding / pulling; a stop still cuts it at once
     errors: list = field(default_factory=list)        # list[FailureCode] it may return
     version: str = "1.0"
     extra: dict = field(default_factory=dict)         # keys the contract does not know (description ...)

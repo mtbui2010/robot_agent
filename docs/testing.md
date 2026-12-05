@@ -48,6 +48,10 @@
   `python tools/lint_arch.py --update`); `tests/test_architecture.py` runs the same checks and tests the linter. See [architecture.md](architecture.md).
 - `tests/test_wiring_function_size.py`: no function over 80 lines in
   `core/planning` (rule 10).
+- Before saying done or merging, besides `make ci`: the scripts of the skill `kit-dev:dev-principles` (in its `scripts/` folder), run
+  from the repo root with the config `.dev-principles.json`; their baselines must not grow:
+  `layers.py .`, `size_baseline.py . --check`,
+  `literal_scan.py robot_agent/core --check --baseline .dev-principles.literals.json`.
 - `make test-smoke`: import smoke test of an installed package.
 - New tests: `tests/test_<area>_<topic>.py`; tests for a fix stream
   `tests/test_fix_<name>_*.py`, for a v2 stream `tests/test_v2_<topic>_*.py`.

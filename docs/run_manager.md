@@ -51,12 +51,37 @@ act on the current run: the run the thread was bound to by `begin_run()` (the fi
 `start()` binds the run's executive thread), else the robot's active run. With no run (a skill started
 from the CLI) the old process-global flag is used, as before.
 
-- `begin_run()` no longer clears anything while the active run is being cancelled.
+- `begin_run()` no longer clears anything while the active run is being cancelled, or while work a Stop hit is still
+  running ([After a Stop](#after-a-stop)).
 - `request_cancel()` (dashboard Stop, `/agent/cancel`, a client going away) cancels the active run
   without a role check, then stops the robot as before. Its answer `{ok, cancelled, errors}` says `ok: false` when any step of the stop raised
   (a partial stop is not a clean stop); an empty `cancelled` alone is not an error (nothing may have been in flight), so a caller that must know
   what stopped reads that list.
 - New: `wait_if_paused()`, `check_cancel()`, `current_run()`, `manager()`.
+
+## After a Stop
+
+A Stop stays up until the work that was running when it was pressed has ended (`core/stopped_work.py`). Work is every
+skill call (`SkillRegistry.execute`), `POST /skill/<name>`, `POST /agent/<name>/send` and a pose move. "Stop" is every
+path that cancels the robot's work: the Stop button, `/agent/cancel`, a client going away, a run cancel (spoken "stop",
+`/runs/{id}/cancel`) and the emergency stop. While such work is in flight:
+
+- `begin_run()` clears nothing and returns False; `cancel_requested()` stays True in that work and its helper threads.
+- `POST /skill/<name>` and `POST /agent/<name>/send` answer `{isdone: false, code: "cancelled"}` without running; a pose
+  move is 409; `/ws/agent` starts no run (`error` with `code: cancelled`; `refused` with `reason: stopping` for a client
+  that sent `busy: "refuse"` or a `client_ref`).
+
+The refusal text names the work it waits for, and `GET /runs` lists it in `stopping` (absent when nothing holds). There is
+no way to force it clear. A run whose executive is refused by `begin_run(own_run=True)` ends `aborted`.
+
+When it has ended, the next command clears the Stop and runs; nothing has to be acknowledged. An idle Stop holds nothing.
+
+Chosen on the side of stopping: a new command sent while the stopped work is still winding down is refused too (send it
+again), and a skill that ignores the Stop and never returns keeps commands refused until it does or the agent restarts.
+
+Not covered: a client that sends its steps one at a time (a script, a page) and sends the next one after the stopped one
+has returned looks like a new command; it must stop on the `isdone: false` answer, or the emergency stop (latched) is
+the one to press. The CLI runs in its own process: the agent's flags do not reach it.
 
 ## Intent router
 
@@ -105,7 +130,7 @@ role-checked.
   the run ends. When it disconnects, the run is not cancelled.
 - Run-manager notices: `run_state` (state changes), `run_input` (someone said something),
   `run_refused`.
-- `GET /runs` returns `{"active", "runs"}`. `GET /runs/{id}?events=true`. `POST /runs/{id}/cancel`,
+- `GET /runs` returns `{"active", "runs"}`, plus `stopping` while a Stop holds ([After a Stop](#after-a-stop)). `GET /runs/{id}?events=true`. `POST /runs/{id}/cancel`,
   `POST /runs/{id}/pause`, `POST /runs/{id}/resume` and `POST /runs/{id}/inject` take the body
   `{"user_id", "role"[, "text"]}`. They return 403 when the role is refused, 404 for an unknown run and
   409 for a run that has ended.
@@ -159,12 +184,18 @@ right?") follows only answers heard through the robot's I/O: a typed answer cann
 
 ## Stop latency
 
-- **Non-interruptible skills.** A skill whose manifest says `interruptible: false` (KAAIR: pick, place,
-  open_drawer, close_drawer) runs inside `run_control.uninterruptible(skill)` (`run_skill(...,
-  interruptible=False)`). A stop of the run that arrives meanwhile cancels the run at once
-  (`cancel_requested()` is true, nothing new starts), but the robot's goals are cancelled only when the
-  skill ends, at most `ROBOT_AGENT_UNINTERRUPTIBLE_MAX_S` (default 30 s) later. A `run_stop_deferred`
-  event says so. The dashboard Stop button (`request_cancel`) and the hardware e-stop stay immediate.
+- **Skills in flight.** Every stop cancels the robot's goals at once: Stop button, `/agent/cancel`, a client going
+  away, spoken "stop", `/runs/{id}/cancel`, an observer's cancel and the emergency stop. A manifest's
+  `interruptible: false` is accepted and delays nothing (owner decision, 2026-12-05; before, a run cancel waited up to
+  30 s and `ROBOT_AGENT_UNINTERRUPTIBLE_MAX_S` set that, now ignored). Pause is not a stop: it holds between steps.
+- **The hand after a stop.** The effects of a skill a stop cut or ended count as those of one that never answered. A
+  take or release (asked of the action model and the pack's `apply_skill_effect`, on copies of the world) answers
+  `isdone: false` (`code: cancelled`, or its own), a take is applied to the belief (the hand errs toward holding), a
+  release is not, so the hand is never newly emptied. The message says "check the hand" and how to correct the belief
+  (`PUT /agent/world`, the dashboard's world edit), and an active run gets a `check_hand` event. Any other skill (a
+  motion, a read, the hand sensor) keeps the answer it gave: a rewritten read would look like "hand empty". All skill
+  paths go through `SkillRegistry.execute`; a direct device send (`/agent/<name>/send`) and a raw skill that neither
+  the manifest nor the hook knows change no belief and ask for no check.
 - **LLM / planner calls.** `run_control.call_cancellable(fn, ...)` runs the understand call, SAGE's
   `generate_plan` / `edit_block` / `replan` in a worker and raises `RunCancelled` within 10 ms of a stop;
   AssistLoop ends the run `aborted`. The abandoned call finishes in the background and is ignored.
@@ -174,7 +205,6 @@ Measured on the scenario suite (T1, fake robot, 10 runs each, median / max):
 | interrupt | robot stopped | run ended `aborted` |
 |---|---|---|
 | "stop" while driving (interruptible) | 0.7 / 1.1 ms | 2.4 / 3.9 ms |
-| "stop" 50 ms into a 250 ms Pick (non-interruptible) | when the Pick ends: 200 / 202 ms | 201 / 206 ms |
 | "stop" during a 1.2 s understand LLM call | (no motion) | 9.5 / 10 ms (was 1202 ms) |
 | "stop" while the robot asks | (no motion) | 3.8 / 5.4 ms |
 
@@ -183,8 +213,8 @@ Measured on the scenario suite (T1, fake robot, 10 runs each, median / max):
 - **Persistent task stack.** Suspended tasks live in memory, as long as their run.
 - **Dialog in the robot.** kcare's `ask` skill still matches options and re-asks inside itself when it is
   given `options` / `retries`; AssistLoop passes `retries: 0` and no options, so the core decides.
-- **Safe release.** A non-interruptible skill is waited for; there is no manifest "release" skill to call
-  instead yet.
+- **Safe release.** A stop cuts a grasp or a drawer pull as it is; there is no manifest "release" skill to bring the
+  arm to a safe state afterwards.
 - **Pause mid-skill.** Pause holds between steps only.
 - The thread binding is best effort. If another `begin_run()` (a skill command) runs between `start()`
   and the run's own `begin_run()`, that thread is bound instead. The executive then falls back to "the
@@ -204,7 +234,7 @@ Measured on the scenario suite (T1, fake robot, 10 runs each, median / max):
 | a dashboard listen / speak wait that opens AFTER the stop | at once (fixed: it waited its whole timeout) | `listen_dashboard` / `say_to_user` check the flag after registering the slot |
 | a question being written when the stop comes | the Ask skill is not started (fixed: it was) | `_ask_io` re-checks |
 | health wait, search legs | within 0.1 s | polling loop |
-| a robot skill in flight (MoveTo, Pick, ...) | by the robot, not Python | ROS goals cancelled by `cancel_all`; a skill declared `interruptible: false` finishes first (at most 30 s); the run ends at the step boundary; not testable without ROS |
+| a robot skill in flight (MoveTo, Pick, ...) | by the robot, not Python | ROS goals cancelled by `cancel_all`, whatever `interruptible` says; the run ends when the skill returns; not testable without ROS |
 | legacy `utils.translate` in `UnifiedAgent.run` (non-closed-loop path) | no | gap, not used by the closed loops |
 
-The next run starts clean: `begin_run` clears the flag unless the active run is being cancelled, a run has its own flag, and the listen slots are removed in `finally`.
+The next run starts clean: `begin_run` clears the flag unless the active run is being cancelled or stopped work still runs, a run has its own flag, and the listen slots are removed in `finally`.

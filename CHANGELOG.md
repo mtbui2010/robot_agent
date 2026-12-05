@@ -3,6 +3,24 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (live pose; additive)
+- New read-only `GET /robot/live-pose` and optional adapter hook `live_pose(node)`: position, map ids, travel speed ([docs/live_pose.md](docs/live_pose.md)). A robot without the hook answers `{supported: false}`; nothing else changes.
+
+## 2026-12-05 (the hand after a stop)
+- **Fix:** a Pick cut by a Stop after the grasp left the belief "hand empty", so a next Pick could open the gripper on the object.
+- **Behaviour change:** a take or release that a Stop cut or ended answers `isdone: false` even if it returned success; a take is applied, a release never; the message says to check the hand and how to correct the belief, and the run gets `check_hand` ([run_manager](docs/run_manager.md#stop-latency)). Also on `POST /skill/<name>`, where the belief was not updated before. Other skills, the hand sensor among them, keep the answer they gave.
+- Event schema 1.1.0: new event `check_hand` (`skill`, `msg`).
+
+## 2026-12-05 (a stop is never deferred)
+- **Behaviour change (safety, owner decision):** a run cancel (spoken "stop", `/runs/{id}/cancel`, an observer's cancel) now cancels the robot's goals at once, also inside a skill declared `interruptible: false` (it waited up to 30 s). The declaration is still accepted.
+- Removed: `run_control.uninterruptible` / `uninterruptible_max_s`, `Run.begin_critical` / `end_critical` / `defer_stop` / `take_deferred_stop` / `critical`, `run_skill(interruptible=)`, `RobotView.interruptible`, event `run_stop_deferred`, `ROBOT_AGENT_UNINTERRUPTIBLE_MAX_S`.
+- Old tests changed on purpose: `test_fix_interact_stop` (its five deferred-stop tests removed; `test_stop_at_once` replaces them), `test_execute_phase` and `legacy_ref/s22_execute` (no `interruptible` argument).
+
+## 2026-12-05 (a Stop is not undone by the next call)
+- **Fix:** outside a run, a second `POST /skill/<name>` (or `/agent/<name>/send`, a pose move, a new run) cleared an earlier Stop while the stopped skill was still running, which then carried on. The emergency-stop latch was not affected.
+- **Behaviour change:** while work that was running at a Stop has not ended, those commands are refused (`code: cancelled`, pose 409, `/ws/agent` `reason: stopping`) and no flag is cleared; this includes an operator's new command, which must be sent again ([run_manager](docs/run_manager.md#after-a-stop)).
+- New: `core/stopped_work.py`; `run_control.begin_run` returns False when it refuses (`own_run=True`: the executive's run is cancelled); the refusal names the work, `GET /runs` has `stopping` while it holds.
+
 ## 0.2.1, 2026-12-05 (card lines: separate text / vision model and settings for other clients)
 - `robot_agent.__version__`; a warm-up of a card line with only `text_model` / `vision_model` loads those.
 - New optional card line fields `text_model`, `vision_model`, `full_llm_config`, `warm_keep_alive`, and

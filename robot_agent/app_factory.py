@@ -89,6 +89,7 @@ def create_app(robot_pkg: str,
     from .api.events import router as events_router
     from .api import ai, robot_info, event_stream, estop, plan_check      # the fleet seams (docs/fleet_seams.md): GET /robot/manifest, WS /ws/events
     from .api import dashboards                               # who may command (docs/safety.md)
+    from .api import live_pose                                # GET /robot/live-pose, read-only (docs/live_pose.md)
 
     @asynccontextmanager
     async def lifespan(app: FastAPI):
@@ -132,7 +133,7 @@ def create_app(robot_pkg: str,
     dashboards.install(app)
 
     for router in (devices_router, skills_router, configs_router, buttons_router, agent_router, camera_router,
-                   diagnostics_router, locations_router, planner_router, robot_router, tts_router, map_router, teleop_router, recorder_router, recordings_router, poses_router, events_router, robot_info.router, event_stream.router, estop.router, dashboards.router, ai.router, plan_check.router):
+                   diagnostics_router, locations_router, planner_router, robot_router, tts_router, map_router, teleop_router, recorder_router, recordings_router, poses_router, events_router, robot_info.router, event_stream.router, estop.router, dashboards.router, ai.router, plan_check.router, live_pose.router):
         app.include_router(router, prefix='')
 
     @app.get('/')

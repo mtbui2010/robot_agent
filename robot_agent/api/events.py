@@ -23,7 +23,7 @@ from typing import Any, Literal, Optional, Union
 from fastapi import APIRouter
 from pydantic import BaseModel, ConfigDict, Field
 
-EVENT_SCHEMA_VERSION = '1.0.0'
+EVENT_SCHEMA_VERSION = '1.1.0'
 
 router = APIRouter()
 
@@ -103,6 +103,8 @@ StepLog = _ev('step_log', 'Data a skill logged during a step (log_data).', step=
               log_image_reset=(bool, ''))
 
 # --- run manager -------------------------------------------------------------
+CheckHand = _ev('check_hand', 'A Stop cut a take or release: the operator checks what the hand holds.',
+                skill=(str, ''), msg=(str, 'what to check and how to correct the belief'))
 RunState = _ev('run_state', 'Run state changed.', state=(str, 'running | paused | cancelling | done | failed'),
                outcome=(str, ''), action=(str, ''), user_id=(str, ''))
 RunInput = _ev('run_input', 'Someone said something during the run.', text=(str, ''), user_id=(str, ''),
@@ -119,7 +121,7 @@ EVENT_MODELS: list[type[AgentEvent]] = [
     Start, LogDir, Status, Translated, Error, Stopped, Done, WorldEv,
     TaskStart, Understand, Clarify, Gate, PlanStep, PlanRaw, Plan, Warning, Replan, Recover,
     StepStart, StepVerify, StepDone, StepLog,
-    RunState, RunInput, RunRefused, RunInjected, RunAttached,
+    RunState, RunInput, RunRefused, RunInjected, RunAttached, CheckHand,
 ]
 EVENT_NAMES = [m.model_fields['event'].annotation.__args__[0] for m in EVENT_MODELS]
 

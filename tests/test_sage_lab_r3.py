@@ -25,7 +25,9 @@ def U(*goals):
 
 def scrub(x):
     if isinstance(x, dict):
-        return {k: scrub(v) for k, v in x.items() if k not in ("run_id", "t", "ts", "elapsed_s", "started_at")}
+        # plan_sec is wall-clock time (0.0 or 0.01): mask the number, so the key itself is still compared
+        return {k: "<seconds>" if k == "plan_sec" and isinstance(v, float) else scrub(v)
+                for k, v in x.items() if k not in ("run_id", "t", "ts", "elapsed_s", "started_at")}
     if isinstance(x, list):
         return [scrub(v) for v in x if not (isinstance(v, dict) and v.get("event") == "reconcile")]
     return x
@@ -33,6 +35,14 @@ def scrub(x):
 
 def dump(evs):
     return json.dumps(scrub(evs), sort_keys=True, default=str)
+
+
+def test_dump_ignores_the_planning_time_value_but_not_its_presence_or_anything_else():
+    ev = lambda **meta: dump([{"event": "plan", "meta": {"method": "scripted", **meta}}])     # noqa: E731
+    assert ev(plan_sec=0.0) == ev(plan_sec=0.01)        # wall clock: differs from run to run
+    assert ev(plan_sec=0.0) != ev()                     # a missing key is still a difference
+    assert ev(plan_sec=0.0) != ev(plan_sec=None)        # so is a value that is not a time
+    assert ev(plan_sec=0.0) != ev(plan_sec=0.0, extra=1)
 
 
 # ── option plumbing ──

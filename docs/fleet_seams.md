@@ -24,6 +24,8 @@ Also for a fleet: `POST /plan/check` judges a structured plan without running it
 
 503 when the robot package's manifest cannot be loaded. It starts nothing. `GET /` is unchanged.
 
+Where the robot is now (read-only, optional per robot): `GET /robot/live-pose`, [live_pose.md](live_pose.md).
+
 ### The pack keys (additive, Step S27a)
 
 When the robot's pack can be read, the answer also carries three keys; a reader that does not know them ignores them, and no old key
@@ -111,7 +113,9 @@ open, not a reconnect after a lost one.
 While a run is active the robot answers `{"event": "refused", "reason": "busy", "run_id": "<active run>"}` and closes: nothing is
 injected and nothing starts. Without the field a second client observes the active run and its prompt goes into it as an event (the
 behaviour for people, `tests/test_run_manager_api.py::test_second_client_observes_and_injects`). With no active run, `busy` changes
-nothing. A ref'd duplicate of the active run is answered `duplicate` (above), not `busy`.
+nothing. A ref'd duplicate of the active run is answered `duplicate` (above), not `busy`. With no active run but work that a Stop
+hit still in flight, a client with `busy: "refuse"` or a `client_ref` is answered `{"event": "refused", "reason": "stopping"}`
+([run_manager](run_manager.md#after-a-stop)).
 
 Order of the checks: `bad_ref`, the `client_ref` verdict, `busy`, the empty prompt (`{"event": "error", "msg": "empty prompt: no run was
 started"}`, unchanged), then the start (a start that lost a race to another client: `busy` again with `busy: "refuse"`, else observe).

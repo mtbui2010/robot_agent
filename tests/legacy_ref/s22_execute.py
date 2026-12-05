@@ -249,12 +249,10 @@ class RefExecute:
                          status="running", started_at=started)
         yield r.ev("step_start", index=r.i, action=a, object=o, skill=skill,
                    say=self._announce(r, "step_start", st, a, o))
-        # manifest interruptible: false (a grasp, a drawer pull): a stop meanwhile waits for it to end
         # a stale camera before a Find: perception_unavailable without running it (sensor_health)
         res = find_precheck(r.robot, r.node, st, self.cfg["sensor_health"])
         if res is None:
-            res = run_skill(self.sr, skill, params, r.node, log_fn=self._log_fn(r.i),
-                            interruptible=r.robot.interruptible(skill))
+            res = run_skill(self.sr, skill, params, r.node, log_fn=self._log_fn(r.i))
         rec.result = res.to_legacy()
         stop = self._cancelled(r)
         if stop:

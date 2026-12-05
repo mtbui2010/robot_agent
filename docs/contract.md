@@ -9,7 +9,7 @@ robot crosses a single boundary, the contract in `robot_agent/contract/`:
 | `SkillResult` | What a skill returns: `ok`, `code`, `msg`, `device`, `data` (evidence) |
 | `SkillSpec` / `VerifySpec` | One skill as the manifest declares it |
 | `Manifest` | The robot's `configs/manifest.yaml`: skills, capabilities, geometry, language |
-| `RobotAdapter` | Protocol: `manifest`, `geometry`, `i18n`, `bind(step)`, `observe()`, `reconcile(world)`, `health()`; optional `pose()`, `container_states()` ([guard.md](guard.md)) |
+| `RobotAdapter` | Protocol: `manifest`, `geometry`, `i18n`, `bind(step)`, `observe()`, `reconcile(world)`, `health()`; optional `pose()`, `container_states()` ([guard.md](guard.md)), `live_pose()` ([live_pose.md](live_pose.md)) |
 | `RecoveryPolicy` | What to do after a failure, keyed by `FailureCode` |
 
 The package is plain stdlib (plus pyyaml to read the manifest). Importing it
@@ -36,7 +36,7 @@ skills:
     hold: []
     effects: ["holding(?inputs)", "not hand_empty"]
     verify: [{kind: symbolic}, {kind: sensor, skill: grasp_succeed}]   # symbolic | sensor (expect) | vlm (prompt)
-    interruptible: false       # holding / pulling: finish or release safely before stopping
+    interruptible: false       # holding / pulling; accepted, but a stop still cuts it at once
     errors: [grasp_failed, unreachable]     # FailureCode values this skill may return
     version: "1.0"
     alias_actions: [PutIn]     # optional: more actions this skill realises
