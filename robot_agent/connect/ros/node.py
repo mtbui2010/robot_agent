@@ -522,8 +522,7 @@ class ActionClientAgent(NodeAgent):
             try:
                 said = self.cancel_func(self.node, self)
                 done = bool(said)
-                # False is an answer ("nothing cancelled"); None or a failed result is no confirmation
-                self.unconfirmed = not (isinstance(said, bool) or stop_confirmed(said))
+                self.unconfirmed = not stop_confirmed(said)        # False and None confirm nothing
             except Exception as e:
                 printif(f'{"=" * 5}{self.id}: cancel_func failed: {e}', do_print=self.do_log_msg)
                 done = False

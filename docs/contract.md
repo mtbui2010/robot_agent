@@ -222,7 +222,7 @@ A robot pack adds these methods to its adapter (`configs/adapter.py`) when it ca
 | Method | Returns | Used by |
 |---|---|---|
 | `estop(node=None)` | a bool or a result dict (`{ok, code, msg}`); `None` is "no confirmation" | `POST /robot/estop` ([safety.md](safety.md)) |
-| `estop_clear(node=None)` | None, a bool or a result dict | `POST /robot/estop/clear` |
+| `estop_clear(node=None)` | the same; without a yes the latch stays | `POST /robot/estop/clear` |
 | `body_capabilities(node=None)` | `{backend, provides[], unsupported[]}` (any subset) | `GET /robot/manifest` ([fleet_seams.md](fleet_seams.md)) |
 
 They must answer quickly: use a short timeout towards the robot service. A failure of a stop hook is raised or answered

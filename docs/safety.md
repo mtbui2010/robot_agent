@@ -158,10 +158,11 @@ Both POSTs answer `{ok, estopped, hook, code, msg, cancelled, errors, unconfirme
 **Only an explicit yes confirms a stop** (`contract.stop_confirmed`): `True`, a successful `SkillResult`, or a dict
 with a truthy `isdone` (without that key `ok` exactly `True`). Anything else that is not a refusal (`None`, `''`, `{}`, a
 text) is "no confirmation", which is not proof of a failure: check that the robot stands still. The same holds for a node
-cancel hook (`add_cancel_hook`), and for a connection's `cancel_func`, where `False` is also an answer ("nothing
-cancelled"); a `cancel_func` that raises, or a cancel not back in 3 s, is listed too. Every other hook still runs, nothing
+cancel hook (`add_cancel_hook`) and for a connection's `cancel_func` (`False` confirms nothing either); a `cancel_func`
+that raises, a cancel not back in 3 s, or a declared stop-command builder that returns no command is listed too. Every other hook still runs, nothing
 waits longer, and the latch stays. `POST /agent/cancel` then answers `ok: false` with the names in `unconfirmed`.
-`estop_clear` is read as before (`None` is accepted).
+`estop_clear` must confirm the same way: otherwise the latch stays ("no confirmation from estop_clear") and the operator
+sends `POST /robot/estop/clear` again.
 
 While latched: every skill answers `{isdone: false, code: "estop"}`, `POST /agent/<name>/send` the same, a teleop
 switch-on is 409 (also through `POST /recorder/start` with a configured teleop function; recording without one is allowed),

@@ -116,16 +116,18 @@ def say_why_ended(event: dict) -> dict:
     return {**event, 'msg': ENDED_WORDS, 'code': FailureCode.ESTOP.value}
 
 
-def _no_confirmation(names: list) -> str:
-    return f'no confirmation from {", ".join(names)}: check that the robot stands still'
+def _no_confirmation(names: list, then: str = 'check that the robot stands still') -> str:
+    return f'no confirmation from {", ".join(names)}: {then}'
 
 
-def _read_stop(raw) -> SkillResult:
-    """The stop hook's answer; one that says neither yes nor no is no confirmation (``data['silent']``)."""
-    result = SkillResult.from_legacy(raw)
-    if not result.ok or stop_confirmed(raw):
-        return result
-    return SkillResult(False, FailureCode.UNKNOWN, _no_confirmation([STOP_HOOK]), data={'silent': True})
+def _must_say(name: str, then: str = 'check that the robot stands still') -> Callable[..., SkillResult]:
+    """Reads hook ``name``'s answer; one that says neither yes nor no is no confirmation (``data['silent']``)."""
+    def read(raw) -> SkillResult:
+        result = SkillResult.from_legacy(raw)
+        if not result.ok or stop_confirmed(raw):
+            return result
+        return SkillResult(False, FailureCode.UNKNOWN, _no_confirmation([name], then), data={'silent': True})
+    return read
 
 
 def _start_hook(fn: Callable, node, read: Callable = SkillResult.from_legacy) -> Callable[[], SkillResult]:
@@ -169,10 +171,12 @@ def press(node=None) -> dict:
     commanded = stop_commands.start(declared, HOOK_TIMEOUT_S)
     stop_gate.settle()                              # sends already under way end before the hook's own
     stop = hook(STOP_HOOK)
-    answer = _start_hook(stop, node, _read_stop) if stop is not None else None   # first: the robot must not wait for the cancel
+    answer = _start_hook(stop, node, _must_say(STOP_HOOK)) if stop is not None else None   # first: the robot must not wait for the cancel
     cancel = request_cancel(node)
     kept = {k: cancel[k] for k in ('cancelled', 'errors', 'unconfirmed', 'run_id') if k in cancel}
-    unsent = commanded()
+    unsent, empty = commanded()
+    if empty:
+        kept['unconfirmed'] = [*kept.get('unconfirmed', []), 'stop_command']
     if unsent:
         kept['errors'] = {**kept.get('errors', {}), 'stop_command': unsent}
     if answer is None:
@@ -208,15 +212,18 @@ def clear(node=None) -> dict:
             return _answer(True, False, msg='cleared in the agent (this robot pack has no emergency-stop hook)')
         return _answer(False, False, FailureCode.UNSUPPORTED,
                        "cleared in the agent only: clear the robot's own emergency stop on the robot")
-    robot = _start_hook(release, node)()
-    if not robot.ok:
+    robot = _start_hook(release, node, _must_say(CLEAR_HOOK, 'the latch stays, clear again'))()
+    silent = robot.data.get('silent', False)       # it may have released the robot: still watch for a press
+    if not robot.ok and not silent:
         return _answer(False, True, robot.code, robot.msg)
     with _LOCK:
         pressed_again = _PRESSES[0] != presses
-        if not pressed_again:
+        if not (pressed_again or silent):
             _LATCH.clear()
             _ANNOUNCER.say(False)
     if pressed_again:                              # the clear may have undone that press on the robot: stop it again
         press(node)
         return _answer(False, True, FailureCode.ESTOP, 'the emergency stop was pressed again while clearing')
+    if silent:
+        return _answer(False, True, robot.code, robot.msg, unconfirmed=[CLEAR_HOOK])
     return _answer(True, True)

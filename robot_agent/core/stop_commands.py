@@ -21,10 +21,13 @@ log = logging.getLogger('robot_agent.estop')
 Builder = Callable[[], Iterable[Tuple[CommandChannelSpec, Sequence[float]]]]
 
 
-def _send(build: Builder) -> str:
-    """Build and publish one declared stop command; '' when it went out, else why not."""
+def _send(build: Builder) -> str | None:
+    """Build and publish one declared stop command; '' when it went out, None when the builder gave no command, else
+    why not."""
     try:
         commands = [(spec, [float(v) for v in values]) for spec, values in build()]
+        if not commands:
+            return None                                          # nothing to send: no confirmation, not a failure
         for spec, values in commands:                            # all or nothing: check before the first send
             if not all(math.isfinite(v) for v in values):
                 return f'{spec.name}: not sent, the stop command is not finite'
@@ -37,8 +40,9 @@ def _send(build: Builder) -> str:
         return f'{type(e).__name__}: {e}'
 
 
-def start(builders: Sequence[Builder], timeout_s: float) -> Callable[[], str]:
-    """Send every stop command, each in its own thread; the returned function waits and says what failed ('' = nothing)."""
+def start(builders: Sequence[Builder], timeout_s: float) -> Callable[[], Tuple[str, bool]]:
+    """Send every stop command, each in its own thread; the returned function waits and says what failed ('' = nothing)
+    and whether a builder gave no command at all."""
     runs = []
     for build in builders:
         box: list = []
@@ -46,13 +50,16 @@ def start(builders: Sequence[Builder], timeout_s: float) -> Callable[[], str]:
         thread.start()
         runs.append((thread, box))
 
-    def answer() -> str:
+    def answer() -> Tuple[str, bool]:
         until, problems = time.monotonic() + timeout_s, []
         for thread, box in runs:
             thread.join(max(0.0, until - time.monotonic()))
             problems.append(box[0] if box else f'the stop command was not ready in {timeout_s:g} s')
         failed = '; '.join(p for p in problems if p)
+        empty = None in problems
+        if empty:
+            log.error('emergency stop: no confirmation from stop_command: a builder gave no command')
         if failed:
             log.error(f'emergency stop: a declared stop command did not go out: {failed}')
-        return failed
+        return failed, empty
     return answer

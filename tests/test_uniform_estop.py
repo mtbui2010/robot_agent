@@ -30,7 +30,7 @@ class Pack:
     """An adapter with both hooks; ``answers`` says what each returns (an exception is raised)."""
 
     def __init__(self, **answers):
-        self.answers, self.calls = answers, []
+        self.answers, self.calls = {'estop': True, 'estop_clear': True, **answers}, []  # silence confirms nothing
 
     def _do(self, name):
         self.calls.append(name)
@@ -83,7 +83,7 @@ def client():
 
 
 def test_estop_calls_the_hook_latches_and_cancels_the_run(monkeypatch, client):
-    pack = use(monkeypatch, Pack(estop=True))                # saying nothing would be "no confirmation"
+    pack = use(monkeypatch, Pack())
     run = run_control.manager().start(goal='tidy up').run
     body = client.post('/robot/estop').json()
     assert body['ok'] and body['estopped'] and body['hook'] and body['code'] == '' and body['run_id'] == run.run_id

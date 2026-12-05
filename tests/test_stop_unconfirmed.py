@@ -88,7 +88,7 @@ def _raise(node, agent):
 
 @pytest.mark.parametrize('func, unconfirmed', [
     (lambda node, agent: None, ['move']), (_raise, ['move']), (lambda node, agent: {'ok': False}, ['move']),
-    (lambda node, agent: True, []), (lambda node, agent: False, [])], ids=['none', 'raises', 'no', 'yes', 'idle'])
+    (lambda node, agent: True, []), (lambda node, agent: False, ['move'])], ids=['none', 'raises', 'no', 'yes', 'false'])
 def test_a_silent_cancel_func_is_listed(node_module, func, unconfirmed):
     node = cancel_node(node_module, [])
     agent = _action(node_module, func)
@@ -107,6 +107,39 @@ def test_a_cancel_that_never_returns_is_listed_and_does_not_block_the_rest(node_
     out = node.cancel_all()
     release.set()
     assert out['unconfirmed'] == ['stuck'] and out['cancelled'] == ['arm']
+
+
+@pytest.mark.parametrize('answer', SILENT, ids=repr)
+def test_a_silent_clear_hook_keeps_the_latch_and_the_operator_may_retry(monkeypatch, answer):
+    says = {'clear': answer}
+    use_pack(monkeypatch, estop=lambda node=None: True, estop_clear=lambda node=None: says['clear'])
+    estop.press()
+    out = estop.clear()
+    assert not out['ok'] and out['estopped'] and estop.latched() and out['code'] == 'unknown'
+    assert out['unconfirmed'] == ['estop_clear'] and 'no confirmation from estop_clear' in out['msg']
+    says['clear'] = {'isdone': True}                     # the same request again, now answered
+    assert estop.clear()['ok'] and not estop.latched()
+
+
+def test_a_press_during_a_silent_clear_stops_the_robot_again(monkeypatch):
+    stops = []
+
+    def clear_hook(node=None):
+        estop.press()                                    # the clear may undo this press on the robot
+
+    use_pack(monkeypatch, estop=lambda node=None: stops.append(1) or True, estop_clear=clear_hook)
+    out = estop.clear()
+    assert not out['ok'] and out['code'] == 'estop' and estop.latched() and len(stops) == 2
+
+
+@pytest.mark.parametrize('built', [[], ()], ids=repr)
+def test_an_empty_declared_stop_command_is_no_confirmation(monkeypatch, built):
+    ran = []
+    use_pack(monkeypatch, estop=lambda node=None: ran.append(1) or True)
+    with estop.stop_command(lambda: built):
+        out = estop.press()
+    assert ran == [1] and not out['ok'] and estop.latched() and out['code'] == 'unknown'
+    assert out['unconfirmed'] == ['stop_command'] and 'no confirmation from stop_command' in out['msg']
 
 
 # ── the open-loop && group ───────────────────────────────────────────────────────────────────────────────────────────

@@ -5,11 +5,12 @@ manifest format, the event schema). See `docs/contract.md`.
 
 ## 2026-12-05 (a silent stop hook is not a stop; only stricter)
 - **Behaviour change:** an `estop` hook that returns `None` or anything without a yes or no is no longer a confirmed stop: `ok: false`, `code: unknown`, "no confirmation from estop" ([safety](docs/safety.md#emergency-stop)). Hooks must return `True` or `{isdone: true}`.
-- **Behaviour change:** the same for node cancel hooks (also one returning `False`) and for a `cancel_func` that returns neither a bool nor a yes, raises, or any agent cancel not back in 3 s: listed in `unconfirmed` (new field of `/robot/estop`, `/agent/cancel`, `CustomNode.cancel_all`) and `ok: false`. Hooks still all run, the latch stays.
+- **Behaviour change:** the same for node cancel hooks and `cancel_func` (also returning `False`), for a `cancel_func` that raises, or any agent cancel not back in 3 s: listed in `unconfirmed` (new field of `/robot/estop`, `/agent/cancel`, `CustomNode.cancel_all`) and `ok: false`. Hooks still all run, the latch stays.
+- **Behaviour change:** an `estop_clear` hook without a yes no longer releases the latch (clear again); a declared stop-command builder returning no command is "no confirmation from stop_command".
 - New: `contract.stop_confirmed`, `contract.group_answer`.
 - **Fix:** an open-loop `&&` group fails on a member answering `''`, `0`, `[]` or `()` (it was a success).
 - **Fix:** after a failed `&&` group, an operator edit that did not empty the hand (e.g. only `holding_since`) no longer lets the hand read empty.
-- Old tests changed on purpose: `test_skill_verdict` (`''`, `0` fail an open-loop group), `test_uniform_estop` (the pack says `True`).
+- Old tests changed on purpose: `test_skill_verdict` (`''`, `0` fail an open-loop group), `test_uniform_estop` (the pack's hooks say `True`).
 
 ## 2026-12-05 (secrets: url queries, echoed errors, web log)
 Details: [docs/secrets.md](docs/secrets.md).
