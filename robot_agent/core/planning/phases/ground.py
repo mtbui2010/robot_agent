@@ -13,10 +13,8 @@ Switch off: remove the ``GroundPhase`` line from ``PHASE_MIXINS`` in ``phases/__
 """
 from __future__ import annotations
 
-import re
-
 from .. import goals as goal_kinds
-from .. import persons, said_places, speech
+from .. import langdata, persons, said_places, speech
 from ..places import words
 
 USER_WORDS = {"me", "user", "here", "you", "myself", "person"}
@@ -172,8 +170,9 @@ class GroundPhase:
         if sk is not None and slot == "to":
             g[slot] = sk
             return None                                   # untracked: _person_destination asks / maps
-        m = re.search(r"\b(?:at|on|by|near) (?:the )?([a-z ]+?)(?:[.,!?]|$)", task.lower())
-        k = places.ground(m.group(1), task) if m else None
+        named = langdata.rx("speaker_place")        # language-pack data; one group per pattern: the place
+        m = named.search(task.lower()) if named else None
+        k = places.ground(m.group(m.lastindex), task) if m else None
         if k:
             g[slot] = k
             return None

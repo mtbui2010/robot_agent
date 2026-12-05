@@ -425,6 +425,24 @@ def _section(v: dict, key: str, allowed: set, errs: list, checks: dict, what: st
             errs.append(f"planner.{key}.{k}: invalid value {x!r} ({what})")
 
 
+def _planner_recovery(recovery, errs) -> None:
+    """``planner.recovery``: the wait action with its schedule, and the number of return tries."""
+    if recovery is not None and not isinstance(recovery, dict):
+        errs.append("planner.recovery: must be a mapping (wait: {action, schedule_s})")
+        return
+    section = recovery or {}
+    w = section.get("wait")
+    if w is not None:
+        sched = w.get("schedule_s") if isinstance(w, dict) else None
+        if not (isinstance(w, dict) and isinstance(w.get("action"), str) and w["action"].strip()
+                and isinstance(sched, list) and sched
+                and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 for x in sched)):
+            errs.append("planner.recovery.wait: must be {action: <name>, schedule_s: [seconds > 0, ...]}")
+    rt = section.get("return_tries")
+    if rt is not None and not (isinstance(rt, int) and not isinstance(rt, bool) and rt >= 1):
+        errs.append(f"planner.recovery.return_tries: must be an integer >= 1, got {rt!r}")
+
+
 def _planner(v, errs) -> dict:
     if v is None:
         return {}
@@ -462,18 +480,7 @@ def _planner(v, errs) -> dict:
         x = v.get(k)
         if x is not None and (not isinstance(x, str) or not x.strip()):
             errs.append(f"planner.{k}: must be a non-empty string")
-    w = (v.get("recovery") or {}).get("wait") if isinstance(v.get("recovery"), dict) else None
-    if v.get("recovery") is not None and not isinstance(v.get("recovery"), dict):
-        errs.append("planner.recovery: must be a mapping (wait: {action, schedule_s})")
-    elif w is not None:
-        sched = w.get("schedule_s") if isinstance(w, dict) else None
-        if not (isinstance(w, dict) and isinstance(w.get("action"), str) and w["action"].strip()
-                and isinstance(sched, list) and sched
-                and all(isinstance(x, (int, float)) and not isinstance(x, bool) and x > 0 for x in sched)):
-            errs.append("planner.recovery.wait: must be {action: <name>, schedule_s: [seconds > 0, ...]}")
-    rt = (v.get("recovery") or {}).get("return_tries") if isinstance(v.get("recovery"), dict) else None
-    if rt is not None and not (isinstance(rt, int) and not isinstance(rt, bool) and rt >= 1):
-        errs.append(f"planner.recovery.return_tries: must be an integer >= 1, got {rt!r}")
+    _planner_recovery(v.get("recovery"), errs)
     rs = v.get("restates")
     if rs is not None:
         if not isinstance(rs, dict) or set(rs) - {"frac", "word_len", "min_words"} or not all(

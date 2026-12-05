@@ -102,4 +102,4 @@ def test_the_core_says_its_version():
 
     import robot_agent
     declared = re.search(r'^version = "(.+)"$', (Path(__file__).parents[1] / 'pyproject.toml').read_text(), re.M)
-    assert robot_agent.__version__ == declared.group(1) == '0.2.1'
+    assert robot_agent.__version__ == declared.group(1) == '0.3.0'

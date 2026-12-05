@@ -47,6 +47,35 @@ class NumpyJSONResponse(JSONResponse):
         ).encode('utf-8')
 
 
+def _lifespan(agent_state, robot_pkg: str):
+    """The app's startup / shutdown: log boot errors, run the presence heartbeat, stop the ROS node."""
+    @asynccontextmanager
+    async def lifespan(app: FastAPI):
+        import logging
+        logger = logging.getLogger('robot_agent')
+        logger.info(f'lifespan: startup (robot_pkg={robot_pkg})')
+        if agent_state.boot_errors:
+            logger.warning(
+                f'{len(agent_state.boot_errors)} boot error(s) -- see GET /diagnostics/boot'
+            )
+        # Heartbeat in configs/common/hosts/<host>.json: lets the other machines
+        # sharing this configs folder see which site this one is on.
+        try:
+            from .presence import Presence
+            agent_state.presence = Presence(agent_state)
+            agent_state.presence.start()
+        except Exception as e:
+            logger.warning(f'presence: {e}')
+        yield
+        logger.info('lifespan: shutdown')
+        if agent_state.presence is not None:
+            agent_state.presence.stop()
+        if agent_state.dm._ros_node:
+            agent_state.dm._ros_node.stop()
+
+    return lifespan
+
+
 def create_app(robot_pkg: str,
                data_dir: Optional[Path] = None,
                config_dir: Optional[Path] = None,
@@ -91,33 +120,9 @@ def create_app(robot_pkg: str,
     from .api import dashboards                               # who may command (docs/safety.md)
     from .api import live_pose                                # GET /robot/live-pose, read-only (docs/live_pose.md)
 
-    @asynccontextmanager
-    async def lifespan(app: FastAPI):
-        import logging
-        logger = logging.getLogger('robot_agent')
-        logger.info(f'lifespan: startup (robot_pkg={robot_pkg})')
-        if agent_state.boot_errors:
-            logger.warning(
-                f'{len(agent_state.boot_errors)} boot error(s) -- see GET /diagnostics/boot'
-            )
-        # Heartbeat in configs/common/hosts/<host>.json: lets the other machines
-        # sharing this configs folder see which site this one is on.
-        try:
-            from .presence import Presence
-            agent_state.presence = Presence(agent_state)
-            agent_state.presence.start()
-        except Exception as e:
-            logger.warning(f'presence: {e}')
-        yield
-        logger.info('lifespan: shutdown')
-        if agent_state.presence is not None:
-            agent_state.presence.stop()
-        if agent_state.dm._ros_node:
-            agent_state.dm._ros_node.stop()
-
     app = FastAPI(
         title=f'Robot Agent ({robot_pkg})',
-        lifespan=lifespan,
+        lifespan=_lifespan(agent_state, robot_pkg),
         default_response_class=NumpyJSONResponse,
     )
     app.state.agent_state = agent_state

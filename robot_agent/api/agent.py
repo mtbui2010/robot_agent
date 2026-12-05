@@ -423,6 +423,21 @@ async def _observe(websocket: WebSocket, sender: '_Sender', run, prompt: str,
         unsub()
 
 
+def _forward_notices(run, sender):
+    """Run-manager notices (pause / resume, refusals, others' input) reach this client too, as they
+    happen. Returns (unsubscribe, the sending task)."""
+    import asyncio
+    loop = asyncio.get_running_loop()
+    nq: asyncio.Queue = asyncio.Queue()
+    unsub = run.subscribe(lambda ev: ev.get('origin') == 'run_manager'
+                          and loop.call_soon_threadsafe(nq.put_nowait, ev))
+
+    async def _notices():
+        while True:
+            await sender.send(await nq.get())
+    return unsub, asyncio.create_task(_notices())
+
+
 @router.websocket('/ws/agent')
 async def agent_ws(websocket: WebSocket):
     await websocket.accept()
@@ -468,17 +483,7 @@ async def agent_ws(websocket: WebSocket):
             await sender.send({'event': 'error', 'msg': refused, 'run_id': run.run_id})
             return
 
-        # Run-manager notices (pause / resume, refusals, others' input) reach
-        # this client too, as they happen.
-        loop = asyncio.get_running_loop()
-        nq: asyncio.Queue = asyncio.Queue()
-        unsub = run.subscribe(lambda ev: ev.get('origin') == 'run_manager'
-                              and loop.call_soon_threadsafe(nq.put_nowait, ev))
-
-        async def _notices():
-            while True:
-                await sender.send(await nq.get())
-        notices = asyncio.create_task(_notices())
+        unsub, notices = _forward_notices(run, sender)
 
         # Watch for the client going away (or asking to cancel) while the plan
         # runs; the run itself clears the cancel flag as it starts.

@@ -333,6 +333,12 @@ def _given_goals(assist: bool, options) -> dict:
     return {'goals': list(goals)} if assist and isinstance(goals, list) and goals else {}
 
 
+def _in_pack_script(text) -> bool:
+    """Is the text written in the script of a language with a pack (``script.letters``; Korean ships one)?"""
+    from .planning import langdata
+    return langdata.any_script(text)
+
+
 class UnifiedAgent:
     def __init__(self, skill_registry, device_manager):
         self.skill_registry = skill_registry
@@ -513,11 +519,6 @@ class UnifiedAgent:
         from .planning.announcer import Announcer
         announcer = Announcer(lang=lang, speak_backend=False)
 
-        def _hangul(text) -> bool:
-            """Is the text written in the script of a language with a pack (``script.letters``; Korean ships one)?"""
-            from .planning import langdata
-            return langdata.any_script(text)
-
         def _step_say(kind, vo, **kw):
             """(phrase, its language) for a step, in the run's language. A step written
             with plain names keeps them as written, the skill name included:
@@ -577,7 +578,7 @@ class UnifiedAgent:
                 obj = '' if _REF.fullmatch(obj) else said_of(obj).strip()
                 if obj in ('None', 'none', ''):
                     obj = ''
-                native = bool(said) or named or _hangul(obj)
+                native = bool(said) or named or _in_pack_script(obj)
                 return {'action': skill, 'object': obj, '_native': native, **({'verb': said} if said else {})}
             except Exception:
                 return {'action': '', 'object': ''}

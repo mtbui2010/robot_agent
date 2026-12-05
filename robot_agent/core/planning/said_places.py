@@ -12,6 +12,7 @@ from __future__ import annotations
 
 import re
 
+from . import langdata
 from .places import strip_article, words
 
 # words of a said place that name nothing by themselves
@@ -43,7 +44,8 @@ def _names_of(places, key: str, name: str = "") -> str:
     whole = [f" {w} " for w in (room, words(places.head(key))) if w]
     said_room = room if not name or any(w in f" {words(name)} " for w in whole) else ""
     # an alias "... in the <room>" says the room too: that tail follows the room's rule, not the place's
-    own = [re.sub(rf"\s+(?:in|at|of)\s+(?:the\s+)?{re.escape(room)}$", "", words(a)) if room else words(a) for a in aliases]
+    tail = langdata.rx("room_tail", room=room) if room else None        # no pack data: the alias is kept whole
+    own = [tail.sub("", words(a)) if tail else words(a) for a in aliases]
     return " ".join([words(places.head(key)), said_room, *own])
 
 

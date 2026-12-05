@@ -138,16 +138,7 @@ def bootstrap(robot_pkg: str,
         common_dir, locations_dir, location, log_dir = _resolve_layout(
             robot_pkg, data_dir, config_dir, location, log_dir)
 
-        # ROBOT_AGENT_ROS=off: a simulated robot package needs no ROS 2 (no rclpy import, no node).
-        # Default stays on, so real robots behave as before.
-        if os.environ.get('ROBOT_AGENT_ROS', 'on').strip().lower() not in ('0', 'off', 'false', 'no'):
-            try:
-                from .connect.ros.lifecycle import init_ros
-                init_ros()
-            except ImportError:
-                print('ERROR: ROS2 not found. Source /opt/ros/*/setup.bash before running '
-                      '(or set ROBOT_AGENT_ROS=off for a simulated robot).', file=sys.stderr)
-                raise
+        _init_ros_unless_off()
 
         from .logging_config import setup_logging
         setup_logging(log_dir=log_dir, log_name=robot_pkg)
@@ -179,6 +170,19 @@ def bootstrap(robot_pkg: str,
         _BOOTED = True
         _BOOT_ROBOT_PKG = robot_pkg
         return state
+
+
+def _init_ros_unless_off():
+    """ROBOT_AGENT_ROS=off: a simulated robot package needs no ROS 2 (no rclpy import, no node).
+    Default stays on, so real robots behave as before."""
+    if os.environ.get('ROBOT_AGENT_ROS', 'on').strip().lower() not in ('0', 'off', 'false', 'no'):
+        try:
+            from .connect.ros.lifecycle import init_ros
+            init_ros()
+        except ImportError:
+            print('ERROR: ROS2 not found. Source /opt/ros/*/setup.bash before running '
+                  '(or set ROBOT_AGENT_ROS=off for a simulated robot).', file=sys.stderr)
+            raise
 
 
 def _record(state, phase: str, exc: Exception):

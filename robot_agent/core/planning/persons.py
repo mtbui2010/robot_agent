@@ -50,7 +50,8 @@ def person_keys(places) -> list:
 
 def is_speaker_word(v) -> bool:
     w = _norm(v)
-    return w in SPEAKER_FORMS or re.sub(r"^(?:the|a|an|my|your)\s+", "", w) in SPEAKER_FORMS
+    determiner = langdata.rx("leading_determiner")        # language-pack data; none: only the word as said
+    return w in SPEAKER_FORMS or bool(determiner) and determiner.sub("", w) in SPEAKER_FORMS
 
 
 def speaker_key(places) -> Optional[str]:
