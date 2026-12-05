@@ -56,7 +56,8 @@ def shape(goals):
 
 def scrub(x):
     if isinstance(x, dict):
-        return {k: scrub(v) for k, v in x.items() if k not in ("run_id", "t", "ts", "elapsed_s", "started_at")}
+        # plan_sec is a wall time (plan_meta of the plan event): 0.0 in one run, 0.01 in the other
+        return {k: scrub(v) for k, v in x.items() if k not in ("run_id", "t", "ts", "elapsed_s", "started_at", "plan_sec")}
     if isinstance(x, list):
         return [scrub(v) for v in x if not (isinstance(v, dict) and v.get("event") == "reconcile")]
     return x
