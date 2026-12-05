@@ -13,7 +13,7 @@ from __future__ import annotations
 import threading
 from typing import Any, Optional
 
-from robot_agent.contract import (FailureCode, Geometry, Messages, SkillResult, SkillSpec, Unbindable, sensor_reading,
+from robot_agent.contract import (FailureCode, Geometry, Messages, SkillResult, SkillSpec, Unbindable, sensor_reading, NoAnswer,
                                   VerifySpec, classify_legacy_failure, load_adapter, policy_for)
 from ..pack import actions as action_data, constants as constant_data
 from . import action_model, concrete
@@ -334,6 +334,9 @@ def run_skill(sr, skill: str, params: dict, node: Any = None, log_fn=None, stric
         if raise_errors:
             raise
         return SkillResult.from_legacy({"isdone": False, "msg": str(e)})
+    if raise_errors and isinstance(raw, NoAnswer):
+        # a sensor call a stop cut: whatever code it kept, it read nothing (SkillResult cannot carry the type)
+        raw = {**raw, "isdone": False, "code": FailureCode.CANCELLED.value}
     if raise_errors and isinstance(raw, dict) and raw.get("isdone", raw.get("ok")) is None:
         # a sensor read with no yes or no: say so, or it would look like a bare "no"
         raw = {**raw, "isdone": False, "msg": raw.get("msg") or "no yes or no in the answer"}

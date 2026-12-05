@@ -34,8 +34,10 @@ The hand sensor (the one that verifies Pick) may fail (`contract.sensor_reading`
 - after a release: the sensor layer is UNKNOWN, never "gripper empty" confirmed. The step still follows the skill's own
   report, as for a device failure before.
 - after a Pick whose skill reported success: the layer stays failed (as before).
-- a failed Pick: no retry (a retry could open a full gripper): the run stops, "I cannot read my gripper", and the
-  belief holds `unknown object (picking X)` until a read says empty.
+- a failed Pick in the Pick ladder (also its phantom-search leg): no retry (a retry could open a full gripper): the
+  run stops, "I cannot read my gripper", and the belief holds `unknown object (picking X)` until a read says empty.
+  **Open:** the recovery policy's health wait (`perception_unavailable`, `busy`) and a pack whose Pick policy is not
+  the ladder still retry or replan without reading the hand.
 
 ## The VLM layer (`verify_vlm.VlmCheck`)
 

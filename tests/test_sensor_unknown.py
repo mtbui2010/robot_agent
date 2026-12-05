@@ -4,7 +4,8 @@ import types
 
 import pytest
 
-from robot_agent.contract import FailureCode, Manifest, NamemapAdapter, SkillResult, sensor_reading
+from fakes import FakeLLM, FakeRobot, ScriptedPlanner, done, run_task, steps
+from robot_agent.contract import FailureCode, Manifest, NamemapAdapter, NoAnswer, SkillResult, sensor_reading
 from robot_agent.core.planning.base import WorldState
 from robot_agent.core.planning.phases.exec_helpers import ExecHelpers
 from robot_agent.core.planning.robot import RobotView, run_skill
@@ -140,3 +141,82 @@ def test_the_code_of_a_failed_read_is_never_the_empty_hand():
     for code in FailureCode:
         want = False if code in (FailureCode.GRASP_FAILED, FailureCode.DROPPED, FailureCode.UNKNOWN) else None
         assert sensor_reading({"isdone": False, "code": code.value}) is want, code
+
+
+# ── review of 2026-12-05: real pack answers, a stopped call, no Pick retry with a full or unread hand ──
+# what symbolic_robot's grasp_check really answers with an empty hand (domains factory, home)
+SYMBOLIC_EMPTY = [{"isdone": False, "msg": "empty", "holding": False}, {"holding": False, "isdone": False, "msg": "ok"}]
+
+
+@pytest.mark.parametrize("raw", SYMBOLIC_EMPTY)
+def test_a_no_that_says_holding_false_is_empty(raw):
+    assert sensor_reading(raw) is False
+    assert sensor_reading(run_skill(_registry(raw), "grip_check", {}, None, raise_errors=True)) is False
+
+
+def test_holding_false_beside_a_device_code_is_still_unknown():
+    assert sensor_reading({"isdone": False, "code": "hw_fault", "msg": "no arm", "holding": False}) is None
+
+
+@pytest.mark.parametrize("domain", ["factory", "home"])
+def test_the_real_symbolic_empty_hand_reads_empty(domain):
+    skills = pytest.importorskip(f"symbolic_robot.domains.{domain}.configs.ra_skills")
+    assert sensor_reading(skills.grasp_check()) is False
+
+
+# a call that a Stop cut (stopped_work.unanswered): a NoAnswer that keeps the code the skill had
+CUT = NoAnswer(isdone=False, code="grasp_failed", msg="stopped; the gripper is empty")
+
+
+@pytest.mark.parametrize("raw", [CUT, NoAnswer(isdone=False), {"isdone": False, "code": "cancelled", "msg": "stopped"}])
+def test_an_answer_cut_by_a_stop_is_unknown(raw):
+    assert sensor_reading(raw) is None
+    assert sensor_reading(run_skill(_registry(raw), "grip_check", {}, None, raise_errors=True)) is None
+
+
+class _FullHand(FakeRobot):
+    """A Pick that fails with `code` while the hand sensor answers `hand`."""
+
+    def __init__(self, env, objects, code, hand):
+        super().__init__(env, objects)
+        self.code, self.hand = code, hand
+
+    def execute(self, skill, params, node=None, log_fn=None):
+        if skill == "grasp_succeed" and any(t[0] == "pick" for t in self.trace):
+            return dict(self.hand)
+        if skill == "pick":
+            self.trace.append(("pick", params.get("inputs"), False, ""))
+            return {"isdone": False, "code": self.code, "msg": "the pick failed"}
+        return super().execute(skill, params, node, log_fn)
+
+
+DESK, TABLE = "desk@study room", "dining table@kitchen"
+APPLE = {"status": "clear", "reason": "", "question": "",
+         "goals": [{"type": "on", "object": "apple", "from": "desk", "to": "dining table"}]}
+BRING = steps(f"MoveTo {DESK}", "Find apple", "Pick apple", f"MoveTo {TABLE}", f"Place {TABLE}")
+TASK = "Bring the apple from the desk to the dining table."
+
+
+def _picks(robot):
+    return [t[0] for t in robot.trace].count("pick")
+
+
+# NOT FIXED (needs the owner's permission): the health wait retries inside RecoverPhase._apply_policy, before any
+# ladder, and that body is pinned to tests/legacy_ref/s14_recover.py
+WAITS = pytest.mark.xfail(strict=True, reason="OPEN: the health wait still retries a Pick without reading the hand")
+
+
+@pytest.mark.parametrize("hand", [{"isdone": True}, BROKEN], ids=["full", "unread"])
+@pytest.mark.parametrize("code", [pytest.param("perception_unavailable", marks=WAITS), pytest.param("busy", marks=WAITS),
+                                  "grasp_failed", "absent", "unknown", "timeout"])
+def test_a_failed_pick_is_never_retried_while_the_hand_is_full_or_unread(make_assist, env, agent_state, code, hand):
+    robot = _FullHand(env, {"apple": DESK}, code, hand)
+    events = run_task(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING, replans=[BRING[1:]])), TASK)
+    assert _picks(robot) == 1
+    assert done(events)["status"] == "failed" and agent_state.world.holding == "unknown object (picking apple)"
+
+
+def test_a_failed_pick_with_an_empty_hand_is_still_retried(make_assist, env):
+    robot = _FullHand(env, {"apple": DESK}, "perception_unavailable", {"isdone": False})
+    run_task(make_assist(robot, FakeLLM(APPLE), ScriptedPlanner(BRING)), TASK)
+    assert _picks(robot) > 1

@@ -13,8 +13,8 @@ manifest format, the event schema). See `docs/contract.md`.
 - **Behaviour change:** a hand-sensor answer that failed (exception, server error, a device / software code, no answer,
   no yes or no, or a "no" with any other message) no longer empties the believed hand or confirms a release. A robot's
   sensor must say "empty" with a bare `isdone: false` or `code: grasp_failed` / `dropped`.
-- **Behaviour change:** a failed Pick with an unreadable hand stops the run instead of retrying
-  ([verify](docs/verify.md#an-unread-hand-sensor)).
+- **Behaviour change:** in the Pick ladder a failed Pick with an unreadable hand stops the run instead of retrying
+  ([verify](docs/verify.md#an-unread-hand-sensor); the health-wait retry does not read the hand yet).
 - A skill that raises without a message now answers with the exception's type as `msg`.
 - Old tests changed on purpose: `{}` as a sensor answer is unknown (`test_skill_verdict`, `test_exec_helpers`);
   `drop_search.NO_READING` is gone (`test_uniform_codes`).

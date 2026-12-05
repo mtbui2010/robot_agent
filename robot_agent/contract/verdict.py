@@ -34,7 +34,10 @@ def sensor_reading(raw: Any) -> Optional[bool]:
     """What a sensor read: True (yes), False (no) or None (unknown: it failed, said nothing or could not look).
 
     A "no" counts only when it is bare (no code, no message) or says the grasp is empty (``grasp_failed``,
-    ``dropped``): a failed call explains itself, so it is never read as an empty hand."""
+    ``dropped``), or says ``holding: False`` beside it: a failed call explains itself, so it is never read as an empty
+    hand. A ``NoAnswer`` (cut by a stop, never answered) is unknown whatever code it kept."""
+    if isinstance(raw, NoAnswer):
+        return None
     if isinstance(raw, SkillResult):
         verdict = raw
     elif isinstance(raw, dict) and raw.get("isdone", raw.get("ok")) is not None:
@@ -45,8 +48,9 @@ def sensor_reading(raw: Any) -> Optional[bool]:
         return None                                       # no answer, or one without a yes or no
     if verdict.ok:
         return True
-    bare = verdict.code is FailureCode.UNKNOWN and not verdict.msg
-    return False if bare or verdict.code in _EMPTY_CODES else None
+    # no code of its own: a bare "no", or one that says in data that nothing is held
+    plain = verdict.code is FailureCode.UNKNOWN and (not verdict.msg or verdict.data.get("holding") is False)
+    return False if plain or verdict.code in _EMPTY_CODES else None
 
 
 def stop_confirmed(raw: Any) -> bool:

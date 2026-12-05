@@ -154,7 +154,8 @@ skills, `POST /skill/<name>`, the CLI, run records) reads a **dict** answer with
 without that key `ok` exactly `True` (`confirmed(raw)`).
 
 A read has three values (`contract.sensor_reading(raw)`): yes, no, or **unknown**. "No" (an empty hand) is only a
-bare `isdone: false` (no `code`, no `msg`) or the code `grasp_failed` / `dropped` (also read off the message). A
+bare `isdone: false` (no `code`, no `msg`), a "no" with no code of its own that says `holding: false`, or the code
+`grasp_failed` / `dropped` (also read off the message). A `NoAnswer` (cut by a stop) is unknown whatever it kept. A
 failure that explains itself any other way, an exception, no answer or no yes / no is unknown, never "empty". A hand
 sensor skill that says "empty" therefore sends no free-text `msg`, or sends `code: grasp_failed`. With an unknown read
 the belief stays, a decision takes the "still holding" side, and a failed Pick stops the run
