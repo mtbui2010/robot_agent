@@ -150,8 +150,15 @@ Everyone else who runs a skill (structured and open-loop runs, `&&` groups, plan
 skills, `POST /skill/<name>`, the CLI, run records) reads a **dict** answer with
 `skill_verdict(raw)` / `step_answer(raw)` (`contract/verdict.py`): `isdone`, else
 `ok`, else success. A failure then says `isdone: False` and the plan stops. `!` /
-`~` are applied after it. A hand sensor read says yes only with a truthy `isdone`, or
+`~` are applied after it. A sensor read says yes only with a truthy `isdone`, or
 without that key `ok` exactly `True` (`confirmed(raw)`).
+
+A read has three values (`contract.sensor_reading(raw)`): yes, no, or **unknown**. "No" (an empty hand) is only a
+bare `isdone: false` (no `code`, no `msg`) or the code `grasp_failed` / `dropped` (also read off the message). A
+failure that explains itself any other way, an exception, no answer or no yes / no is unknown, never "empty". A hand
+sensor skill that says "empty" therefore sends no free-text `msg`, or sends `code: grasp_failed`. With an unknown read
+the belief stays, a decision takes the "still holding" side, and a failed Pick stops the run
+([verify](verify.md#an-unread-hand-sensor)).
 
 An answer that is **not a dict** is not made a success where it was not one:
 

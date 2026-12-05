@@ -5,9 +5,9 @@ uses the functions here.
 """
 from __future__ import annotations
 
-from typing import Any
+from typing import Any, Optional
 
-from .types import SkillResult
+from .types import FailureCode, SkillResult
 
 
 class NoAnswer(dict):
@@ -24,6 +24,29 @@ def confirmed(raw: Any) -> bool:
     if not isinstance(raw, dict):
         return False
     return bool(raw["isdone"]) if "isdone" in raw else raw.get("ok") is True
+
+
+# the codes a sensor's "no" may carry and still be a look into the hand
+_EMPTY_CODES = (FailureCode.GRASP_FAILED, FailureCode.DROPPED)
+
+
+def sensor_reading(raw: Any) -> Optional[bool]:
+    """What a sensor read: True (yes), False (no) or None (unknown: it failed, said nothing or could not look).
+
+    A "no" counts only when it is bare (no code, no message) or says the grasp is empty (``grasp_failed``,
+    ``dropped``): a failed call explains itself, so it is never read as an empty hand."""
+    if isinstance(raw, SkillResult):
+        verdict = raw
+    elif isinstance(raw, dict) and raw.get("isdone", raw.get("ok")) is not None:
+        if confirmed(raw):
+            return True
+        verdict = SkillResult.from_legacy({**raw, "isdone": False})
+    else:
+        return None                                       # no answer, or one without a yes or no
+    if verdict.ok:
+        return True
+    bare = verdict.code is FailureCode.UNKNOWN and not verdict.msg
+    return False if bare or verdict.code in _EMPTY_CODES else None
 
 
 def stop_confirmed(raw: Any) -> bool:

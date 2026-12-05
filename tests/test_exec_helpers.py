@@ -124,7 +124,14 @@ def test_bind_translates_a_say_when_the_prompt_language_differs(monkeypatch):
     assert got[1]["text"] == "[ko]ciao a tutti"
 
 
-@pytest.mark.parametrize("sensor_result", [{"isdone": True}, {"isdone": False}, {}, RuntimeError("boom")])
+@pytest.mark.parametrize("default", [True, False])
+def test_holding_differs_from_the_reference_only_for_an_unreadable_answer(default):
+    """Changed on purpose (2026-12-05): an answer without a yes or no is not read; it was "empty"."""
+    (o, _), (n, _) = _both((None, "holding"), {"holding": {}}, CFGS[0], "en", set())
+    assert o._holding("node", default) is False and n._holding("node", default) is default
+
+
+@pytest.mark.parametrize("sensor_result", [{"isdone": True}, {"isdone": False}, RuntimeError("boom")])
 @pytest.mark.parametrize("skill", [None, "holding"])
 @pytest.mark.parametrize("default", [True, False])
 def test_holding_equal_the_reference(sensor_result, skill, default):

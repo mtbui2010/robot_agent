@@ -13,7 +13,7 @@ from __future__ import annotations
 
 import math
 
-from robot_agent.contract import NOT_RUN_CODES, confirmed
+from robot_agent.contract import sensor_reading
 
 from .. import langdata, persons
 from ...pack import action_rules, actions as action_data
@@ -59,13 +59,14 @@ class ExecHelpers:
 
     def _holding(self, node, default: bool) -> bool:
         """Is something in the hand? The robot's holding sensor (the one that verifies its Pick);
-        ``default`` when it has none or it cannot be read."""
+        ``default`` when it has none or it cannot be read (``contract.sensor_reading``)."""
         skill = self.robot.holding_sensor()
         if skill is None:
             return default
         try:
             read = self.sr.execute(skill, {}, node)
-            return default if read.get("code") in NOT_RUN_CODES else confirmed(read)
+            held = sensor_reading(read) if isinstance(read, dict) else None
+            return default if held is None else held
         except Exception:
             return default
 

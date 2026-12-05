@@ -14,23 +14,16 @@ from __future__ import annotations
 
 from typing import Optional
 
-from robot_agent.contract import NOT_RUN_CODES, FailureCode, SkillResult, confirmed
+from robot_agent.contract import sensor_reading
 from robot_agent.core.options import NEXT, Key, Option, OptionSpec, register
 from robot_agent.core.planning import pack_data, persons
 
 FLAG = "drop_search"
-# a sensor call that failed for one of these reasons read nothing (contract semantics of the codes, not a robot fact)
-NO_READING = frozenset({FailureCode.HW_FAULT, FailureCode.PERCEPTION_UNAVAILABLE, FailureCode.TIMEOUT, FailureCode.SOFTWARE,
-                        FailureCode.ESTOP, FailureCode.CANCELLED}) | NOT_RUN_CODES
 
 
 def reading(raw) -> Optional[bool]:
-    """The hand sensor's raw result: True (holding: success by the contract), False (it read empty), None (no result, or it failed for a device reason)."""
-    if not isinstance(raw, dict):
-        return None
-    if confirmed(raw):
-        return True
-    return None if SkillResult.from_legacy({**raw, "isdone": False}).code in NO_READING else False
+    """The hand sensor's raw result: True (holding), False (it read empty), None (it was not read; ``contract.sensor_reading``)."""
+    return sensor_reading(raw) if isinstance(raw, dict) else None
 
 
 def floor_head(data) -> Optional[str]:
@@ -102,4 +95,4 @@ class DropSearch(Option):
 
 
 register(SPEC, DropSearch)
-__all__ = ["FLAG", "SPEC", "DropSearch", "NO_READING", "reading", "floor_head", "room_of", "drop_floors"]
+__all__ = ["FLAG", "SPEC", "DropSearch", "reading", "floor_head", "room_of", "drop_floors"]

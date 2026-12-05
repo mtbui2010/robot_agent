@@ -31,10 +31,13 @@ class StepLadder:
             # pick), which is a search miss and not a grasp failure (no grasp retries, no "move it closer")
             return (yield from self._recover_phantom(r, st, reason, rule))
         votes = None
+        # what an unreadable hand sensor answers below: None (stop); False without a sensor, which has nothing to read
+        unread = None if self.robot.holding_sensor() else False
         if getattr(r, "sensor_only", False):
             # the skill reported success and only the check after it read an empty gripper: two more readings
             # decide, two of three (a noisy sensor is not a failed grasp, and not a full gripper either)
-            votes = self._holding(r.node, default=False) and self._holding(r.node, default=False)
+            votes = self._holding(r.node, default=unread)
+            votes = votes and self._holding(r.node, default=unread)
         if votes:
             self._effect(st, world, r.memory, r.placed)
             r.completed.append(st)
@@ -44,11 +47,13 @@ class StepLadder:
             r.i += 1
             yield r.ev("recover", at_index=r.i - 1, kind="reconcile", msg=f"the {o} is in the gripper (2 of 3 readings)")
             return NEXT, ""
-        if votes is None and self._holding(r.node, default=False):
-            # failed, yet something is in the gripper (a neighbour?): never carry on with an unknown object
+        held = votes if getattr(r, "sensor_only", False) else self._holding(r.node, default=unread)
+        if held or held is None:
+            # something is in the gripper (a neighbour?), or it may be: never carry on, never open on it
             world.holding = f"unknown object (picking {o})"
-            yield self._finish(r, "failed", msg=f"the pick of the {o} failed but something is in my gripper; "
-                                                f"please take it from me: {reason}")
+            seen = "something is in my gripper" if held else "I cannot read my gripper"
+            yield self._finish(r, "failed", msg=f"the pick of the {o} failed {'but' if held else 'and'} {seen}; "
+                                                f"please {'take it from me' if held else 'check it'}: {reason}")
             return STOP, ""
         r.pick_tries[o] = r.pick_tries.get(o, 0) + 1
         r.found_at[o] = world.arrived; r.relooked.discard((o, world.arrived))   # it is still here: a miss is weak evidence

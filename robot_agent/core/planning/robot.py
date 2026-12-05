@@ -13,7 +13,7 @@ from __future__ import annotations
 import threading
 from typing import Any, Optional
 
-from robot_agent.contract import (NOT_RUN_CODES, FailureCode, Geometry, Messages, SkillResult, SkillSpec, Unbindable,
+from robot_agent.contract import (FailureCode, Geometry, Messages, SkillResult, SkillSpec, Unbindable, sensor_reading,
                                   VerifySpec, classify_legacy_failure, load_adapter, policy_for)
 from ..pack import actions as action_data, constants as constant_data
 from . import action_model, concrete
@@ -235,8 +235,7 @@ class RobotView:
         skill = self.holding_sensor() if sense is not None and getattr(world, "holding", None) else None
         if skill is not None:
             try:
-                read = sense(skill)
-                held = None if getattr(read, "code", None) in NOT_RUN_CODES else read.ok
+                held = sensor_reading(sense(skill))          # None: not read, the belief stays
             except Exception:
                 held = None
             if held is False:
@@ -335,6 +334,9 @@ def run_skill(sr, skill: str, params: dict, node: Any = None, log_fn=None, stric
         if raise_errors:
             raise
         return SkillResult.from_legacy({"isdone": False, "msg": str(e)})
+    if raise_errors and isinstance(raw, dict) and raw.get("isdone", raw.get("ok")) is None:
+        # a sensor read with no yes or no: say so, or it would look like a bare "no"
+        raw = {**raw, "isdone": False, "msg": raw.get("msg") or "no yes or no in the answer"}
     return SkillResult.from_legacy(raw, strict=strict)
 
 

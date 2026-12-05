@@ -25,6 +25,18 @@ Code: `core/planning/verify.py` (layers), `core/planning/verify_vlm.py` (VLM lay
 AssistLoop adds the stale-pose check after a MoveTo (below). The step's effects enter the belief
 only when every layer passed.
 
+## An unread hand sensor
+
+The hand sensor (the one that verifies Pick) may fail (`contract.sensor_reading` = None, [contract](contract.md)):
+
+- run start / resume (reconcile), the check before Pick / Place, a release looked at again, `drop_search`: the belief
+  keeps the held object.
+- after a release: the sensor layer is UNKNOWN, never "gripper empty" confirmed. The step still follows the skill's own
+  report, as for a device failure before.
+- after a Pick whose skill reported success: the layer stays failed (as before).
+- a failed Pick: no retry (a retry could open a full gripper): the run stops, "I cannot read my gripper", and the
+  belief holds `unknown object (picking X)` until a read says empty.
+
 ## The VLM layer (`verify_vlm.VlmCheck`)
 
 ```yaml

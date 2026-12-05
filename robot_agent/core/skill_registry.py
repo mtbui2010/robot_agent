@@ -267,7 +267,7 @@ class SkillRegistry:
                     f"Internal skill '{name}' ({skill.module_path}:{skill.func_name}) "
                     f"failed: {e}\n{tb}"
                 )
-                result = {'isdone': False, 'msg': str(e)}
+                result = {'isdone': False, 'msg': str(e) or type(e).__name__}    # never a bare "no"
                 if debug_response_enabled():
                     result.update({
                         'skill': name,

@@ -183,14 +183,15 @@ def test_the_run_record_reads_nothing_as_a_failure(monkeypatch):
 
 
 @pytest.mark.parametrize('answer, holding', [({'ok': True}, True), ({'ok': False}, False), ({'isdone': True}, True),
-                                             ({'ok': 'no'}, False), ({}, False)])
+                                             ({'ok': 'no'}, False), ({}, None)])    # {}: not read (2026-12-05)
 def test_a_sensor_read_follows_the_contract(answer, holding):
     from robot_agent.core.planning.phases.exec_helpers import ExecHelpers
     from robot_agent.options import drop_search
     assert drop_search.reading(dict(answer)) is holding
     host = types.SimpleNamespace(robot=types.SimpleNamespace(holding_sensor=lambda: 'hand'),
                                  sr=types.SimpleNamespace(execute=lambda *a: dict(answer)))
-    assert ExecHelpers._holding(host, None, not holding) is holding
+    for default in (True, False) if holding is None else (not holding,):      # None: the default decides
+        assert ExecHelpers._holding(host, None, default) is (default if holding is None else holding)
 
 
 def test_a_ros_answer_with_ok_false_is_not_marked_done(monkeypatch):

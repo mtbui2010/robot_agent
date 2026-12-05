@@ -8,6 +8,17 @@ manifest format, the event schema). See `docs/contract.md`.
 - New optional card line fields `text_model`, `vision_model`, `full_llm_config`, `warm_keep_alive`, and
   `Card.predict(keep_model=True)` ([docs/ai_cards.md](docs/ai_cards.md)). A line without them behaves as before.
 
+## 2026-12-05 (a failed hand-sensor read is "unknown", never "empty"; only stricter)
+- New: `contract.sensor_reading(raw)`: True / False / None (unknown) ([contract](docs/contract.md)).
+- **Behaviour change:** a hand-sensor answer that failed (exception, server error, a device / software code, no answer,
+  no yes or no, or a "no" with any other message) no longer empties the believed hand or confirms a release. A robot's
+  sensor must say "empty" with a bare `isdone: false` or `code: grasp_failed` / `dropped`.
+- **Behaviour change:** a failed Pick with an unreadable hand stops the run instead of retrying
+  ([verify](docs/verify.md#an-unread-hand-sensor)).
+- A skill that raises without a message now answers with the exception's type as `msg`.
+- Old tests changed on purpose: `{}` as a sensor answer is unknown (`test_skill_verdict`, `test_exec_helpers`);
+  `drop_search.NO_READING` is gone (`test_uniform_codes`).
+
 ## 2026-12-05 (a silent stop hook is not a stop; only stricter)
 - **Behaviour change:** an `estop` hook that returns `None` or anything without a yes or no is no longer a confirmed stop: `ok: false`, `code: unknown`, "no confirmation from estop" ([safety](docs/safety.md#emergency-stop)). Hooks must return `True` or `{isdone: true}`.
 - **Behaviour change:** the same for node cancel hooks and `cancel_func` (also returning `False`), for a `cancel_func` that raises, or any agent cancel not back in 3 s: listed in `unconfirmed` (new field of `/robot/estop`, `/agent/cancel`, `CustomNode.cancel_all`) and `ok: false`. Hooks still all run, the latch stays.

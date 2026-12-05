@@ -38,7 +38,7 @@ def test_every_failure_code_has_a_recovery_rule():
 
 def test_a_call_that_was_not_run_is_no_sensor_reading():
     assert NOT_RUN_CODES == {FailureCode.ESTOP, FailureCode.BUSY, FailureCode.UNSUPPORTED}
-    assert NOT_RUN_CODES <= verify._SENSOR_BROKEN and NOT_RUN_CODES <= drop_search.NO_READING
+    assert NOT_RUN_CODES <= verify._SENSOR_BROKEN
     for code in NOT_RUN_CODES:
         assert drop_search.reading({"isdone": False, "code": code.value}) is None
 

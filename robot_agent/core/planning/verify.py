@@ -14,7 +14,7 @@ import math
 import re
 from typing import Any, Callable, Optional
 
-from robot_agent.contract import NOT_RUN_CODES, SkillResult
+from robot_agent.contract import NOT_RUN_CODES, SkillResult, sensor_reading
 from robot_agent.contract.types import FailureCode
 from robot_agent.core.pack import predicates
 
@@ -207,11 +207,15 @@ class StepVerifier:
             data = r.data if isinstance(r, SkillResult) else dict(r or {})
             ok = r.ok if isinstance(r, SkillResult) else bool(data.get('isdone'))
             code = FailureCode.try_parse(getattr(r, 'code', None) or data.get('code')) if not ok else None
-            if code in _SENSOR_BROKEN:
+            # a hand sensor that was not read must not confirm a release (a "no" is what a release expects)
+            unread_release = (not v.expected and not ok and v.skill == robot.holding_sensor()
+                              and sensor_reading(r) is None)
+            if code in _SENSOR_BROKEN or unread_release:
                 # the sensor itself failed (a device fault, a timeout): that is no reading, so it neither confirms
                 # nor contradicts the skill's report (a broken pose sensor made a good move a failed one)
                 out.append(VerifyResult('sensor', True, robot.text('sensor_unknown', sensor=v.skill,
-                                                                   why=getattr(r, 'msg', '') or code.value), unknown=True))
+                                                                   why=getattr(r, 'msg', '') or getattr(code, 'value', code)),
+                                        unknown=True))
                 continue
             if 'pose' in data:
                 out.append(self._at_target(step, v.skill, data['pose'], (params or {}).get(main)))
