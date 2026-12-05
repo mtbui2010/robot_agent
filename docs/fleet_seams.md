@@ -24,6 +24,8 @@ Also for a fleet: `POST /plan/check` judges a structured plan without running it
 
 503 when the robot package's manifest cannot be loaded. It starts nothing. `GET /` is unchanged.
 
+Where the robot is now (read-only, optional per robot): `GET /robot/live-pose`, [live_pose.md](live_pose.md).
+
 ### The pack keys (additive, Step S27a)
 
 When the robot's pack can be read, the answer also carries three keys; a reader that does not know them ignores them, and no old key

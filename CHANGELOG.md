@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## 2026-12-05 (live pose; additive)
+- New read-only `GET /robot/live-pose` and optional adapter hook `live_pose(node)`: position, map ids, travel speed ([docs/live_pose.md](docs/live_pose.md)). A robot without the hook answers `{supported: false}`; nothing else changes.
+
 ## 0.2.1, 2026-12-05 (card lines: separate text / vision model and settings for other clients)
 - `robot_agent.__version__`; a warm-up of a card line with only `text_model` / `vision_model` loads those.
 - New optional card line fields `text_model`, `vision_model`, `full_llm_config`, `warm_keep_alive`, and

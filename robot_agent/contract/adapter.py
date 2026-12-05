@@ -44,6 +44,7 @@ class RobotAdapter(Protocol):
     # Optional (not Protocol members, so older adapters still match; docs/guard.md):
     #   pose(node) -> {x, y, yaw?, ts? | age_s?}   the base pose; {} when it cannot be read
     #   container_states(node) -> {key: True | False | None}   open / closed as read (None: not read)
+    #   live_pose(node) -> {x, y, ts?|age_s?, map_id?, site_map_id?, speed_mps?, speed_source?}   docs/live_pose.md
 
     def health(self, node: Any = None) -> dict:
         """Frame age, FPS, depth, pose timestamp, e-stop, battery ... Keys are

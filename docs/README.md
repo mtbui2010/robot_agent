@@ -23,6 +23,7 @@ Core design:
 - [metal_microwave.md](metal_microwave.md): the rule 'no metal in a microwave oven' as safety data (sources, words, gaps); no code
 - [run_manager.md](run_manager.md): run ids, one active run per robot, cancel / pause / inject, intent router
 - [fleet_seams.md](fleet_seams.md): what a fleet manager calls on one robot: `GET /robot/manifest`, `goals` / `client_ref` / `busy` on `/ws/agent`, option `goals_only`, read-only `WS /ws/events`
+- [live_pose.md](live_pose.md): `GET /robot/live-pose` and the optional hook `live_pose`: position, map and travel speed, read-only
 - [languages.md](languages.md): language packs (data), what a pack may hold, adding a language, scripts
 - [dialog.md](dialog.md): the robot's questions, yes / no answers (unclear ones asked again), typed refusals, the understand call's sampling
 - [planners.md](planners.md): planner interface, optional capabilities (sub-goal repair), plug-ins by `module:Class` / entry point
