@@ -55,7 +55,10 @@ group is reported in `missing` again (and logged at the next load). Answer: `{"o
 Switch off: 400. `PUT /skill-configs/{name}` with `{}` is unchanged: an explicit empty value, a required group saved
 so counts as present (use DELETE to make it missing).
 
-`GET /skill-configs/common/{name}/impact`: the same two lists, nothing written.
+`value` must be a JSON object (else 400).
+
+`GET /skill-configs/common/{name}/impact`: the same two lists, nothing written. A required group: 400; a group
+unknown everywhere (not in the common file, the tasks module or any site file): 404.
 
 ## Adopt it
 

@@ -69,13 +69,17 @@ def site_groups(site_dir: Path) -> dict:
     return data if isinstance(data, dict) else {}
 
 
+def site_dirs(active_dir: Path) -> list:
+    """The site folders next to (and including) *active_dir*, by name."""
+    parent = Path(active_dir).parent
+    dirs = parent.iterdir() if parent.is_dir() else []
+    return sorted((d for d in dirs if d.is_dir() and not d.name.startswith('.')), key=lambda p: p.name)
+
+
 def sites_for(group: str, active_dir: Path) -> tuple[list, list]:
     """(inheriting, overriding) site names among the folders next to *active_dir*."""
     inheriting, overriding = [], []
-    parent = Path(active_dir).parent
-    for d in sorted(parent.iterdir() if parent.is_dir() else [], key=lambda p: p.name):
-        if not d.is_dir() or d.name.startswith('.'):
-            continue
+    for d in site_dirs(active_dir):
         (overriding if group in site_groups(d) else inheriting).append(d.name)
     return inheriting, overriding
 

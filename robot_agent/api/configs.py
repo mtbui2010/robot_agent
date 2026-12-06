@@ -46,6 +46,8 @@ def _layers_call(call, status: int):
     """Run a ConfigManager layer call; its ValueError (switch off, required group) becomes *status*."""
     try:
         return call()
+    except KeyError as e:                                  # an unknown group
+        raise HTTPException(status_code=404, detail=e.args[0])
     except ValueError as e:
         raise HTTPException(status_code=status, detail=str(e))
 
@@ -59,7 +61,9 @@ def get_layers():
 
 @router.get('/skill-configs/common/{name}/impact')
 def common_impact(name: str):
-    return _layers_call(lambda: current().cm.common_impact(name), 404)
+    cm = current().cm
+    _layers_call(cm.layers_view, 404)                      # switch off: 404
+    return _layers_call(lambda: cm.common_impact(name), 400)     # required group: 400, unknown: 404
 
 
 @router.put('/skill-configs/common/{name}', **OPEN)
@@ -68,6 +72,8 @@ async def put_common(name: str, body: dict):
     if 'value' not in body:
         raise HTTPException(status_code=400, detail='body must be {"value": ...}')
     cm, value = current().cm, body['value']
+    if not isinstance(value, dict):
+        raise HTTPException(status_code=400, detail='"value" must be a JSON object')
     _layers_call(cm.layers_view, 400)                      # refuses when the switch is off
     stored = cm.layers_view()['common'].get(name)
     if isinstance(stored, dict) and isinstance(value, dict):

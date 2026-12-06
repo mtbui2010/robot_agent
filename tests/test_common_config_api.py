@@ -65,6 +65,24 @@ def test_put_common_of_a_required_group_is_400(monkeypatch, tmp_path):
     assert client.put('/skill-configs/common/G', json={'x': 1}).status_code == 400   # body needs {value}
 
 
+def test_put_common_value_must_be_a_dict(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path, SWITCH)
+    for bad in ([1], None, 'x', 3):
+        r = client.put('/skill-configs/common/G', json={'value': bad})
+        assert r.status_code == 400 and 'object' in r.json()['detail']
+
+
+def test_impact_unknown_and_required_groups(monkeypatch, tmp_path):
+    write(tmp_path / 'skill_configs.json', {'KNOWN': {'a': 1}})
+    client, cm = make(monkeypatch, tmp_path, SWITCH)
+    cm.load_saved()
+    assert client.get('/skill-configs/common/KNOWN/impact').status_code == 200
+    r = client.get('/skill-configs/common/NOPE/impact')
+    assert r.status_code == 404 and 'NOPE' in r.json()['detail']
+    r = client.get('/skill-configs/common/ENV/impact')
+    assert r.status_code == 400 and 'required' in r.json()['detail']
+
+
 def test_delete_site_route(monkeypatch, tmp_path):
     write(tmp_path / 'skill_configs.json', {'HRI_CONFIGS': GROUP})
     write(tmp_path / 'locs' / 'lab1' / 'skill_configs_override.json', {'HRI_CONFIGS': {'speed': 2}, 'MAP': {}})

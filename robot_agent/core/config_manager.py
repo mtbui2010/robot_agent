@@ -221,7 +221,13 @@ class ConfigManager:
 
     def common_impact(self, name: str) -> dict:
         """Which sites take the common value of *name* and which override some of its keys."""
-        self._need_switch()
+        switch = self._need_switch()
+        if name in switch['required']:
+            raise ValueError(f'"{name}" is a required (site-only) group, it has no common value')
+        known = (name in self._common.groups or getattr(self._tasks(), name, None) is not None
+                 or any(name in layers.site_groups(d) for d in layers.site_dirs(self._data_dir)))
+        if not known:
+            raise KeyError(f'config group "{name}" is not known')
         inheriting, overriding = layers.sites_for(name, self._data_dir)
         return {'inheriting_sites': inheriting, 'overriding_sites': overriding}
 
