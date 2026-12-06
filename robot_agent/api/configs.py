@@ -76,6 +76,13 @@ async def put_common(name: str, body: dict):
     return _with_warning({'ok': True, **answer}, stored, value)
 
 
+@router.delete('/skill-configs/site/{name}', **OPEN)
+async def delete_site_group(name: str):
+    """Drop group *name* from the active site (it falls back to common / tasks); answers the effective group."""
+    value = _layers_call(lambda: current().cm.delete_site(name), 400)
+    return {'ok': True, 'value': hide(value)[0] if value is not None else None}
+
+
 @router.get('/skill-configs/{name}')
 def get_config(name: str):
     val = _resolve(name)

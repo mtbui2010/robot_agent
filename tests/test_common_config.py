@@ -161,3 +161,29 @@ def test_put_common_refuses_a_required_group(monkeypatch, dirs):
     cm = manager(monkeypatch, dirs)
     with pytest.raises(ValueError, match='required'):
         cm.put_common('ENV', {'a': 1})
+
+
+def test_delete_site_group_removes_it_for_good(monkeypatch, dirs, capsys):
+    common, locs = dirs
+    write(common / 'skill_configs.json', {'GRIP_CONFIGS': {'force': 5}})
+    write(locs / 'lab1' / 'skill_configs_override.json', {'GRIP_CONFIGS': {'force': 8}, 'ENV': {}, 'MAP': {'m': 1}})
+    cm = manager(monkeypatch, dirs)
+    cm.load_saved()
+    assert cm.layers_view()['missing'] == []                      # an explicit {} still counts as saved
+    assert cm.delete_site('GRIP_CONFIGS') == {'force': 5}        # falls back to common
+    assert cm.delete_site('ENV') == TASKS['ENV']                 # required: tasks value
+    assert cm.layers_view()['missing'] == ['ENV']
+    on_disk = json.loads((locs / 'lab1' / 'skill_configs_override.json').read_text())
+    assert on_disk == {'MAP': {'m': 1}}                          # not resurrected by the save merge
+    cm.refresh(force=True)
+    assert 'ENV' not in cm.layers_view()['site']
+    capsys.readouterr()
+    cm.load_saved()
+    assert 'required config group ENV is missing' in capsys.readouterr().out
+    assert cm.delete_site('NOPE') is None                        # absent group: nothing to do
+
+
+def test_delete_site_refused_when_off(monkeypatch, dirs):
+    cm = manager(monkeypatch, dirs, None)
+    with pytest.raises(ValueError):
+        cm.delete_site('X')

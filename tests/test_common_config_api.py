@@ -63,3 +63,17 @@ def test_put_common_of_a_required_group_is_400(monkeypatch, tmp_path):
     r = client.put('/skill-configs/common/ENV', json={'value': {'a': 1}})
     assert r.status_code == 400 and 'required' in r.json()['detail']
     assert client.put('/skill-configs/common/G', json={'x': 1}).status_code == 400   # body needs {value}
+
+
+def test_delete_site_route(monkeypatch, tmp_path):
+    write(tmp_path / 'skill_configs.json', {'HRI_CONFIGS': GROUP})
+    write(tmp_path / 'locs' / 'lab1' / 'skill_configs_override.json', {'HRI_CONFIGS': {'speed': 2}, 'MAP': {}})
+    client, cm = make(monkeypatch, tmp_path, SWITCH)
+    cm.load_saved()
+    r = client.delete('/skill-configs/site/HRI_CONFIGS')
+    assert r.status_code == 200 and TOKEN not in r.text
+    assert r.json() == {'ok': True, 'value': {'speed': 1, 'server': {'url': 'http://box.lan'}}}
+    assert client.get('/skill-configs/layers').json()['site'] == {'MAP': {}}
+    assert client.put('/skill-configs/MAP', json={}).status_code == 200      # explicit empty stays valid
+    off, _ = make(monkeypatch, tmp_path, None)
+    assert off.delete('/skill-configs/site/X').status_code == 400

@@ -209,6 +209,16 @@ class ConfigManager:
                 'missing': layers.missing_required(switch, site),
                 'shadowed': layers.shadowed_keys(switch, common, site, has_default)}
 
+    def delete_site(self, name: str):
+        """Remove group *name* from this site's file; returns the group as skills see it now."""
+        self._need_switch()
+        with self._lock:
+            self.refresh(force=True)                  # base = the file, so the removal is a change
+            if name in self._overrides:
+                del self._overrides[name]
+                self._save()
+        return self.get(name)
+
     def common_impact(self, name: str) -> dict:
         """Which sites take the common value of *name* and which override some of its keys."""
         self._need_switch()

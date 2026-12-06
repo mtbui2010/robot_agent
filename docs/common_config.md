@@ -49,6 +49,12 @@ A required group answers 400. Answer:
 (plus `"warning"` when a stored secret was not kept). Sites are the sibling folders of the active site's folder;
 a site is overriding when its `skill_configs_override.json` has any key of the group, else inheriting.
 
+`DELETE /skill-configs/site/{name}`: removes the group from the ACTIVE site's file entirely (the removal is saved
+and not brought back by other machines' saves or a re-read). The group then falls back to common / tasks; a required
+group is reported in `missing` again (and logged at the next load). Answer: `{"ok": true, "value": <effective group now, or null>}`.
+Switch off: 400. `PUT /skill-configs/{name}` with `{}` is unchanged: an explicit empty value, a required group saved
+so counts as present (use DELETE to make it missing).
+
 `GET /skill-configs/common/{name}/impact`: the same two lists, nothing written.
 
 ## Adopt it

@@ -24,7 +24,7 @@ LOCAL_ONLY = {
     ('POST', '/connects/{cid:path}/set_active'),
     ('POST', '/skills'), ('PUT', '/skills/{name}'), ('DELETE', '/skills/{name}'), ('POST', '/skills/reload'),
     ('PUT', '/skill-configs/{name}'), ('PATCH', '/skill-configs/{name}'),
-    ('PUT', '/skill-configs/common/{name}'),
+    ('PUT', '/skill-configs/common/{name}'), ('DELETE', '/skill-configs/site/{name}'),
     ('POST', '/config/locations'), ('PUT', '/config/locations/{name}'), ('DELETE', '/config/locations/{name}'),
     ('POST', '/config/locations/{name}/activate'),
     ('PUT', '/ai/cards/{name}'), ('DELETE', '/ai/cards/{name}'), ('POST', '/ai/cards/{name}/restore'),
