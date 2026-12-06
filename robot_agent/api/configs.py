@@ -42,6 +42,40 @@ def list_configs():
     return hide(result)[0]          # no secret leaves; a save keeps them (docs/secrets.md)
 
 
+def _layers_call(call, status: int):
+    """Run a ConfigManager layer call; its ValueError (switch off, required group) becomes *status*."""
+    try:
+        return call()
+    except ValueError as e:
+        raise HTTPException(status_code=status, detail=str(e))
+
+
+@router.get('/skill-configs/layers')
+def get_layers():
+    """The common and the site layer, raw (docs/common_config.md); secrets hidden."""
+    view = _layers_call(current().cm.layers_view, 404)
+    return {**view, 'common': hide(view['common'])[0], 'site': hide(view['site'])[0]}
+
+
+@router.get('/skill-configs/common/{name}/impact')
+def common_impact(name: str):
+    return _layers_call(lambda: current().cm.common_impact(name), 404)
+
+
+@router.put('/skill-configs/common/{name}', **OPEN)
+async def put_common(name: str, body: dict):
+    """Body ``{value}``: write the group into the common file (a '' or absent secret keeps the stored one)."""
+    if 'value' not in body:
+        raise HTTPException(status_code=400, detail='body must be {"value": ...}')
+    cm, value = current().cm, body['value']
+    _layers_call(cm.layers_view, 400)                      # refuses when the switch is off
+    stored = cm.layers_view()['common'].get(name)
+    if isinstance(stored, dict) and isinstance(value, dict):
+        value = keep(value, stored)
+    answer = _layers_call(lambda: cm.put_common(name, value), 400)
+    return _with_warning({'ok': True, **answer}, stored, value)
+
+
 @router.get('/skill-configs/{name}')
 def get_config(name: str):
     val = _resolve(name)
@@ -52,7 +86,7 @@ def get_config(name: str):
 
 @router.put('/skill-configs/{name}', response_model=M.Ok, **OPEN)
 async def update_config(name: str, body: dict):
-    stored = _resolve(name)
+    stored = current().cm.site_value(name) if current().cm.layers() else _resolve(name)
     if isinstance(stored, dict):                # '' or absent keeps the stored secret
         body = keep(body, stored)
     error = current().cm.update(name, body)
@@ -69,7 +103,7 @@ async def merge_config(name: str, body: dict):
     base, value = body.get('base'), body.get('value')
     if not isinstance(base, dict) or not isinstance(value, dict):
         raise HTTPException(status_code=400, detail='body must be {"base": {...}, "value": {...}}')
-    stored = current().cm.get(name)
+    stored = current().cm.site_value(name)
     error, saved = current().cm.merge_update(name, base, value)
     if error:
         raise HTTPException(status_code=400, detail=error)

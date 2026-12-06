@@ -3,6 +3,9 @@
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
+## Unreleased
+- **New (off by default):** a common config layer. A robot's tasks module may define `CONFIG_LAYERS = {'merge': True, 'required': [...], 'common_file': ...}`: a group is then the common file's group (else the tasks value) with the site's keys merged on top (`null` deletes a key), and required groups are site-only. New routes `GET /skill-configs/layers`, `PUT /skill-configs/common/{name}`, `GET /skill-configs/common/{name}/impact` ([docs/common_config.md](docs/common_config.md)). Without `CONFIG_LAYERS`: no change.
+
 ## Model steps and the planner `steps` (not on main; branch kc3-up)
 - **New:** a plan step `verb::object.part` runs the model skill and prompt the robot declares in `VLA_CONFIGS` ([docs/model_steps.md](docs/model_steps.md)); an undeclared combination is refused with the supported list.
 - **New:** planner `steps`: a sentence in any language becomes a plan; parts and places the words do not say are not used, they are asked. While work a Stop hit still runs it plans nothing (as every new command).

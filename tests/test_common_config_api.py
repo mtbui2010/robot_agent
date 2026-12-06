@@ -1,0 +1,65 @@
+"""The common-config routes: off answers clearly, on hides and keeps secrets (docs/common_config.md)."""
+
+import json
+
+import pytest
+
+pytest.importorskip('fastapi')
+pytest.importorskip('httpx')
+
+from secret_support import TOKEN, client_of                                       # noqa: E402
+from test_common_config import SWITCH, install_tasks, write                       # noqa: E402
+
+from robot_agent.api import configs as configs_api                                # noqa: E402
+from robot_agent.core.config_manager import ConfigManager                         # noqa: E402
+
+GROUP = {'speed': 1, 'server': {'url': 'http://box.lan', 'token': TOKEN}}
+
+
+def make(monkeypatch, tmp_path, layers):
+    install_tasks(monkeypatch, 'lp_api', layers)
+    cm = ConfigManager(tmp_path / 'locs' / 'lab1', 'lp_api', common_dir=tmp_path)
+    return client_of(monkeypatch, configs_api, cm=cm), cm
+
+
+def test_routes_refuse_when_off(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path, None)
+    for r in (client.get('/skill-configs/layers'), client.get('/skill-configs/common/X/impact')):
+        assert r.status_code == 404 and 'layers are off' in r.json()['detail']
+    r = client.put('/skill-configs/common/X', json={'value': {}})
+    assert r.status_code == 400 and 'layers are off' in r.json()['detail']
+
+
+def test_layers_shape_and_no_secret(monkeypatch, tmp_path):
+    write(tmp_path / 'skill_configs.json', {'HRI_CONFIGS': GROUP})
+    write(tmp_path / 'locs' / 'lab1' / 'skill_configs_override.json', {'HRI_CONFIGS': {'speed': 2}})
+    client, cm = make(monkeypatch, tmp_path, SWITCH)
+    cm.load_saved()
+    r = client.get('/skill-configs/layers')
+    assert TOKEN not in r.text
+    body = r.json()
+    assert set(body) == {'merge', 'required', 'common', 'site', 'missing', 'shadowed'}
+    assert body['merge'] is True and body['required'] == ['ENV', 'MAP']
+    assert body['site'] == {'HRI_CONFIGS': {'speed': 2}} and body['missing'] == ['ENV', 'MAP']
+    assert body['shadowed'] == {'HRI_CONFIGS': ['speed']}
+
+
+def test_put_common_keeps_the_stored_secret_and_answers(monkeypatch, tmp_path):
+    write(tmp_path / 'skill_configs.json', {'HRI_CONFIGS': GROUP})
+    client, cm = make(monkeypatch, tmp_path, SWITCH)
+    cm.load_saved()
+    shown = client.get('/skill-configs/layers').json()['common']['HRI_CONFIGS']
+    assert 'token' not in shown
+    r = client.put('/skill-configs/common/HRI_CONFIGS', json={'value': dict(shown, speed=3)})
+    assert r.status_code == 200 and r.json()['ok'] is True and 'overriding_sites' in r.json()
+    stored = json.loads((tmp_path / 'skill_configs.json').read_text())['HRI_CONFIGS']
+    assert stored['speed'] == 3 and stored['server']['token'] == TOKEN
+    assert client.get('/skill-configs/common/HRI_CONFIGS/impact').json() == {
+        'inheriting_sites': [], 'overriding_sites': []}
+
+
+def test_put_common_of_a_required_group_is_400(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path, SWITCH)
+    r = client.put('/skill-configs/common/ENV', json={'value': {'a': 1}})
+    assert r.status_code == 400 and 'required' in r.json()['detail']
+    assert client.put('/skill-configs/common/G', json={'x': 1}).status_code == 400   # body needs {value}

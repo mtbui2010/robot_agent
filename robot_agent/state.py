@@ -125,7 +125,7 @@ class AgentState:
 
         self.dm = DeviceManager(data_dir=self.location_dir, node_name=node_name, robot_pkg=robot_pkg)
         self.sr = SkillRegistry(data_dir=self.common_dir)
-        self.cm = ConfigManager(data_dir=self.location_dir, robot_pkg=robot_pkg)
+        self.cm = ConfigManager(data_dir=self.location_dir, robot_pkg=robot_pkg, common_dir=self.common_dir)
         self.bm = ButtonManager(data_dir=self.common_dir)
         self.pm = PoseManager(data_dir=self.common_dir, get_cfg=lambda: self.cm.get('POSES'), get_group=lambda n: self.cm.get(n) if n else None)
         self.ua = UnifiedAgent(skill_registry=self.sr, device_manager=self.dm)

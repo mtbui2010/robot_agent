@@ -1,6 +1,7 @@
 import copy, importlib, threading
 from pathlib import Path
 
+from . import config_layers as layers
 from .secret_keep import keep
 from .shared_json import SharedJson
 
@@ -12,8 +13,10 @@ KNOWN_CONFIGS = [
 
 
 class ConfigManager:
-    def __init__(self, data_dir: Path, robot_pkg: str):
+    def __init__(self, data_dir: Path, robot_pkg: str, common_dir: Path | None = None):
         self._robot_pkg = robot_pkg
+        self._common_dir = Path(common_dir) if common_dir is not None else None
+        self._common = layers.CommonStore(None, '')           # replaced when the switch is on
         self._overrides: dict = {}
         self._lock = threading.RLock()
         self.set_data_dir(data_dir)
@@ -50,9 +53,26 @@ class ConfigManager:
         except ImportError:
             return None
 
+    def layers(self) -> dict | None:
+        """The robot's CONFIG_LAYERS switch when on (docs/common_config.md), else None."""
+        switch = layers.read_switch(self._tasks())
+        if switch is not None and self._common.file_name != switch['common_file']:
+            self._common = layers.CommonStore(self._common_dir, switch['common_file'])
+        return switch
+
+    def _layered_get(self, switch: dict, name: str):
+        """Switch on: common base + the site's keys (see config_layers.resolve)."""
+        self._common.refresh()
+        tasks = self._tasks()
+        return layers.resolve(name, switch, self._common.groups, self._overrides,
+                              getattr(tasks, name, None))
+
     def get(self, name: str):
         # Overrides always take precedence over module defaults.
         self.refresh()
+        switch = self.layers()
+        if switch is not None:
+            return self._layered_get(switch, name)
         if name in self._overrides:
             return copy.deepcopy(self._overrides[name])
         tasks = self._tasks()
@@ -62,12 +82,23 @@ class ConfigManager:
                 return copy.deepcopy(val)
         return None
 
+    def site_value(self, name: str):
+        """What a dashboard edit of *name* changes: the group as skills see it, or, with the
+        common layer on, only the site's own part (None when the site has none)."""
+        if self.layers() is None:
+            return self.get(name)
+        self.refresh()
+        return copy.deepcopy(self._overrides.get(name))
+
     def get_all(self) -> dict:
         # The known groups, plus any other group this site has saved (MAP, written
         # by the Map tab's "Update map"; a sim's own groups …) — those used to be
         # stored and served by name but missing from the Global Configs list.
         result = {}
-        for name in [*KNOWN_CONFIGS, *(k for k in self._overrides if k not in KNOWN_CONFIGS)]:
+        extra = [k for k in self._overrides if k not in KNOWN_CONFIGS]
+        if self.layers() is not None:                 # groups only the common file has
+            extra += [k for k in self._common.groups if k not in KNOWN_CONFIGS and k not in extra]
+        for name in [*KNOWN_CONFIGS, *extra]:
             val = self.get(name)
             if val is not None:
                 result[name] = val
@@ -83,7 +114,7 @@ class ConfigManager:
         from .shared_json import merge_map
         with self._lock:
             self.refresh(force=True)
-            cur = self.get(name)
+            cur = self.site_value(name)
             if isinstance(cur, dict):                 # both were read without secrets (docs/secrets.md)
                 base, value = keep(base, cur), keep(value, cur)
             merged = merge_map(base, value, cur) if isinstance(cur, dict) else value
@@ -151,3 +182,44 @@ class ConfigManager:
                 return
             self._overrides.update(data)
         print(f'[ConfigManager] Applied {len(data)} config overrides')
+        self._report_missing()
+
+    def _report_missing(self):
+        """With the switch on, one log line per required group this site lacks."""
+        switch = self.layers()
+        for group in (layers.missing_required(switch, self._overrides) if switch else []):
+            print(f'[ConfigManager] site {self._data_dir.name}: required config group {group} is missing')
+
+    # ---- common layer (switch on) ------------------------------------------------------------
+    def _need_switch(self) -> dict:
+        switch = self.layers()
+        if switch is None:
+            raise ValueError('config layers are off for this robot')
+        self.refresh()
+        self._common.refresh()
+        return switch
+
+    def layers_view(self) -> dict:
+        """The raw layers for the panel: common, site, missing required groups, shadowed keys."""
+        switch = self._need_switch()
+        common, site, tasks = self._common.groups, self._overrides, self._tasks()
+        has_default = lambda g: getattr(tasks, g, None) is not None      # noqa: E731
+        return {'merge': True, 'required': switch['required'],
+                'common': copy.deepcopy(common), 'site': copy.deepcopy(site),
+                'missing': layers.missing_required(switch, site),
+                'shadowed': layers.shadowed_keys(switch, common, site, has_default)}
+
+    def common_impact(self, name: str) -> dict:
+        """Which sites take the common value of *name* and which override some of its keys."""
+        self._need_switch()
+        inheriting, overriding = layers.sites_for(name, self._data_dir)
+        return {'inheriting_sites': inheriting, 'overriding_sites': overriding}
+
+    def put_common(self, name: str, value) -> dict:
+        """Write group *name* into the common file; returns the impact lists."""
+        switch = self._need_switch()
+        if name in switch['required']:
+            raise ValueError(f'"{name}" is a required (site-only) group, it has no common value')
+        with self._lock:
+            self._common.put(name, value)
+        return self.common_impact(name)
