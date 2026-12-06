@@ -207,7 +207,8 @@ class ConfigManager:
         return {'merge': True, 'required': switch['required'],
                 'common': copy.deepcopy(common), 'site': copy.deepcopy(site),
                 'missing': layers.missing_required(switch, site),
-                'shadowed': layers.shadowed_keys(switch, common, site, has_default)}
+                'shadowed': layers.shadowed_keys(switch, common, site, has_default),
+                'common_readonly': self._common.readonly()}
 
     def delete_site(self, name: str):
         """Remove group *name* from this site's file; returns the group as skills see it now."""

@@ -4,6 +4,7 @@ No ROS, no FastAPI: ``ConfigManager`` calls these when the robot package turns t
 """
 import copy
 import json
+import os
 from pathlib import Path
 
 from .shared_json import SharedJson
@@ -84,6 +85,16 @@ def sites_for(group: str, active_dir: Path) -> tuple[list, list]:
     return inheriting, overriding
 
 
+def common_is_readonly(path) -> bool:
+    """True when this process cannot write the common file at *path* (docs/common_config.md)."""
+    path = Path(path)
+    if os.path.lexists(path) and not path.exists():       # a dangling symlink: its target is not here
+        return True
+    if path.exists():
+        return not os.access(path, os.W_OK)               # follows a symlink to the real target
+    return not os.access(path.parent, os.W_OK | os.X_OK)  # a new file needs a writable folder
+
+
 class CommonStore:
     """The common file of one robot: read when changed, written atomically."""
 
@@ -91,8 +102,13 @@ class CommonStore:
         self.groups: dict = {}
         self._loaded = False
         self.file_name = file_name
+        self._path = Path(common_dir) / file_name if common_dir is not None else None
         self._store = (SharedJson(Path(common_dir) / file_name, check_sec=2.0)
                        if common_dir is not None else None)
+
+    def readonly(self) -> bool:
+        """True when the common file cannot be written here (no folder counts as read-only)."""
+        return self._path is None or common_is_readonly(self._path)
 
     def refresh(self, force: bool = False) -> None:
         """Re-read the file when it changed since the last read."""

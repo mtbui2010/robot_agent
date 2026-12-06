@@ -36,13 +36,17 @@ With the switch off the three routes below answer 404 (GET) / 400 (PUT) `config 
  "common": {"GRIP_CONFIGS": {"force": 5, "speed": 1}},
  "site": {"GRIP_CONFIGS": {"force": 8, "speed": null}},
  "missing": ["MAP"],
- "shadowed": {"GRIP_CONFIGS": ["force", "speed"]}}
+ "shadowed": {"GRIP_CONFIGS": ["force", "speed"]},
+ "common_readonly": false}
 ```
 `common` and `site` hold the raw layers (not merged); `missing` = required groups the active site lacks;
-`shadowed` = per group, the keys the site overrides.
+`shadowed` = per group, the keys the site overrides. `common_readonly` = this process cannot write the common
+file (the file exists and is not writable, or is a symlink to a target that is not, or does not exist and its folder
+is not writable): a robot may read a common file it links read-only, e.g. the simulator linking the real repo's file.
 
 `PUT /skill-configs/common/{name}` body `{"value": {...}}`: writes the group into the common file (atomic, `.bak` kept).
-A required group answers 400. Answer:
+A required group answers 400. When `common_readonly` is true it answers 403 `common config is read-only here: edit it
+in the repository or on the real robot's dashboard` before anything is written (the site routes and `.../impact` are unaffected). Answer:
 ```json
 {"ok": true, "inheriting_sites": ["lab2"], "overriding_sites": ["lab1"]}
 ```

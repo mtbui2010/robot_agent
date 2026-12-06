@@ -9,6 +9,7 @@ from . import models as M
 from .models import OPEN
 from .no_echo import NoEchoRoute
 
+READONLY_DETAIL = "common config is read-only here: edit it in the repository or on the real robot's dashboard"
 router = APIRouter(route_class=NoEchoRoute)
 
 
@@ -74,8 +75,10 @@ async def put_common(name: str, body: dict):
     cm, value = current().cm, body['value']
     if not isinstance(value, dict):
         raise HTTPException(status_code=400, detail='"value" must be a JSON object')
-    _layers_call(cm.layers_view, 400)                      # refuses when the switch is off
-    stored = cm.layers_view()['common'].get(name)
+    view = _layers_call(cm.layers_view, 400)               # refuses when the switch is off
+    if view['common_readonly']:                            # before any write or secret handling
+        raise HTTPException(status_code=403, detail=READONLY_DETAIL)
+    stored = view['common'].get(name)
     if isinstance(stored, dict) and isinstance(value, dict):
         value = keep(value, stored)
     answer = _layers_call(lambda: cm.put_common(name, value), 400)

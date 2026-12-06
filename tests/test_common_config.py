@@ -2,6 +2,7 @@
 
 import copy
 import json
+import os
 import sys
 import types
 
@@ -187,3 +188,54 @@ def test_delete_site_refused_when_off(monkeypatch, dirs):
     cm = manager(monkeypatch, dirs, None)
     with pytest.raises(ValueError):
         cm.delete_site('X')
+
+
+# ---- read-only common file (docs/common_config.md) -----------------------------------------
+def _can_chmod_block(tmp_path) -> bool:
+    """False when this process ignores file modes (root): the chmod cases cannot be tested."""
+    probe = tmp_path / 'probe'
+    probe.write_text('x')
+    probe.chmod(0o444)
+    return not os.access(probe, os.W_OK)
+
+
+def test_readonly_writable_file_and_missing_file_in_writable_dir(tmp_path):
+    write(tmp_path / 'c.json', {})
+    assert L.common_is_readonly(tmp_path / 'c.json') is False
+    assert L.common_is_readonly(tmp_path / 'absent.json') is False          # can be created
+
+
+def test_readonly_unwritable_file(tmp_path):
+    if not _can_chmod_block(tmp_path):
+        pytest.skip('running as root: chmod does not block writes')
+    f = tmp_path / 'c.json'
+    write(f, {})
+    f.chmod(0o444)
+    assert L.common_is_readonly(f) is True
+
+
+def test_readonly_symlink_to_unwritable_target(tmp_path):
+    if not _can_chmod_block(tmp_path):
+        pytest.skip('running as root: chmod does not block writes')
+    real = tmp_path / 'real' / 'c.json'
+    write(real, {})
+    real.chmod(0o444)
+    link = tmp_path / 'link.json'
+    link.symlink_to(real)
+    assert L.common_is_readonly(link) is True
+    assert L.common_is_readonly(tmp_path / 'dangling.json') is False
+    dangling = tmp_path / 'dangling2.json'
+    dangling.symlink_to(tmp_path / 'nowhere.json')
+    assert L.common_is_readonly(dangling) is True                           # target cannot be made here
+
+
+def test_readonly_missing_file_in_unwritable_dir(tmp_path):
+    if not _can_chmod_block(tmp_path):
+        pytest.skip('running as root: chmod does not block writes')
+    d = tmp_path / 'ro'
+    d.mkdir()
+    d.chmod(0o555)
+    try:
+        assert L.common_is_readonly(d / 'c.json') is True
+    finally:
+        d.chmod(0o755)                                                      # let pytest clean up

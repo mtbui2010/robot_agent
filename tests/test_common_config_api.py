@@ -1,6 +1,7 @@
 """The common-config routes: off answers clearly, on hides and keeps secrets (docs/common_config.md)."""
 
 import json
+import os
 
 import pytest
 
@@ -38,7 +39,7 @@ def test_layers_shape_and_no_secret(monkeypatch, tmp_path):
     r = client.get('/skill-configs/layers')
     assert TOKEN not in r.text
     body = r.json()
-    assert set(body) == {'merge', 'required', 'common', 'site', 'missing', 'shadowed'}
+    assert set(body) == {'merge', 'required', 'common', 'site', 'missing', 'shadowed', 'common_readonly'}
     assert body['merge'] is True and body['required'] == ['ENV', 'MAP']
     assert body['site'] == {'HRI_CONFIGS': {'speed': 2}} and body['missing'] == ['ENV', 'MAP']
     assert body['shadowed'] == {'HRI_CONFIGS': ['speed']}
@@ -95,3 +96,29 @@ def test_delete_site_route(monkeypatch, tmp_path):
     assert client.put('/skill-configs/MAP', json={}).status_code == 200      # explicit empty stays valid
     off, _ = make(monkeypatch, tmp_path, None)
     assert off.delete('/skill-configs/site/X').status_code == 400
+
+
+def test_layers_says_common_is_writable(monkeypatch, tmp_path):
+    write(tmp_path / 'skill_configs.json', {'HRI_CONFIGS': GROUP})
+    client, cm = make(monkeypatch, tmp_path, SWITCH)
+    cm.load_saved()
+    assert client.get('/skill-configs/layers').json()['common_readonly'] is False
+
+
+def test_put_common_refused_when_read_only(monkeypatch, tmp_path):
+    f = tmp_path / 'skill_configs.json'
+    write(f, {'HRI_CONFIGS': GROUP})
+    f.chmod(0o444)
+    if os.access(f, os.W_OK):
+        pytest.skip('running as root: chmod does not block writes')
+    client, cm = make(monkeypatch, tmp_path, SWITCH)
+    cm.load_saved()
+    before = f.read_bytes()
+    assert client.get('/skill-configs/layers').json()['common_readonly'] is True
+    r = client.put('/skill-configs/common/HRI_CONFIGS', json={'value': {'speed': 9}})
+    assert r.status_code == 403 and r.json()['detail'] == (
+        "common config is read-only here: edit it in the repository or on the real robot's dashboard")
+    assert f.read_bytes() == before and not (tmp_path / 'skill_configs.json.bak').exists()
+    assert client.get('/skill-configs/common/HRI_CONFIGS/impact').status_code == 200
+    r = client.put('/skill-configs/HRI_CONFIGS', json={'speed': 4})          # the site part still saves
+    assert r.status_code == 200
