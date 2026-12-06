@@ -1,0 +1,58 @@
+# Common config layer
+
+One set of config groups shared by all sites of a robot, with a site changing only the keys it needs.
+Off by default: without the switch nothing changes ([config_manager.py](../robot_agent/core/config_manager.py)).
+
+## The switch
+
+The robot package's tasks module (`<pkg>.configs.tasks`) may define:
+
+```python
+CONFIG_LAYERS = {'merge': True,
+                 'required': ['ENV', 'MAP', 'CALIB_PARAMS', 'HOME_LOC'],   # site-only groups
+                 'common_file': 'skill_configs.json'}                      # in the robot's common dir
+```
+
+No `CONFIG_LAYERS`, or `merge` false: `ConfigManager.get(name)` is what it always was (the site's
+`skill_configs_override.json` group replaces the WHOLE group, else the tasks value).
+
+## Resolution (switch on), group G
+
+- Base = the group in the common file (next to `skills.json`, `buttons.json`), else the tasks value (so groups computed in Python keep working).
+- G in `required` (site-only, no common value): the site's value; if the site lacks it, today's tasks value, and G is reported **missing** (never blocks, never raises).
+- Otherwise, base and the site's G both dicts: start from a copy of base; per key of the site's G: `null` deletes the key, any other value replaces that key WHOLE (nested dicts and lists are replaced, not merged).
+- The site has no G: base. A non-dict group: the site's value replaces.
+- The common file is re-read when it changes; a site switch (`reload_from`) re-resolves.
+- At startup, one log line per missing required group: `[ConfigManager] site <name>: required config group <G> is missing`.
+
+## API (all answers hide secrets, a save keeps them: [secrets.md](secrets.md))
+
+`PUT` / `PATCH /skill-configs/{name}` keep their meaning for the SITE part (switch on: the body is the site's own part of the group).
+With the switch off the three routes below answer 404 (GET) / 400 (PUT) `config layers are off for this robot`.
+
+`GET /skill-configs/layers`
+```json
+{"merge": true, "required": ["ENV", "MAP"],
+ "common": {"GRIP_CONFIGS": {"force": 5, "speed": 1}},
+ "site": {"GRIP_CONFIGS": {"force": 8, "speed": null}},
+ "missing": ["MAP"],
+ "shadowed": {"GRIP_CONFIGS": ["force", "speed"]}}
+```
+`common` and `site` hold the raw layers (not merged); `missing` = required groups the active site lacks;
+`shadowed` = per group, the keys the site overrides.
+
+`PUT /skill-configs/common/{name}` body `{"value": {...}}`: writes the group into the common file (atomic, `.bak` kept).
+A required group answers 400. Answer:
+```json
+{"ok": true, "inheriting_sites": ["lab2"], "overriding_sites": ["lab1"]}
+```
+(plus `"warning"` when a stored secret was not kept). Sites are the sibling folders of the active site's folder;
+a site is overriding when its `skill_configs_override.json` has any key of the group, else inheriting.
+
+`GET /skill-configs/common/{name}/impact`: the same two lists, nothing written.
+
+## Adopt it
+
+1. Move the shared groups into `<common_dir>/skill_configs.json` (`{group: value}`), site-only ones stay per site.
+2. Add `CONFIG_LAYERS` to the tasks module with the site-only groups in `required`.
+3. Trim each site's override file to the keys that really differ; `null` removes a common key for that site.
