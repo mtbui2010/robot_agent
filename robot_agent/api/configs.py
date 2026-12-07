@@ -1,5 +1,5 @@
 import copy
-from fastapi import APIRouter, HTTPException
+from fastapi import APIRouter, HTTPException, Query
 from ..core.secret_keep import keep, lost_secrets
 from ..core.secret_views import hide
 from ..state import current
@@ -56,15 +56,43 @@ def _layers_call(call, status: int):
 @router.get('/skill-configs/layers')
 def get_layers():
     """The common and the site layer, raw (docs/common_config.md); secrets hidden."""
-    view = _layers_call(current().cm.layers_view, 404)
-    return {**view, 'common': hide(view['common'])[0], 'site': hide(view['site'])[0]}
+    cm = current().cm
+    view = _layers_call(cm.layers_view, 404)
+    protected = _layers_call(lambda: cm.protected(set(PROXY_REGISTRY)), 404)    # groups robot code reads
+    return {**view, 'common': hide(view['common'])[0], 'site': hide(view['site'])[0], 'protected': protected}
 
 
 @router.get('/skill-configs/common/{name}/impact')
-def common_impact(name: str):
+def common_impact(name: str, to: str | None = Query(None)):
+    """Dry run, nothing written; ``?to=NEW`` is the rename's (same refusals as the rename)."""
     cm = current().cm
     _layers_call(cm.layers_view, 404)                      # switch off: 404
-    return _layers_call(lambda: cm.common_impact(name), 400)     # required group: 400, unknown: 404
+    return _layers_call(lambda: cm.common_impact(name, to, set(PROXY_REGISTRY)), 400)   # required: 400, unknown + to: 404
+
+
+def _need_writable_common() -> None:
+    """Refuse (403, as PUT common) before anything is read or written when the common file is read-only."""
+    view = _layers_call(current().cm.layers_view, 400)     # refuses when the switch is off
+    if view['common_readonly']:
+        raise HTTPException(status_code=403, detail=READONLY_DETAIL)
+
+
+@router.post('/skill-configs/common/{name}/rename', **OPEN)
+async def rename_common(name: str, body: dict):
+    """Body ``{to}``: rename the group in the common file and in every site file that holds it (all or nothing)."""
+    if not isinstance(body.get('to'), str):
+        raise HTTPException(status_code=400, detail='body must be {"to": "NEW NAME"}')
+    _need_writable_common()
+    cm = current().cm
+    return {'ok': True, **_layers_call(lambda: cm.rename_common(name, body['to'], set(PROXY_REGISTRY)), 400)}
+
+
+@router.delete('/skill-configs/common/{name}', **OPEN)
+async def delete_common(name: str):
+    """Delete the group from the common file and from every site file (all or nothing)."""
+    _need_writable_common()
+    cm = current().cm
+    return {'ok': True, **_layers_call(lambda: cm.delete_common(name, set(PROXY_REGISTRY)), 400)}
 
 
 @router.put('/skill-configs/common/{name}', **OPEN)

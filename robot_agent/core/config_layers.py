@@ -106,6 +106,11 @@ class CommonStore:
         self._store = (SharedJson(Path(common_dir) / file_name, check_sec=2.0)
                        if common_dir is not None else None)
 
+    @property
+    def path(self) -> Path | None:
+        """The common file's path (None when the robot has no common folder)."""
+        return self._path
+
     def readonly(self) -> bool:
         """True when the common file cannot be written here (no folder counts as read-only)."""
         return self._path is None or common_is_readonly(self._path)

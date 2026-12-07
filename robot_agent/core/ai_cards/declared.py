@@ -34,6 +34,11 @@ def opted_in(robot_pkg: str) -> bool:
     return _raw(robot_pkg) is not None
 
 
+def declared_names(robot_pkg: str) -> list:
+    """The card names the robot's ``AI_CARDS`` spells, even those of an entry that is ignored (``[]`` when none)."""
+    return list(_raw(robot_pkg) or {})
+
+
 def uses_old_main_name(robot_pkg: str) -> bool:
     """Does the robot declare the card ``llm`` (the old name of ``vlm``) and not ``vlm``? It is still accepted."""
     names = (_raw(robot_pkg) or {}).keys()

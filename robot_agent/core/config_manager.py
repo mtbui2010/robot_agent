@@ -1,6 +1,7 @@
 import copy, importlib, threading
 from pathlib import Path
 
+from . import config_groups as groups
 from . import config_layers as layers
 from .secret_keep import keep
 from .shared_json import SharedJson
@@ -220,17 +221,74 @@ class ConfigManager:
                 self._save()
         return self.get(name)
 
-    def common_impact(self, name: str) -> dict:
-        """Which sites take the common value of *name* and which override some of its keys."""
+    def protected(self, reserved=()) -> list:
+        """The groups robot code reads: they cannot be renamed or deleted (keys inside stay editable)."""
+        from .ai_cards.declared import declared_names
+        self._need_switch()
+        return groups.protected_groups(self.layers(), self._tasks(), declared_names(self._robot_pkg),
+                                       KNOWN_CONFIGS, reserved)
+
+    def _site_docs(self) -> dict:
+        """``{site name: the groups its file holds}`` for every site folder (the active one included)."""
+        return {d.name: layers.site_groups(d) for d in layers.site_dirs(self._data_dir)}
+
+    def _known_names(self, site_docs: dict) -> set:
+        """Every group name some layer defines: the common file, the tasks module, any site file."""
+        tasks_names = {n for n in vars(self._tasks() or object) if n.isupper()}
+        return set(self._common.groups) | tasks_names | {g for doc in site_docs.values() for g in doc}
+
+    def common_impact(self, name: str, to: str | None = None, reserved=(), refuse: bool = False) -> dict:
+        """Which sites take the common value of *name* and which override some of its keys.
+
+        Also ``sites`` (each site holding part of the group, with its key names), ``in_common`` and ``protected``.
+        An unknown group answers an empty impact; with *to* (a rename dry run) or *refuse* the refusals of the real call."""
         switch = self._need_switch()
         if name in switch['required']:
             raise ValueError(f'"{name}" is a required (site-only) group, it has no common value')
-        known = (name in self._common.groups or getattr(self._tasks(), name, None) is not None
-                 or any(name in layers.site_groups(d) for d in layers.site_dirs(self._data_dir)))
+        docs = self._site_docs()
+        known, protected = name in self._known_names(docs), name in self.protected(reserved)
+        if refuse or to is not None:
+            self._check_whole_group(name, known, protected, to, docs)
+        inheriting, overriding = layers.sites_for(name, self._data_dir)
+        return {'inheriting_sites': inheriting, 'overriding_sites': overriding,
+                'sites': groups.sites_with(name, docs), 'in_common': name in self._common.groups,
+                'protected': protected, **({'to': to.strip()} if to is not None else {})}
+
+    def _check_whole_group(self, name: str, known: bool, protected: bool, to, docs: dict) -> None:
+        """Refuse a rename / delete of *name*: KeyError when unknown, ValueError when protected or *to* is bad."""
         if not known:
             raise KeyError(f'config group "{name}" is not known')
-        inheriting, overriding = layers.sites_for(name, self._data_dir)
-        return {'inheriting_sites': inheriting, 'overriding_sites': overriding}
+        if protected:
+            raise ValueError(f'"{name}" is read by the robot, it cannot be renamed or deleted '
+                             '(its keys can still be edited)')
+        if to is not None:
+            groups.check_new_name(to, self._known_names(docs))
+
+    def rename_common(self, name: str, to: str, reserved=()) -> dict:
+        """Rename group *name* to *to* in the common file and in every site file that holds it (all or nothing)."""
+        return self._whole_group(name, to, reserved)
+
+    def delete_common(self, name: str, reserved=()) -> dict:
+        """Delete group *name* from the common file and from every site file (all or nothing)."""
+        return self._whole_group(name, None, reserved)
+
+    def _whole_group(self, name: str, to, reserved) -> dict:
+        """Plan the new file contents of a rename (*to* given) or delete, write them all or none."""
+        with self._lock:
+            self._common.refresh(force=True)
+            self.refresh(force=True)
+            impact = self.common_impact(name, to, reserved, refuse=True)    # the dry run's refusals
+            fix = (lambda doc: groups.renamed(doc, name, impact['to'])) if to is not None \
+                else (lambda doc: groups.without(doc, name))
+            docs = self._site_docs()
+            changes = [(self._data_dir.parent / s['site'] / layers.SITE_FILE, docs[s['site']], fix(docs[s['site']]))
+                       for s in impact['sites']]
+            if name in self._common.groups:
+                changes.insert(0, (self._common.path, self._common.groups, fix(self._common.groups)))
+            groups.write_all(changes)
+            self._common.refresh(force=True)
+            self.refresh(force=True)                           # the active site's file changed too
+        return impact
 
     def put_common(self, name: str, value) -> dict:
         """Write group *name* into the common file; returns the impact lists."""
@@ -239,4 +297,5 @@ class ConfigManager:
             raise ValueError(f'"{name}" is a required (site-only) group, it has no common value')
         with self._lock:
             self._common.put(name, value)
-        return self.common_impact(name)
+        impact = self.common_impact(name)
+        return {k: impact[k] for k in ('inheriting_sites', 'overriding_sites')}

@@ -149,7 +149,8 @@ def test_put_common_writes_and_lists_sites(monkeypatch, dirs):
     (locs / 'lab3').mkdir()
     cm = manager(monkeypatch, dirs)
     cm.load_saved()
-    assert cm.common_impact('GRIP_CONFIGS') == {'inheriting_sites': ['lab2', 'lab3'], 'overriding_sites': ['lab1']}
+    impact = cm.common_impact('GRIP_CONFIGS')
+    assert (impact['inheriting_sites'], impact['overriding_sites']) == (['lab2', 'lab3'], ['lab1'])
     answer = cm.put_common('GRIP_CONFIGS', {'force': 4})
     assert answer == {'inheriting_sites': ['lab2', 'lab3'], 'overriding_sites': ['lab1']}
     assert json.loads((common / 'skill_configs.json').read_text()) == {'GRIP_CONFIGS': {'force': 4}}

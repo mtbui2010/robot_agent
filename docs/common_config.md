@@ -37,7 +37,8 @@ With the switch off the three routes below answer 404 (GET) / 400 (PUT) `config 
  "site": {"GRIP_CONFIGS": {"force": 8, "speed": null}},
  "missing": ["MAP"],
  "shadowed": {"GRIP_CONFIGS": ["force", "speed"]},
- "common_readonly": false}
+ "common_readonly": false,
+ "protected": ["ENV", "GRIP_CONFIGS", "vlm"]}
 ```
 `common` and `site` hold the raw layers (not merged); `missing` = required groups the active site lacks;
 `shadowed` = per group, the keys the site overrides. `common_readonly` = this process cannot write the common
@@ -61,8 +62,33 @@ so counts as present (use DELETE to make it missing).
 
 `value` must be a JSON object (else 400).
 
-`GET /skill-configs/common/{name}/impact`: the same two lists, nothing written. A required group: 400; a group
-unknown everywhere (not in the common file, the tasks module or any site file): 404.
+`GET /skill-configs/common/{name}/impact`: dry run, nothing written. Answer:
+```json
+{"inheriting_sites": ["lab2"], "overriding_sites": ["lab1"],
+ "sites": [{"site": "lab1", "keys": ["force"]}], "in_common": true, "protected": false}
+```
+`sites` = every site folder whose file holds part of the group, with the key names of that part (what a delete loses).
+A required group: 400. A group unknown everywhere answers an empty impact (`sites: []`, `in_common: false`), not 404,
+so a new group can use the same Save -> impact -> Confirm flow. `?to=NEW` is the rename's dry run: it adds `"to"`
+and refuses exactly as the rename does (below).
+
+## Whole groups: add, rename, delete
+
+- **Add**: `PUT /skill-configs/common/{name}` with `{"value": {}}` (the UI asks the impact first, "no site affected").
+- **Rename**: `POST /skill-configs/common/{name}/rename` body `{"to": "NEW"}`. The group is renamed (same place in the file)
+  in the common file AND in every site file that holds it, so no site loses an override. Answer: the impact above
+  plus `"ok": true` and `"to"`; `sites` is the list of sites renamed.
+- **Delete**: `DELETE /skill-configs/common/{name}`: the group goes from the common file AND from every site file;
+  `sites[].keys` are the keys lost. Answer: the impact plus `"ok": true`.
+- Files are written atomically with a `.bak` (see [shared_json](../robot_agent/core/shared_json.py)), all or nothing: every file
+  is checked writable first, and if a write still fails the files already written are put back (400 `... nothing was changed`).
+- Refused: layers off 400; common read-only 403 (same text as PUT common); a required group 400; a **protected** group 400
+  (`"X" is read by the robot, it cannot be renamed or deleted (its keys can still be edited)`); an unknown group 404;
+  rename `to` empty, with a "/" or already used by a group of the common file, the tasks module or any site 400.
+- **Protected** groups = what robot code reads, built in the core ([config_groups.py](../robot_agent/core/config_groups.py)), no names
+  hard-coded: the `required` groups, the names of `AI_CARDS`, the upper-case dict / list groups of the tasks module, the core's
+  `KNOWN_CONFIGS` and the groups the robot's skills registered (`PROXY_REGISTRY`). `GET /skill-configs/layers` lists them as
+  `"protected": [...]`. Groups the user created are free.
 
 ## Adopt it
 

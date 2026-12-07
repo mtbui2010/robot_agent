@@ -39,7 +39,7 @@ def test_layers_shape_and_no_secret(monkeypatch, tmp_path):
     r = client.get('/skill-configs/layers')
     assert TOKEN not in r.text
     body = r.json()
-    assert set(body) == {'merge', 'required', 'common', 'site', 'missing', 'shadowed', 'common_readonly'}
+    assert set(body) == {'merge', 'required', 'common', 'site', 'missing', 'shadowed', 'common_readonly', 'protected'}
     assert body['merge'] is True and body['required'] == ['ENV', 'MAP']
     assert body['site'] == {'HRI_CONFIGS': {'speed': 2}} and body['missing'] == ['ENV', 'MAP']
     assert body['shadowed'] == {'HRI_CONFIGS': ['speed']}
@@ -55,8 +55,8 @@ def test_put_common_keeps_the_stored_secret_and_answers(monkeypatch, tmp_path):
     assert r.status_code == 200 and r.json()['ok'] is True and 'overriding_sites' in r.json()
     stored = json.loads((tmp_path / 'skill_configs.json').read_text())['HRI_CONFIGS']
     assert stored['speed'] == 3 and stored['server']['token'] == TOKEN
-    assert client.get('/skill-configs/common/HRI_CONFIGS/impact').json() == {
-        'inheriting_sites': [], 'overriding_sites': []}
+    impact = client.get('/skill-configs/common/HRI_CONFIGS/impact').json()
+    assert (impact['inheriting_sites'], impact['overriding_sites']) == ([], [])
 
 
 def test_put_common_of_a_required_group_is_400(monkeypatch, tmp_path):
@@ -78,8 +78,8 @@ def test_impact_unknown_and_required_groups(monkeypatch, tmp_path):
     client, cm = make(monkeypatch, tmp_path, SWITCH)
     cm.load_saved()
     assert client.get('/skill-configs/common/KNOWN/impact').status_code == 200
-    r = client.get('/skill-configs/common/NOPE/impact')
-    assert r.status_code == 404 and 'NOPE' in r.json()['detail']
+    r = client.get('/skill-configs/common/NOPE/impact')            # unknown everywhere: an empty impact (a group to add)
+    assert r.status_code == 200 and r.json()['sites'] == [] and r.json()['in_common'] is False
     r = client.get('/skill-configs/common/ENV/impact')
     assert r.status_code == 400 and 'required' in r.json()['detail']
 
