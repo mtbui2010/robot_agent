@@ -37,7 +37,7 @@ A robot that declares no `AI_CARDS` ([ai_cards.md "Opt-in"](ai_cards.md#opt-in))
 | `visions` | one prediction with the line's model; a line without a model is not called |
 | `vlas` | `POST <url>/v1/models/load` with `{"model": ...}`, one line after the other; no model: not called |
 
-Older `llm` / `visionserve` / `stt` connections that are not cards are warmed as one-line cards of their kind.
+With cards, only the cards are warmed: an older `llm` / `visionserve` / `stt` connection left beside them is not (without cards, as before). A robot package may pass `vision_models=[...]` to `warmup_servers`: the models its skills ask by name, loaded on a `visions` line that names none.
 
 ## Result
 

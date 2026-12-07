@@ -74,7 +74,7 @@ def test_a_stored_unsafe_line_sends_nothing(robot, monkeypatch, line):
     dm, servers = robot(card_item('llm', 'vlms',line))
     for name in ('OPENAI_API_KEY', 'ANTHROPIC_API_KEY', 'GOOGLE_API_KEY'):
         monkeypatch.setenv(name, KEY)
-    pool = dm.card_entry('llm').pool
+    pool = dm.card_entry('vlm').pool
     with pytest.raises(pool_mod.PoolError):
         pool.chat(CHAT)
     with pytest.raises(PermissionError):
@@ -94,7 +94,7 @@ def test_a_stored_unsafe_speech_line_makes_no_client(robot, monkeypatch):
 def test_a_key_variable_name_is_read(robot, monkeypatch, name):
     dm, servers = robot(card_item('llm', 'vlms',cloud(provider='gemini', api_key_env=name)))
     monkeypatch.setenv(name, KEY)
-    dm.card_entry('llm').pool.chat(CHAT)
+    dm.card_entry('vlm').pool.chat(CHAT)
     assert len(servers.calls) == 1
     assert manage.list_cards(dm)['cards'][0]['servers'][0]['key_set'] is True
 
@@ -204,7 +204,7 @@ def test_switching_the_site_removes_the_old_sites_variables(robot, monkeypatch, 
 
 # ── rename with a key that cannot be stored ──────────────────────────────────
 def test_a_rename_whose_key_cannot_be_stored_leaves_one_card(robot, monkeypatch, tmp_path):
-    dm, _ = robot(card_item('old', 'vlms', cloud()))
+    dm, _ = robot(card_item('vlm', 'vlms', cloud()), card_item('old', 'vlms', cloud()))      # a card that is not the main one
 
     def broken(*_):
         raise OSError(30, 'Read-only file system')
@@ -218,7 +218,7 @@ def test_a_rename_whose_key_cannot_be_stored_leaves_one_card(robot, monkeypatch,
 # ── probes after a real call ─────────────────────────────────────────────────
 def test_a_called_line_keeps_its_time_through_a_failed_and_a_good_probe(robot):
     dm, servers = robot(card_item('llm', 'vlms', {'provider': 'ollama', 'url': 'http://fake-llm:1', 'model': 'm'}))
-    pool = dm.card_entry('llm').pool
+    pool = dm.card_entry('vlm').pool
     pool.chat(CHAT)
     took = pool.state[0].last_sec
     servers.broken = {'http://fake-llm:1'}

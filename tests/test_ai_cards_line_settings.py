@@ -43,7 +43,7 @@ def test_a_card_with_both_models_and_no_model_can_be_called():
 def _llm_config(tmp_path, line, cards=True):
     manager = DeviceManager(tmp_path, robot_pkg='')
     with mock.patch.object(DeviceManager, 'cards_on', new_callable=mock.PropertyMock, return_value=cards):
-        manager.add_connect('vlms', 'llm', {'agent_name': 'llm', 'servers': [dict(line)]})
+        manager.add_connect('vlms', 'vlm', {'agent_name': 'vlm', 'servers': [dict(line)]})
         return manager.active_llm_config()
 
 
@@ -102,4 +102,4 @@ def test_the_core_says_its_version():
 
     import robot_agent
     declared = re.search(r'^version = "(.+)"$', (Path(__file__).parents[1] / 'pyproject.toml').read_text(), re.M)
-    assert robot_agent.__version__ == declared.group(1) == '0.3.0'
+    assert robot_agent.__version__ == declared.group(1) == '0.3.1'

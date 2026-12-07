@@ -35,13 +35,35 @@ A card is an AI connection of the location whose id is the card's name (`connect
 
 | Card | Kind | |
 |---|---|---|
-| `llm` | vlms | **locked**: cannot be deleted or renamed; its lines can be added, edited, removed (one stays) |
-| `understand`, `translate`, `plan`, `verify`, `dialog`, `repair` | vlms | optional; without the card the step uses `llm` |
+| `vlm` | vlms | **mandatory, locked**: cannot be deleted or renamed; its lines can be added, edited, removed (one stays). `llm` is its old name and answers as an alias (a robot not converted yet keeps `llm`, see "Mandatory card") |
+| `understand`, `translate`, `plan`, `verify`, `dialog`, `repair` | vlms | optional; without the card the step uses `vlm` |
 | `stt` | voices | optional |
 | anything else (`detector`, `policy`, ...) | any | a skill's or the user's card: add, edit, rename, delete freely |
 
 An env variable or manifest `planner.*` key that names a model still wins over the card; the API reports it in
 `overridden_by`. Per-language model options stay as they are.
+
+## Mandatory card
+
+Every robot with cards has the card `vlm` (`dm.main_card`). `llm` is its old name and answers as an alias (the core adds it
+to the declared card; the aliases of the card are listed once, never as a second card in `GET /ai/cards`). **No AI server
+comes from anywhere else**:
+
+* a missing, fully disabled or modelless `vlm` card is a warning at start (`[ai_cards] WARNING: ...`) and in
+  `GET /ai/cards` (`problems: [str]`); `ai('vlm')` then raises `CardNotConfigured` ("AI card 'vlm' is not configured:
+  add card vlm in the AI panel"), as `ai(name)` does for any card;
+* no fallback: the planner does not take an older active LLM connection, `get_client('llm')` is the `vlm` card or `None`, and
+  `stt_client()` is the connection asked for or the `stt` card, never "the first speech connection".
+
+The TCP `vlms` connection (robot-mic Whisper) is not a card and stays a connection: `utils.transcribe` uses it for the
+robot's own microphone when a robot has no `stt` card.
+
+* A robot whose `AI_CARDS` still declares `llm` (and not `vlm`) is accepted: the declaration is taken as `vlm` (with the alias
+  `llm`) and `problems` holds one line "rename it 'vlm'".
+* A location that has a `vlms` card called `llm` and none called `vlm`: at the start that card is renamed `vlm` and keeps
+  `llm` as an alias (its lines are untouched). A location that has BOTH cards keeps both: a real connection wins over an
+  alias, so `ai('llm')` is that card, while the planner and every default ask `vlm`. An older `llm`-type connection becomes
+  the card `vlm` (id and `llm` as aliases), as in "Migration".
 
 ## What a robot declares
 
@@ -49,7 +71,7 @@ An env variable or manifest `planner.*` key that names a model still wins over t
 
 ```python
 AI_CARDS = {
-    "llm": {"kind": "vlms", "servers": [{"provider": "ollama", "url": "http://127.0.0.1:11434", "model": "..."}]},
+    "vlm": {"kind": "vlms", "servers": [{"provider": "ollama", "url": "http://127.0.0.1:11434", "model": "..."}]},
     "detector": {"kind": "visions", "skills": ["find", "pick"],
                  "servers": [{"url": "http://127.0.0.1:11435", "model": "grounded-sam"}]},
 }
@@ -59,7 +81,7 @@ At start a declared card that does not exist is created with these lines. A card
 created again (it is listed as missing, with a "create" action). The location keeps that in `ai_cards.json`
 (`{"dismissed": ["detector"]}`), copied between locations like `connections.json`. A declared card may also give
 `aliases` (older ids it answers to). A robot that declares nothing gets
-nothing; the core holds no model name or address (the locked `llm` card then shows as not configured).
+nothing; the core holds no model name or address (the mandatory `vlm` card then shows as not configured).
 
 ## Calling a card
 
@@ -81,7 +103,7 @@ wins over the line's.
 
 `vlms`: `.chat(...)` (as the pool client today); `voices`: `.transcribe(...)`; `vlas`: `.post(path, json)`.
 `.post()` sends the line's model unless the body names one, and returns the decoded JSON. A line is also left on any
-other error of a call (a superset of the rule above). A step card that does not exist (`ai("understand")`) gives `llm`. The planner takes the first healthy line at the
+other error of a call (a superset of the rule above). A step card that does not exist (`ai("understand")`) gives `vlm`. The planner takes the first healthy line at the
 start of each run and keeps it for that run.
 
 ## Migration (once per location)
@@ -89,7 +111,7 @@ start of each run and keeps it for that run.
 At the first start of an opted-in robot on a location; `ai_cards.json` then holds `"migrated": true` and no later start
 merges again, so a card the user deleted or renamed stays so.
 
-* No `llm` card: the active LLM connection (else the first) becomes `llm` and its old id an alias. The servers of the
+* No main card (`vlm`, or `llm` for a robot not converted): the active LLM connection (else the first) becomes it, its old id and `llm` aliases. The servers of the
   other LLM connections are appended as **disabled** lines; those connections stay as they are, under their own ids.
   No cloud line becomes enabled by itself.
 * No `stt` card and a `voices` / `stt` connection exists: the same (not when `stt` is dismissed).

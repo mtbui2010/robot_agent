@@ -4,7 +4,7 @@
 Without AI role cards (a robot that declares no ``AI_CARDS``): every enabled server of the ``vlms`` and ``voices``
 connections; ``cards`` and ``all_lines`` are not read.
 
-With them, what is warmed: line 1 (the first enabled line) of every card of the chosen kinds; ``all_lines`` adds the reserve lines,
+With them, what is warmed: line 1 (the first enabled line) of every CARD of the chosen kinds (an older connection beside them is not one); ``all_lines`` adds the reserve lines,
 ``cards`` picks cards by name. A ``visions`` or ``vlas`` line with no model has nothing to load. It is the fallback of a
 robot without a saved ``warmup_servers`` of its own (core/skill_registry.py CORE_SKILLS).
 
@@ -55,9 +55,16 @@ def _names(raw: Any) -> list:
 
 
 # ── what to load (reads the configuration, calls no server) ──────────────────
+def _card_pools(devices: Any) -> list:
+    """``devices.pools()`` of the cards only: an older connection (``visionserve``, ``llm``, ...) that is left in the
+    location is not a card and is not warmed."""
+    ids = {e.id for e in devices.card_entries()} if hasattr(devices, 'card_entries') else None
+    return [row for row in devices.pools() if ids is None or row[1] in ids]
+
+
 def _chosen(devices: Any, kinds: Any, cards: Any) -> tuple:
     """(kinds asked for, [(kind, card name, pool)]) of the call; ValueError says what cannot be read."""
-    pools, names = devices.pools(), _names(cards)
+    pools, names = _card_pools(devices), _names(cards)
     if not names:
         want = parse_kinds(kinds)
         return want, [row for row in pools if row[0] in want]
@@ -72,19 +79,21 @@ def _chosen(devices: Any, kinds: Any, cards: Any) -> tuple:
     return want, [row for row in picked if row[0] in want]
 
 
-def _lines(kind: str, pool: Any, all_lines: bool) -> list:
-    """The line numbers of one card that have something to load."""
+def _lines(kind: str, pool: Any, all_lines: bool, models: Any = ()) -> list:
+    """The line numbers of one card that have something to load (a ``visions`` line with no model has, when the robot
+    names the *models* its skills ask for)."""
     wanted = pool.enabled() if all_lines else pool.enabled()[:1]
-    return [i for i in wanted if kind not in MODEL_KINDS or pool.servers[i].get('model')]
+    nameless = kind == 'visions' and models
+    return [i for i in wanted if kind not in MODEL_KINDS or pool.servers[i].get('model') or nameless]
 
 
 # ── loading ──────────────────────────────────────────────────────────────────
 def _warm_line(job: tuple) -> dict:
     """Load one line of a connection: its row of the result."""
-    kind, pool, i, named = job
+    kind, pool, i, named, models = job
     model, started, error = str(pool.servers[i].get('model') or ''), time.time(), ''
     try:
-        pool.warm(i, [model] if kind == 'visions' else ())
+        pool.warm(i, ([model] if model else list(models)) if kind == 'visions' else ())
     except Exception as e:                                  # down, or it does not know the model
         error = pool.state[i].error or str(e)[:120]
     label = pool.label(i)
@@ -124,15 +133,15 @@ def _part(kind: str, result: dict) -> str:
     return text
 
 
-def _jobs(devices: Any, kinds: Any, cards: Any, all_lines: Any) -> tuple:
+def _jobs(devices: Any, kinds: Any, cards: Any, all_lines: Any, models: Any = ()) -> tuple:
     """(kinds asked for, [(kind, pool, line, name the model in the row)]); ValueError says what cannot be read."""
     if not getattr(devices, 'cards_on', False):
         want = parse_kinds(kinds)
-        return want, [(kind, pool, i, False) for kind, _, pool in devices.pools()
+        return want, [(kind, pool, i, False, ()) for kind, _, pool in devices.pools()
                       if kind in CONNECTION_KINDS and kind in want for i in pool.enabled()]
     want, chosen = _chosen(devices, kinds, cards)
     every = str(all_lines).strip().lower() in ('1', 'true', 'yes', 'on')    # a plan passes text
-    return want, [(kind, pool, i, True) for kind, _, pool in chosen for i in _lines(kind, pool, every)]
+    return want, [(kind, pool, i, True, models) for kind, _, pool in chosen for i in _lines(kind, pool, every, models)]
 
 
 def _result(want: tuple, rows: dict) -> dict:
@@ -147,13 +156,14 @@ def _result(want: tuple, rows: dict) -> dict:
 
 
 @exception_handler
-def warmup_servers(node=None, kinds=None, cards=None, all_lines=False, **kwargs):
+def warmup_servers(node=None, kinds=None, cards=None, all_lines=False, vision_models=(), **kwargs):
     """Warm the AI servers at once (with AI role cards: the cards). ``kinds``: a list or 'a, b' text of vlms / visions / voices / vlas (not given =
-    vlms, visions, voices); ``cards``: card names; ``all_lines``: the reserve lines too. isdone False only when every
+    vlms, visions, voices); ``cards``: card names; ``all_lines``: the reserve lines too; ``vision_models``: what a robot
+    package passes for the ``visions`` lines that name no model (its skills name one per use). isdone False only when every
     server of some kind failed, or the call cannot be read."""
     from ..state import current
     try:
-        want, jobs = _jobs(current().dm, kinds, cards, all_lines)
+        want, jobs = _jobs(current().dm, kinds, cards, all_lines, vision_models)
     except ValueError as e:
         return {'isdone': False, 'level': 'error', 'kinds': {}, 'skipped': {}, 'msg': f'warmup_servers: {e}'}
     result = _result(want, _warm(jobs))

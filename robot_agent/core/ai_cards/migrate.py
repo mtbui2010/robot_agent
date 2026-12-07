@@ -7,7 +7,7 @@ from __future__ import annotations
 from typing import Optional
 
 from ...connect import pool as _pool
-from .names import KINDS, MAIN_LLM, SPEECH_CARD, STEP_CARDS, valid_name
+from .names import KINDS, LEGACY_MAIN, LOCKED_CARDS, MAIN_LLM, SPEECH_CARD, STEP_CARDS, valid_name
 
 
 def ident(item: dict) -> str:
@@ -87,7 +87,7 @@ def _role_card(items: list, name: str, entry: dict) -> Optional[dict]:
         return None
     kind, model = entry.get('kind'), str(entry.get('model') or '').strip()
     source = find_item(items, str(entry.get('connection') or '').strip())
-    if not valid_name(name) or name in (MAIN_LLM, SPEECH_CARD):
+    if not valid_name(name) or name in (*LOCKED_CARDS, SPEECH_CARD):
         raise ValueError('the role name cannot be a new card name')
     if kind not in KINDS or not model or source is None:
         raise ValueError('it needs a kind, a model and an existing connection')
@@ -135,7 +135,8 @@ def _merged_card(card: str, kind: str, main: dict, others: list) -> dict:
             if _line_key(s) not in seen:
                 seen.add(_line_key(s))
                 lines.append(dict(s, enabled=False))       # a reserve the user may switch on: never by itself
-    old = [a for a in dict.fromkeys([ident(main), *aliases_of(main)]) if a and a != card]
+    named = [ident(main), *aliases_of(main), *([LEGACY_MAIN] if card == MAIN_LLM else [])]   # `llm` always still answers
+    old = [a for a in dict.fromkeys(named) if a and a != card]
     config = {'agent_name': card, 'servers': lines, 'aliases': old}
     if (main.get('config') or {}).get('cooldown_sec'):
         config['cooldown_sec'] = main['config']['cooldown_sec']
@@ -186,9 +187,20 @@ def _merge_into(items: list, card: str, kind: str, keep: set) -> list:
     return [merged if it is main else it for it in items]
 
 
-def merge_llm(items: list, keep: set) -> list:
-    """*keep*: ids that are cards of their own (the robot's declared cards, former roles)."""
-    return _merge_into(items, MAIN_LLM, 'vlms', set(keep) - {MAIN_LLM})
+def rename_old_main(items: list) -> list:
+    """A location with a ``vlms`` card called ``llm`` and none called ``vlm``: that card is the main card now; ``llm``
+    stays an alias. Two cards (``llm`` and ``vlm``) are left as they are: a real connection wins over an alias."""
+    old = next((it for it in items if ident(it) == LEGACY_MAIN and it.get('type') == 'vlms'), None)
+    if old is None or any(ident(it) == MAIN_LLM for it in items):
+        return list(items)
+    config = dict(old.get('config') or {}, agent_name=MAIN_LLM)
+    config['aliases'] = list(dict.fromkeys([*aliases_of(old), LEGACY_MAIN]))
+    return [dict(old, name=MAIN_LLM, config=config) if it is old else it for it in items]
+
+
+def merge_llm(items: list, keep: set, main: str = MAIN_LLM) -> list:
+    """*keep*: ids that are cards of their own (the robot's declared cards, former roles); *main*: the card to make."""
+    return _merge_into(items, main, 'vlms', set(keep) - {main})
 
 
 def merge_speech(items: list, keep: set) -> list:

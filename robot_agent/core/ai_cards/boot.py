@@ -70,7 +70,7 @@ def prepare(items: list, robot_pkg: str, location_dir: Path) -> Optional[list]:
         print(f'[ai_cards] {D.STATE_FILE} cannot be read: the connections are left as they are')
         return None
     declared, gone = D.declared_cards(robot_pkg), set(state.get('dismissed') or [])
-    out = migrate.role_cards(items, _saved_roles(location_dir), gone)
+    out = migrate.rename_old_main(migrate.role_cards(items, _saved_roles(location_dir), gone))
     made = {migrate.ident(it) for it in out[len(items):]}
     if not state.get('migrated'):
         keep = made | set(declared)

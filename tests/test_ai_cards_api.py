@@ -49,9 +49,9 @@ def cards(client):
 def test_a_card_lists_its_lines_with_their_state(api):
     client, _ = api([llm_item('ollama', active=True)])
     got = cards(client)
-    assert list(got) == ['llm', 'detector']
-    assert set(got['llm']) == CARD_KEYS and set(got['llm']['servers'][0]) == LINE_KEYS
-    assert (got['llm']['kind'], got['llm']['locked'], got['llm']['aliases']) == ('vlms', True, ['ollama'])
+    assert list(got) == ['vlm', 'detector']
+    assert set(got['vlm']) == CARD_KEYS and set(got['vlm']['servers'][0]) == LINE_KEYS
+    assert (got['vlm']['kind'], got['vlm']['locked'], got['vlm']['aliases']) == ('vlms', True, ['ollama', 'llm'])
     assert (got['detector']['skills'], got['detector']['locked'], got['detector']['level']) == (
         ['find', 'pick'], False, 'unknown')
     assert got['detector']['servers'][0]['model'] == 'det-a' and got['detector']['using'] is None
@@ -59,7 +59,7 @@ def test_a_card_lists_its_lines_with_their_state(api):
 
 def test_the_locked_card_is_listed_before_it_exists(api):
     client, _ = api([])
-    got = cards(client)['llm']
+    got = cards(client)['vlm']
     assert (got['servers'], got['level'], got['locked'], got['kind']) == ([], 'error', True, 'vlms')
 
 
@@ -93,10 +93,10 @@ def test_put_creates_renames_and_replaces(api, tmp_path):
     ('mine', {'kind': 'visions', 'servers': [{'url': 'fake-vision:2'}]}, 'http'),
     ('mine', {'kind': 'vlms', 'servers': [{'provider': 'openai', 'model': 'm', 'api_key_env': 'sk-123'}]}, 'variable'),
     ('mine', {'kind': 'vlms', 'servers': [{'url': LLM, 'num_ctx': 'many'}]}, 'num_ctx'),
-    ('llm', {'kind': 'visions', 'servers': [{'url': VISION}]}, 'vlms'),
+    ('vlm', {'kind': 'visions', 'servers': [{'url': VISION}]}, 'vlms'),
     ('stt', {'kind': 'vlms', 'servers': [{'url': LLM}]}, 'voices'),
-    ('llm', {'kind': 'vlms', 'servers': [{'url': LLM}], 'new_name': 'brain'}, 'locked'),
-    ('detector', {'kind': 'visions', 'servers': [{'url': VISION}], 'new_name': 'llm'}, 'already'),
+    ('vlm', {'kind': 'vlms', 'servers': [{'url': LLM}], 'new_name': 'brain'}, 'locked'),
+    ('detector', {'kind': 'visions', 'servers': [{'url': VISION}], 'new_name': 'vlm'}, 'already'),
 ])
 def test_put_refuses_with_a_sentence(api, name, body, why):
     client, _ = api([llm_item('ollama', active=True),
@@ -139,12 +139,12 @@ def test_an_override_of_a_step_is_reported(api, monkeypatch):
     monkeypatch.setenv('ROBOT_AGENT_UNDERSTAND_MODEL', 'forced')
     got = cards(client)
     assert got['understand']['overridden_by'] == 'ROBOT_AGENT_UNDERSTAND_MODEL=forced'
-    assert got['translate']['overridden_by'] is None and got['llm']['overridden_by'] is None
+    assert got['translate']['overridden_by'] is None and got['vlm']['overridden_by'] is None
 
 
 def test_the_llm_set_by_the_api_is_reported_on_llm_and_plan(api):
     client, _ = api([llm_item('ollama', active=True)], llm_cfg={'name': 'llama', 'model': 'x'})
-    assert 'llm-config' in cards(client)['llm']['overridden_by']
+    assert 'llm-config' in cards(client)['vlm']['overridden_by']
 
 
 @pytest.mark.parametrize('kind, provider, reply, expect', [
@@ -190,11 +190,11 @@ def test_the_old_connects_calls_cannot_delete_or_rename_llm(api, monkeypatch):
     _, dm = api([llm_item('ollama', active=True)])
     import robot_agent.state as state_mod
     monkeypatch.setattr(devices, 'current', state_mod.current)
-    assert devices.remove_connect('llm')['ok'] is False
-    config = dict(dm.get_connect('llm').config, agent_name='brain')
-    assert 'locked' in devices.update_connect('llm', devices.UpdateConnectReq(name='brain', config=config))['error']
-    kept = devices.UpdateConnectReq(name='llm', config={'agent_name': 'llm', 'servers': [{'url': LLM2, 'model': 'b'}]})
-    assert devices.update_connect('llm', kept)['error'] == '' and dm.get_connect('ollama').id == 'llm'
+    assert devices.remove_connect('vlm')['ok'] is False
+    config = dict(dm.get_connect('vlm').config, agent_name='brain')
+    assert 'locked' in devices.update_connect('vlm', devices.UpdateConnectReq(name='brain', config=config))['error']
+    kept = devices.UpdateConnectReq(name='vlm', config={'agent_name': 'vlm', 'servers': [{'url': LLM2, 'model': 'b'}]})
+    assert devices.update_connect('vlm', kept)['error'] == '' and dm.get_connect('ollama').id == 'vlm'
 
 
 def test_get_then_put_keeps_every_stored_field_of_a_line(api, tmp_path):

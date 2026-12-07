@@ -7,7 +7,7 @@ from ..connect import codecs as _codecs
 from ..connect import legacy as _legacy
 from . import connect_secrets as _secrets
 from .typed_echo import without_typed
-from .ai_cards.names import LOCKED_CARDS, MAIN_LLM
+from .ai_cards.names import LOCKED_CARDS
 from .shared_json import SharedJson, keyed, merge_list
 
 # Persisted connections.json files may embed `from pyconnect...` snippets and
@@ -479,6 +479,12 @@ class DeviceManager:
         from .ai_cards import declared as _declared
         return _declared.opted_in(self.robot_pkg)
 
+    @property
+    def main_card(self) -> str:
+        """The mandatory card every step without a card of its own uses: ``vlm`` (``llm`` is its alias)."""
+        from .ai_cards.names import MAIN_LLM
+        return MAIN_LLM
+
     def resolve_id(self, name: str) -> str:
         """*name*, or the card that lists it as an alias (an older connection id). A real connection wins."""
         if name in self._connects or not self.cards_on:
@@ -500,7 +506,7 @@ class DeviceManager:
             return []
         with self._lock:
             cards = [e for e in self._connects.values() if e.type in POOL_KINDS]
-        return sorted(cards, key=lambda e: e.id != MAIN_LLM)
+        return sorted(cards, key=lambda e: e.id != self.main_card)
 
     def is_locked(self, cid: str) -> bool:
         entry = self._connects.get(cid)
@@ -532,17 +538,15 @@ class DeviceManager:
         return dict(item) if isinstance(item, dict) else None
 
     def stt_client(self, name: str | None = None):
-        """The speech-to-text client: connection `name`, else the `stt` card, else
-        the first speech connection; None when there is none."""
+        """The speech-to-text client: connection `name`, else the `stt` card; None when there is none. A robot without
+        cards takes the first speech connection; one with cards never does (no fallback)."""
         if not self.cards_on:
             return self._stt_without_cards(name)
         for wanted in (name, 'stt'):
             entry = self.get_connect(wanted) if wanted else None
             if entry is not None and entry.type in ('stt', 'voices') and entry.client is not None:
                 return entry.client
-        with self._lock:
-            return next((e.client for e in self._connects.values()
-                         if e.type in ('voices', 'stt') and e.client is not None), None)
+        return None
 
     def switchbots(self) -> list[dict]:
         """[{id, mac, loc, aliases, default}] of the configured SwitchBot connections."""
@@ -564,7 +568,7 @@ class DeviceManager:
         # Special alias: 'llm' resolves to whichever type='llm' entry is
         # marked active in its config. Falls back to the first connected llm
         # entry so legacy callers still get something usable.
-        if name == 'llm' and name not in self._connects:
+        if name == 'llm' and name not in self._connects and not self.cards_on:      # with cards: only the card or its alias
             llm_entries = [e for e in self._connects.values() if e.type in ('llm', 'vlms')]
             active = next((e for e in llm_entries if e.config.get('is_active')), None)
             if active is None:
@@ -573,19 +577,23 @@ class DeviceManager:
         entry = self.get_connect(name)
         return entry.client if entry is not None else None
 
-    def _llm_entry(self, card: str) -> Optional[ConnectEntry]:
-        """The vlms card *card*, else the ``llm`` card, else (a location with neither) the active LLM connection."""
-        for name in (card, MAIN_LLM):
+    def _llm_entry(self, card: Optional[str]) -> Optional[ConnectEntry]:
+        """The vlms card *card*, else the main card. A robot with cards has no other LLM (None); one without cards
+        uses its active LLM connection."""
+        main = self.main_card
+        for name in (card or main, main):
             entry = self.card_entry(name)
             if entry is not None and entry.type == 'vlms' and entry.pool is not None and (
-                    name == MAIN_LLM or entry.pool.enabled()):
+                    name == main or entry.pool.enabled()):
                 return entry
+        if self.cards_on:                                   # no fallback to an older connection
+            return None
         llm_entries = [e for e in self._connects.values() if e.type in ('llm', 'vlms')]
         active = next((e for e in llm_entries if e.config.get('is_active')), None)
         return active or next((e for e in llm_entries if e.connected), None)
 
-    def active_llm_config(self, card: str = MAIN_LLM) -> dict:
-        """The LLM config of the card *card* (``llm`` when the location has no such card), or ``{}``: what the planner
+    def active_llm_config(self, card: Optional[str] = None) -> dict:
+        """The LLM config of the card *card* (the main card when the location has no such card), or ``{}``: what the planner
         runs on when no explicit ``_llm_cfg`` was set. It lives in ``connections.json``, so it survives a restart."""
         active = self._llm_entry(card)
         if active is None:
@@ -611,7 +619,7 @@ class DeviceManager:
         return {k: v for k, v in active.config.items() if k not in _INTERNAL}
 
     def note_planner_call(self, url: str, model: str, sec: float, error: Optional[Exception] = None) -> None:
-        """The SAGE planner talked to Ollama itself: record it on the card line it used (``plan``, else ``llm``)."""
+        """The SAGE planner talked to Ollama itself: record it on the card line it used (``plan``, else the main card)."""
         entry = self._llm_entry('plan') if self.cards_on else None
         if entry is not None and entry.type == 'vlms' and entry.pool is not None:
             entry.pool.note_direct(url, model, sec, error)
@@ -887,6 +895,9 @@ class DeviceManager:
         if self.cards_on:
             from .ai_cards import keys as _keys
             _keys.load_keys(self)                    # keys pasted in a card survive a restart
+            from .ai_cards import problems as _problems
+            for problem in _problems.card_problems(self):           # the mandatory card is checked like every start
+                print(f'[ai_cards] WARNING: {problem}')
 
     def _to_dict(self, e: ConnectEntry) -> dict:
         return {

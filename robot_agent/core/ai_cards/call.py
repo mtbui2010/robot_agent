@@ -6,7 +6,7 @@ from __future__ import annotations
 from typing import Any, Optional
 
 from ...connect.safe_url import shown_url
-from .names import MAIN_LLM, STEP_CARDS
+from .names import STEP_CARDS
 
 
 class CardError(ValueError):
@@ -91,10 +91,10 @@ class Card:
 
 
 def _entry(dm: Any, name: str):
-    """The connection that is the card *name* (an alias counts); a missing step card is ``llm``."""
+    """The connection that is the card *name* (an alias counts); a missing step card is the main card."""
     found = dm.card_entry(name)
     if found is None and name in STEP_CARDS:
-        found = dm.card_entry(MAIN_LLM)
+        found = dm.card_entry(dm.main_card)
     return found
 
 
@@ -103,7 +103,7 @@ def ai(name: str, kind: Optional[str] = None) -> Card:
     from ...state import current
     entry = _entry(current().dm, name)
     if entry is None:
-        raise CardNotConfigured(f"AI card '{name}' is not configured (add it in the Connections panel)")
+        raise CardNotConfigured(f"AI card '{name}' is not configured: add card {name} in the AI panel")
     if kind is not None and entry.type != kind:
         raise CardError(f"AI card '{name}' is a {entry.type} card, not {kind}")
     if entry.pool is None:

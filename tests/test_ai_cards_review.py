@@ -16,7 +16,7 @@ from robot_agent.core import warmup
 from robot_agent.core.ai_cards import CardError, ai, step_llm
 
 LLM3 = 'http://fake-llm-3:1'
-DECLARED = {'llm': {'kind': 'vlms', 'servers': [{'provider': 'ollama', 'url': LLM3, 'model': 'declared-chat'}]},
+DECLARED = {'vlm': {'kind': 'vlms', 'servers': [{'provider': 'ollama', 'url': LLM3, 'model': 'declared-chat'}]},
             'stt': {'kind': 'voices', 'servers': [{'url': VOICE + '8', 'model': 'declared-ear'}]}}
 ROLES = {'SERVER_CONFIGS': {'detector': {'kind': 'visions', 'connection': 'vision', 'model': 'det-a'}}}
 KEYED = {'type': 'llm', 'name': 'gpt', 'config': {'name': 'chatgpt', 'agent_name': 'gpt', 'api_key': 'k',
@@ -51,7 +51,7 @@ def test_without_ai_cards_nothing_is_migrated_written_locked_or_aliased(monkeypa
     assert (tmp_path / 'skill_configs_override.json').read_bytes() == before
     assert not (tmp_path / 'ai_cards.json').exists()
     assert dm.card_entry('translate') is None and step_llm(dm, 'translate') is None and dm.card_entries() == []
-    assert dm.is_locked('llm') is False and dm.get_connect('vlm') is None
+    assert dm.is_locked('vlm') is False and dm.get_connect('vlm') is None
     assert 'card' not in dm.active_llm_config()
     dm.remove_connect('translate')
     assert not (tmp_path / 'ai_cards.json').exists()
@@ -137,11 +137,11 @@ def test_the_migration_skips_a_dismissed_name_and_a_card(monkeypatch, tmp_path):
 def test_a_declared_llm_never_takes_over_from_a_connection_that_cannot_move(monkeypatch, tmp_path, capsys):
     declare(monkeypatch, DECLARED)
     dm = start(monkeypatch, location(tmp_path, [KEYED]))
-    assert 'llm' not in saved(tmp_path) and 'stt' in saved(tmp_path)
-    assert dm.active_llm_config()['model'] == 'cloud-m'
+    assert 'vlm' not in saved(tmp_path) and 'stt' in saved(tmp_path)
+    assert dm.active_llm_config() == {}                 # a key-holding connection cannot become the card: no fallback to it
     assert 'API key' in capsys.readouterr().out
     start(monkeypatch, tmp_path)
-    assert 'llm' not in saved(tmp_path)
+    assert 'vlm' not in saved(tmp_path)
 
 
 # ── 4: the other connections keep their own server ───────────────────
@@ -150,8 +150,8 @@ def test_only_the_main_connection_is_moved(monkeypatch, tmp_path):
     original = json.loads(json.dumps(items[0]))
     dm = start(monkeypatch, location(tmp_path, items))
     got = saved(tmp_path)
-    assert got['first'] == original and got['llm']['config']['aliases'] == ['ollama']
-    assert [(s['url'], s['enabled']) for s in got['llm']['config']['servers']] == [(LLM, True), (LLM2, False)]
+    assert got['first'] == original and got['vlm']['config']['aliases'] == ['ollama', 'llm']
+    assert [(s['url'], s['enabled']) for s in got['vlm']['config']['servers']] == [(LLM, True), (LLM2, False)]
     assert (dm.get_connect('first').id, dm.get_connect('first').config['url']) == ('first', LLM2)
 
 

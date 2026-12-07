@@ -72,7 +72,7 @@ def _card_llm(llm_cfg: dict | None):
         from robot_agent.state import current
         from robot_agent.core.ai_cards import step_llm
         dm = current().dm
-        card = step_llm(dm, 'translate') or step_llm(dm, 'llm')
+        card = step_llm(dm, 'translate') or step_llm(dm, getattr(dm, 'main_card', 'vlm'))   # the main card, never another connection
         if card is not None:
             return card
         cfg = dm.active_llm_config()

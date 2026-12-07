@@ -54,7 +54,7 @@ def cards(**clients):
     return types.SimpleNamespace(card_entry=card_entry, _ros_node=None)
 
 
-def two_lines(cid='llm', model='chat'):
+def two_lines(cid='vlm', model='chat'):
     return card_item(cid, 'vlms', {'url': LLM, 'model': model + '-a'}, {'url': LLM2, 'model': model + '-b'})
 
 
@@ -76,7 +76,7 @@ def test_the_plan_card_gives_the_planner_its_line(servers, monkeypatch, tmp_path
     dm = start(monkeypatch, location(tmp_path, [two_lines(), two_lines('plan', 'planner')]))
     ua = UnifiedAgent(skill_registry=None, device_manager=dm)
     agent_cfg = ua.effective_llm_cfg()
-    assert agent_cfg['connection'] == 'llm'
+    assert agent_cfg['connection'] == 'vlm'
     assert step_models.plan_cfg(ua, agent_cfg) == dict(agent_cfg, connection='plan', model='planner-a')
     dm.remove_connect('plan')
     assert step_models.plan_cfg(ua, agent_cfg) is agent_cfg
@@ -100,7 +100,7 @@ def test_a_closed_loop_reads_its_planner_line_at_each_run(make_assist, env, agen
     ua = UnifiedAgent(skill_registry=FakeSkillRegistry(FakeRobot(env, {})), device_manager=dm)
     first = AssistLoop(ua, emit=None, log_dir=str(tmp_path))
     assert (first.cfg['model'], first.cfg['host']) == ('planner-a', LLM)
-    assert first._planner_cfg()['llm_cfg']['connection'] == 'plan' and first._llm_cfg['connection'] == 'llm'
+    assert first._planner_cfg()['llm_cfg']['connection'] == 'plan' and first._llm_cfg['connection'] == 'vlm'
     dm.add_connect('vlms', 'plan', {'agent_name': 'plan', 'servers': [{'url': LLM2, 'model': 'new'}]})
     assert AssistLoop(ua, emit=None, log_dir=str(tmp_path)).cfg['model'] == 'new'
     assert first.cfg['model'] == 'planner-a'                     # the run keeps its line
@@ -110,7 +110,7 @@ def test_a_closed_loop_reads_its_planner_line_at_each_run(make_assist, env, agen
 def test_translate_sees_a_changed_card(servers, monkeypatch, tmp_path):
     dm = start(monkeypatch, location(tmp_path, [card_item('llm', 'vlms', {'url': LLM, 'model': 'm'})]))
     assert utils.translate('x', 'english') == f'answer of {LLM}/api/chat'
-    dm.add_connect('vlms', 'llm', {'agent_name': 'llm', 'servers': [{'url': LLM2, 'model': 'm'}]})
+    dm.add_connect('vlms', 'vlm', {'agent_name': 'vlm', 'servers': [{'url': LLM2, 'model': 'm'}]})
     assert utils.translate('x', 'english') == f'answer of {LLM2}/api/chat'
     dm.add_connect('vlms', 'translate', {'agent_name': 'translate', 'servers': [{'url': LLM, 'model': 't'}]})
     assert utils.translate('x', 'english') == f'answer of {LLM}/api/chat'
@@ -156,7 +156,7 @@ def test_a_named_understand_model_wins_over_the_card(make_assist, built, monkeyp
 
 
 def test_a_model_named_outside_the_cards_is_not_swallowed_by_the_card_pool(built):
-    got = step_models.direct_cfg({'name': 'pool', 'card': True, 'connection': 'llm', 'url': LLM, 'model': 'card',
+    got = step_models.direct_cfg({'name': 'pool', 'card': True, 'connection': 'vlm', 'url': LLM, 'model': 'card',
                                   'num_ctx': 4}, model='x')
     assert got == {'name': 'llama', 'url': LLM, 'model': 'x', 'num_ctx': 4}
     assert step_models.direct_cfg({'name': 'fake', 'model': 'a'}, model='x') == {'name': 'fake', 'model': 'x'}

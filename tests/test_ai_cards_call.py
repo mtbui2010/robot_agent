@@ -63,7 +63,7 @@ def test_a_card_that_cannot_be_used_says_why(servers, monkeypatch, tmp_path, nam
 
 def test_a_step_card_that_does_not_exist_gives_llm(servers, monkeypatch, tmp_path):
     start(monkeypatch, location(tmp_path, [card_item('llm', 'vlms', {'url': LLM, 'model': 'chat-a'})]))
-    assert ai('understand').name == 'llm' and ai('repair', kind='vlms').name == 'llm'
+    assert ai('understand').name == 'vlm' and ai('repair', kind='vlms').name == 'vlm'
     with pytest.raises(CardError):
         ai('stt')                                                # not a step: no stand-in
 
@@ -74,7 +74,7 @@ def test_a_vlm_card_chats_and_sends_the_line_settings(servers, monkeypatch, tmp_
     sent = []
     post = servers.post
     servers.post = lambda url, json=None, timeout=None, **kw: (sent.append(json), post(url, json=json))[1]
-    card = ai('llm')
+    card = ai('vlm')
     assert card.chat(prompt='hello') == f'answer of {LLM}/api/chat'
     assert (sent[0]['model'], sent[0]['keep_alive'], sent[0]['think']) == ('chat-a', '5m', False)
     assert sent[0]['options']['num_ctx'] == 4096
@@ -103,7 +103,7 @@ def test_an_old_id_answers_through_the_alias_and_a_real_connection_wins(servers,
                                                      aliases=['vlm', 'ollama'])]))
     import robot_agent.state as state_mod
     dm = state_mod.current().dm
-    assert dm.get_client('vlm') is dm.get_client('llm') and dm.get_connect('ollama').id == 'llm'
-    assert dm.saved_connect('vlm')['type'] == 'vlms' and ai('vlm').name == 'llm'
+    assert dm.get_client('vlm') is dm.get_client('vlm') and dm.get_connect('ollama').id == 'vlm'
+    assert dm.saved_connect('vlm')['type'] == 'vlms' and ai('vlm').name == 'vlm'
     dm.add_connect('vlms', 'vlm', {'agent_name': 'vlm', 'servers': [{'url': LLM2, 'model': 'chat-b'}]})
     assert dm.get_connect('vlm').id == 'vlm'

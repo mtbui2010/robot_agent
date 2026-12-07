@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "robot_agent"
-version = "0.3.0"
+version = "0.3.1"
 # Core: the FastAPI runtime + the connect layer's always-on pieces.
 # `msgpack` is technically optional (serde falls back to pickle) but every
 # deployment wants it — pickle over the wire is slower and unsafe across hosts.

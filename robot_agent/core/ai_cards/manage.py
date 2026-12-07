@@ -11,7 +11,8 @@ from .. import secret_keep, secret_views
 from . import declared as D
 from . import keys as K
 from . import models
-from .names import KINDS, LOCKED_CARDS, MAIN_LLM, RESERVED_KINDS, valid_name
+from . import problems
+from .names import KINDS, LEGACY_MAIN, LOCKED_CARDS, MAIN_LLM, RESERVED_KINDS, valid_name
 
 LINE_KEYS = ('url', 'model', 'provider', 'api_key_env', 'enabled', 'num_ctx', 'keep_alive', 'timeout', 'think')
 VIEW_KEYS = ('status', 'error', 'last_sec', 'key_set')  # runtime state: shown, never saved
@@ -63,7 +64,7 @@ def _named_by(key: str, planner: dict) -> Optional[str]:
 
 def overridden_by(name: str, planner: dict, llm_set: bool) -> Optional[str]:
     """What names this step's model instead of the card, or None."""
-    if name in (MAIN_LLM, 'plan'):
+    if name in (*LOCKED_CARDS, 'plan'):
         return 'the LLM set with /agent/llm-config' if llm_set else None
     key = OVERRIDE_KEYS.get(name)
     if key is None:
@@ -85,17 +86,18 @@ def _card_view(name: str, kind: str, declared: dict, over: Optional[str], entry:
 
 
 def list_cards(dm: Any, llm_set: bool = False) -> dict:
-    """``{cards: [Card], missing: [{name, kind, skills, servers}]}``."""
+    """``{cards: [Card], missing: [{name, kind, skills, servers}], problems: [str]}``."""
     declared, planner = dm.declared_cards(), _manifest_planner(dm.robot_pkg)
     entries = dm.card_entries()
     cards = [_card_view(e.id, e.type, declared, overridden_by(e.id, planner, llm_set), e) for e in entries]
-    have = {e.id for e in entries}
-    if MAIN_LLM not in have:                                # the locked card is shown before it exists
-        cards.insert(0, _card_view(MAIN_LLM, 'vlms', declared, overridden_by(MAIN_LLM, planner, llm_set)))
+    have = {e.id for e in entries} | {a for e in entries for a in (e.config.get('aliases') or [])}   # an alias is a card too
+    main = dm.main_card
+    if main not in have:                                    # the mandatory card is shown before it exists
+        cards.insert(0, _card_view(main, 'vlms', declared, overridden_by(main, planner, llm_set)))
     missing = [{'name': name, 'kind': card['kind'], 'skills': list(card['skills']),
                 'servers': [_line_view(s, None, card['kind']) for s in card['servers']]}
                for name, card in declared.items() if name not in have]
-    return {'cards': cards, 'missing': missing}
+    return {'cards': cards, 'missing': missing, 'problems': problems.card_problems(dm)}
 
 
 # ── writing ──────────────────────────────────────────────────────────────────
@@ -141,7 +143,7 @@ def _clean_line(kind: str, raw: Any) -> dict:
 def _name_error(dm: Any, name: str, new_name: str, kind: str) -> str:
     entry = dm.card_entry(name)
     exists = entry is not None and entry.id == name
-    if new_name != name and name in LOCKED_CARDS:
+    if new_name != name and dm.resolve_id(name) in LOCKED_CARDS:
         return f"'{name}' is locked: it cannot be renamed"
     if (new_name != name or not exists) and not valid_name(new_name):
         return 'the name must be 1 to 40 characters of a-z, 0-9, _ and -'
@@ -200,7 +202,7 @@ def put_card(dm: Any, name: str, kind: str, servers: list, new_name: Optional[st
 @_locked_edit
 def delete_card(dm: Any, name: str) -> dict:
     """``{ok, error}``."""
-    if name in LOCKED_CARDS:
+    if dm.resolve_id(name) in LOCKED_CARDS:                 # also by its alias (`llm`)
         return {'ok': False, 'error': f"'{name}' is locked: edit its servers, it cannot be deleted"}
     entry = dm.card_entry(name)
     if entry is None or entry.id != name:
@@ -212,6 +214,7 @@ def delete_card(dm: Any, name: str) -> dict:
 @_locked_edit
 def restore_card(dm: Any, name: str) -> dict:
     """Create the missing declared card *name* from the robot's lines."""
+    name = MAIN_LLM if name == LEGACY_MAIN else name                  # the old name of the mandatory card
     card = dm.declared_cards().get(name)
     if card is None:
         return _done(name, 'name: the robot declares no card of that name')

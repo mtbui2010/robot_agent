@@ -12,7 +12,7 @@ from typing import Optional
 
 from ...connect import pool as _pool
 from ..shared_json import SharedJson
-from .names import KINDS, MAIN_LLM, RESERVED_KINDS, valid_name
+from .names import KINDS, LEGACY_MAIN, LOCKED_CARDS, MAIN_LLM, RESERVED_KINDS, valid_name
 
 STATE_FILE = 'ai_cards.json'
 _STATE_LOCK = threading.RLock()                 # one read-change-write of ai_cards.json at a time
@@ -34,15 +34,35 @@ def opted_in(robot_pkg: str) -> bool:
     return _raw(robot_pkg) is not None
 
 
+def uses_old_main_name(robot_pkg: str) -> bool:
+    """Does the robot declare the card ``llm`` (the old name of ``vlm``) and not ``vlm``? It is still accepted."""
+    names = (_raw(robot_pkg) or {}).keys()
+    return LEGACY_MAIN in names and MAIN_LLM not in names
+
+
+def main_card(robot_pkg: str) -> str:
+    """The name of the mandatory card of every robot with cards."""
+    return MAIN_LLM
+
+
 def declared_cards(robot_pkg: str) -> dict:
     """``{name: {kind, skills, aliases, servers}}`` of the robot, servers cleaned; {} when it declares none. A badly
     formed entry is left out with a message (a robot must still start)."""
     out = {}
-    for name, entry in (_raw(robot_pkg) or {}).items():
+    for name, entry in _spelled_vlm(_raw(robot_pkg) or {}).items():
         try:
             out[name] = _clean(name, entry)
         except (AttributeError, TypeError, ValueError) as e:
             print(f'[ai_cards] AI_CARDS[{name!r}] of {robot_pkg} is ignored: {e}')
+    return out
+
+
+def _spelled_vlm(raw: dict) -> dict:
+    """*raw* with the old declaration ``llm`` taken for ``vlm`` (``llm`` stays its alias); both declared: ``vlm`` wins."""
+    if LEGACY_MAIN not in raw:
+        return raw
+    out = {(MAIN_LLM if name == LEGACY_MAIN else name): entry for name, entry in raw.items()
+           if not (name == LEGACY_MAIN and MAIN_LLM in raw)}
     return out
 
 
@@ -53,7 +73,8 @@ def _clean(name: str, entry: dict) -> dict:
     if kind not in KINDS or RESERVED_KINDS.get(name, kind) != kind:
         raise ValueError(f'kind {kind!r} does not fit this card')
     return {'kind': kind, 'skills': [str(s) for s in entry.get('skills') or []],
-            'aliases': [str(a) for a in entry.get('aliases') or []],
+            'aliases': list(dict.fromkeys([str(a) for a in entry.get('aliases') or []]
+                                          + ([LEGACY_MAIN] if name == MAIN_LLM else []))),   # the mandatory card answers to its old name
             'servers': _pool.normalize_servers(kind, [dict(s) for s in entry.get('servers') or []])}
 
 
@@ -99,7 +120,7 @@ def dismissed(location_dir: Path) -> list:
 
 def dismiss(location_dir: Path, robot_pkg: str, name: str) -> None:
     """Remember that the user removed the declared card *name* (the locked card cannot be removed)."""
-    if name == MAIN_LLM or name not in declared_cards(robot_pkg):
+    if name in LOCKED_CARDS or name not in declared_cards(robot_pkg):
         return
 
     def add(state):
