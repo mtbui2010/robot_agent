@@ -56,11 +56,50 @@ def _rate(t) -> float:
     return round(float((len(t) - 1) / (t[-1] - t[0])), 1) if len(t) > 1 and t[-1] > t[0] else 0.0
 
 
+# ── what an episode says about its own body (meta.json); the one-arm layout is the default when it says nothing ──────────
+DEFAULT_ARM_JOINTS = 7        # one-arm default: state columns 0..6 are joints, column 7 is the gripper
+GRIPPER_WORD = 'gripper'      # a state column whose name has this word is a gripper, every other column an arm joint
+BODY_META_KEYS = ('robot_type', 'fps', 'camera_size', 'camera_rotate', 'action_streams', 'leader_offsets', 'body_joints')
+
+
+def _layout(meta: dict, width: int) -> tuple:
+    """(arm column indexes, gripper column indexes) of the state array: from the joint names the recorder saved, else the one-arm default."""
+    names = list(meta.get('joint_names') or [])
+    if len(names) == width and any(GRIPPER_WORD in n for n in names):            # names that match the array and tell the grippers apart
+        grip = [i for i, n in enumerate(names) if GRIPPER_WORD in n]
+        return [i for i in range(width) if i not in grip], grip
+    return list(range(min(DEFAULT_ARM_JOINTS, width))), [DEFAULT_ARM_JOINTS] if width > DEFAULT_ARM_JOINTS else []
+
+
+def _names_at(meta: dict, cols: list) -> list:
+    """The recorded names of the state columns ``cols`` (empty when the episode has no matching names)."""
+    names = list(meta.get('joint_names') or [])
+    return [names[i] for i in cols] if cols and max(cols) < len(names) else []
+
+
+def _size(text) -> list | None:
+    """[width, height] from '1280x720' (what the recorder writes) or a two-number list; None when it is neither."""
+    if isinstance(text, (list, tuple)) and len(text) == 2:
+        return [int(text[0]), int(text[1])]
+    w, _, h = str(text).lower().partition('x')
+    return [int(w), int(h)] if w.isdigit() and h.isdigit() else None
+
+
+def _leader_gripper_changes(meta: dict, z: dict) -> int:
+    """How often the gripper part (last column) of the declared action streams changed: the gripper command of an episode that has no ``gripper_cmd``."""
+    total = 0
+    for name in (meta.get('action_streams') or {}):
+        a = z.get(name)
+        if a is not None and a.ndim == 2 and len(a) > 1:
+            total += int((np.abs(np.diff(a[:, -1])) > 0.01).sum())
+    return total
+
+
 def summarise(meta: dict, z: dict) -> dict:
     """Numbers that tell a good episode from a bad one, and a suggested trim (the idle start and end)."""
     t0, dur = float(meta['started_at']), float(meta.get('duration_s') or 0)
     out: dict = {'duration_s': round(dur, 2), 'rates_hz': {}, 'max_gap_s': {}, 'warnings': []}
-    for k in ('state', 'action_servo', 'action_ref', 'gripper_cmd', *(meta.get('cameras') or {})):
+    for k in ('state', 'action_servo', 'action_ref', 'gripper_cmd', *(meta.get('action_streams') or {}), *(meta.get('cameras') or {})):
         t = z.get(f'{k}_t')
         if t is not None and len(t) > 1:
             out['rates_hz'][k] = _rate(t)
@@ -71,10 +110,11 @@ def summarise(meta: dict, z: dict) -> dict:
         return out
     tt = tt - t0
     dt = np.maximum(np.diff(tt), 1e-3)
-    speed = np.abs(np.diff(st[:, :7], axis=0)).sum(1) / dt
+    arm, _ = _layout(meta, st.shape[1])                                         # the joints of every arm, not the grippers
+    speed = np.abs(np.diff(st[:, arm], axis=0)).sum(1) / dt
     speed = np.convolve(speed, np.ones(10) / 10, mode='same')          # ~0.2 s at 50 Hz: a twitch is not movement
     moving = speed > MOVING_RAD_S
-    out.update(max_speed_rad_s=round(float(speed.max()), 3), path_rad=round(float(np.abs(np.diff(st[:, :7], axis=0)).sum()), 2),
+    out.update(max_speed_rad_s=round(float(speed.max()), 3), path_rad=round(float(np.abs(np.diff(st[:, arm], axis=0)).sum()), 2),
                moving_fraction=round(float(moving.mean()), 2))
     t1 = tt[1:]
     init = _init_moves(meta.get('events') or [], t1, moving, dur)             # Go to pose moves (teleop off): KEPT as the "go to the start pose" part of the episode
@@ -92,7 +132,7 @@ def summarise(meta: dict, z: dict) -> dict:
     else:
         out['warnings'].append('the arm never moved')
     g = z.get('gripper_cmd')
-    out['gripper_changes'] = int((np.abs(np.diff(g[:, 0])) > 0.01).sum()) if g is not None and len(g) > 1 else 0
+    out['gripper_changes'] = int((np.abs(np.diff(g[:, 0])) > 0.01).sum()) if g is not None and len(g) > 1 else _leader_gripper_changes(meta, z)   # no gripper command: the leader's
     if out['gripper_changes'] == 0:
         out['warnings'].append('the gripper command never changed')
     for cam in (meta.get('cameras') or {}):
@@ -233,12 +273,20 @@ def detail(raw_dir, day: str, ep: str, points: int = 400) -> dict:
     tt = z['state_t'] - t0
     idx = np.unique(np.linspace(0, len(tt) - 1, min(points, len(tt))).astype(int))
     grid = tt[idx]
-    series = {'t': np.round(grid, 3).tolist(), 'joints': np.round(z['state'][idx, :7].T, 4).tolist(), 'gripper': np.round(z['state'][idx, 7], 4).tolist()}
+    arm, grip = _layout(meta, z['state'].shape[1])
+    series = {'t': np.round(grid, 3).tolist(), 'joints': np.round(z['state'][idx][:, arm].T, 4).tolist(),
+              'gripper': np.round(z['state'][idx, grip[0]], 4).tolist() if grip else []}
+    if _names_at(meta, arm):                                                    # two-arm episodes: say which curve is which joint, and show every gripper
+        series.update(joint_names=_names_at(meta, arm), gripper_names=_names_at(meta, grip),
+                      grippers=[np.round(z['state'][idx, g], 4).tolist() for g in grip])
     if 'gripper_cmd' in z and len(z['gripper_cmd']):
         gi = np.clip(np.searchsorted(z['gripper_cmd_t'] - t0, grid, side='right') - 1, 0, len(z['gripper_cmd']) - 1)
         series['gripper_cmd'] = np.round(z['gripper_cmd'][gi, 0], 4).tolist()
-    cams = {c: {'frames': int(len(z[f'{c}_t'])), 'first_t': round(float(z[f'{c}_t'][0] - t0), 3)} for c in (meta.get('cameras') or {}) if f'{c}_t' in z}
-    return {**r, 'meta': {k: meta.get(k) for k in ('prompt', 'label', 'fields', 'robot', 'joint_names', 'cameras', 'events', 'started_at', 'ended_at')},
+    sizes = meta.get('camera_size') or {}
+    cams = {c: {'frames': int(len(z[f'{c}_t'])), 'first_t': round(float(z[f'{c}_t'][0] - t0), 3), **({'size': _size(sizes[c])} if _size(sizes.get(c)) else {})}
+            for c in (meta.get('cameras') or {}) if f'{c}_t' in z}
+    extra = {k: meta[k] for k in BODY_META_KEYS if k in meta}                   # the body facts the recorder wrote (only when it wrote them)
+    return {**r, 'meta': {**{k: meta.get(k) for k in ('prompt', 'label', 'fields', 'robot', 'joint_names', 'cameras', 'events', 'started_at', 'ended_at')}, **extra},
             'series': series, 'cameras': cams}
 
 
@@ -300,11 +348,34 @@ def delete_edit(raw_dir, day: str, ep: str) -> None:
 
 
 # ── the export manifest: what the export tool (on a machine with LeRobot) turns into a dataset ──────────────────────
-ACTIONS = ('future_state', 'servo', 'ref')
+ACTIONS = ('future_state', 'servo', 'ref', 'leader')      # leader = the leader arms' joint angles (two-arm episodes)
+LEADERS = ('filtered', 'raw')                            # which leader stream the action 'leader' reads
 
 
-def export_manifest(raw_dir, name: str, fps: int = 30, action: str = 'future_state', horizon_s: float = 0.3, labels=('success',), crop: dict = None, auto_trim: bool = True) -> dict:
-    """Write ``<data>/exports/<name>.json``: the episodes to include (not excluded, with an accepted label), each with its prompt and trim."""
+def _camera_facts(meta: dict) -> dict:
+    """{camera: {'size': [w, h]}} of one episode (an empty dict for a camera with no size hint)."""
+    sizes = meta.get('camera_size') or {}
+    return {c: ({'size': _size(sizes.get(c))} if _size(sizes.get(c)) else {}) for c in (meta.get('cameras') or {})}
+
+
+def _manifest_body(bodies: list, action: str) -> dict:
+    """The body keys of the manifest (``names``, ``cameras``, ``robot_type``) from the episodes' meta.json; {} for one-arm episodes that declare none.
+    Every episode must declare the same body (else one dataset would mix two shapes); action ``leader`` needs the recorded leader streams."""
+    if action == 'leader':
+        lacking = [i for i, m in bodies if not m.get('action_streams')]
+        if lacking:
+            raise EpisodeError(f'action leader needs episodes that recorded the leader streams; without: {", ".join(lacking[:6])}')
+    facts = [{'names': list(m.get('joint_names') or []), 'robot_type': m.get('robot_type') or '', 'cameras': _camera_facts(m)} for _, m in bodies if m.get('robot_type')]
+    if not facts:
+        return {}
+    if len(facts) != len(bodies) or any(f != facts[0] for f in facts):
+        raise EpisodeError('the chosen episodes differ in robot type, joint names or cameras (sizes): export them separately')
+    return {k: v for k, v in facts[0].items() if v}
+
+
+def export_manifest(raw_dir, name: str, fps: int = 30, action: str = 'future_state', horizon_s: float = 0.3, labels=('success',), crop: dict = None, auto_trim: bool = True, leader: str = 'filtered') -> dict:
+    """Write ``<data>/exports/<name>.json``: the episodes to include (not excluded, with an accepted label), each with its prompt and trim.
+    An episode that records its body (``robot_type`` in meta.json) also gives the manifest ``names``, ``cameras`` and ``robot_type``; action ``leader`` needs its ``action_streams``."""
     if not re.match(r'^[A-Za-z0-9_\-]{1,60}$', name or ''):
         raise EpisodeError('name: letters, digits, _ and - only')
     if not 1 <= int(fps) <= 120:
@@ -313,7 +384,9 @@ def export_manifest(raw_dir, name: str, fps: int = 30, action: str = 'future_sta
         raise EpisodeError(f'action: one of {ACTIONS}')
     if not 0 <= float(horizon_s) <= 3:
         raise EpisodeError('horizon_s must be 0..3')
-    eps, secs = [], 0.0
+    if leader not in LEADERS:
+        raise EpisodeError(f'leader: one of {LEADERS}')
+    eps, secs, bodies = [], 0.0, []
     for r in list_episodes(raw_dir)['episodes']:
         if 'error' in r:
             continue
@@ -326,6 +399,7 @@ def export_manifest(raw_dir, name: str, fps: int = 30, action: str = 'future_sta
         a = e.get('trim_start_s', sug[0] if sug else 0.0)
         b = e.get('trim_end_s', sug[1] if sug else dur)
         secs += b - a
+        bodies.append((r['id'], _load(episode_dir(raw_dir, r['day'], r['episode']))[0]))
         eps.append({'id': r['id'], 'prompt': r['prompt'], 'label': label, 'robot_mode': r.get('robot_mode'), 'trim_start_s': a, 'trim_end_s': b})
     if not eps:
         raise EpisodeError('no episode matches (check the labels and the excluded ones)')
@@ -333,7 +407,9 @@ def export_manifest(raw_dir, name: str, fps: int = 30, action: str = 'future_sta
         missing = [e['id'] for e in eps if not e['robot_mode']]
         if missing:
             raise EpisodeError(f'the crop depends on the robot mode and {len(missing)} episode(s) have none: {", ".join(missing[:6])}{" ..." if len(missing) > 6 else ""}. Set it in the episode\'s detail panel.')
-    manifest = {'version': 1, 'name': name, 'created_at': round(time.time(), 1), 'fps': int(fps), 'action': {'source': action, 'horizon_s': float(horizon_s)},
+    body = _manifest_body(bodies, action)
+    act = {'source': action, 'horizon_s': float(horizon_s), **({'leader': leader} if action == 'leader' else {})}
+    manifest = {'version': 1, 'name': name, 'created_at': round(time.time(), 1), 'fps': int(fps), 'action': act, **body,
                 'labels': list(labels), **({'crop': crop} if crop else {}), 'episodes': eps}
     f = _root(raw_dir).parent / 'exports' / f'{name}.json'
     f.parent.mkdir(parents=True, exist_ok=True)

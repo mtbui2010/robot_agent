@@ -205,7 +205,7 @@ class RecordingDetail(_Open):
     id: str
     prompt: str = ''
     summary: dict = {}
-    series: dict = {}             # t, joints (7 x N), gripper, gripper_cmd: down-sampled curves
+    series: dict = {}             # t, joints (arm joints x N), gripper, gripper_cmd; two-arm: joint_names, gripper_names, grippers
     cameras: dict = {}            # name -> {frames, first_t}
     edit: Optional[dict] = None
 
@@ -243,7 +243,8 @@ class RecordingAutoClean(_Open):
 class RecordingExportIn(_Open):
     name: str
     fps: int = 30
-    action: str = 'future_state'  # future_state | servo | ref
+    action: str = 'future_state'  # future_state | servo | ref | leader (two-arm episodes)
+    leader: str = 'filtered'      # with action leader: filtered | raw leader stream
     horizon_s: float = 0.3
     labels: list[str] = ['success']
     crop: bool = False            # cut the camera views with the robot's crop spec (RECORDER config)

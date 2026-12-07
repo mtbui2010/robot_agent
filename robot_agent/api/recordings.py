@@ -59,7 +59,7 @@ def export(body: M.RecordingExportIn):
     d = _dir()
     if body.crop and _crop_spec() is None:
         raise HTTPException(status_code=400, detail='this robot defines no crop (RECORDER config "crop")')
-    out = _guard(E.export_manifest, d, body.name, body.fps, body.action, body.horizon_s, tuple(body.labels), _crop_spec() if body.crop else None, body.auto_trim)
+    out = _guard(E.export_manifest, d, body.name, body.fps, body.action, body.horizon_s, tuple(body.labels), _crop_spec() if body.crop else None, body.auto_trim, body.leader)
     cfg = bridge().config() or {}
     given = str(cfg.get('data_dir_given') or '')
     if given and not given.startswith(('/', '~')):                                   # configured relative: the command is too (run from the robot_teleop folder)
