@@ -51,6 +51,8 @@ def test_vietnamese_is_one_data_file_and_no_code():
     hits, found = [], set()
     for base in ("robot_agent", "tests", "docs"):
         for d, _dirs, files in os.walk(os.path.join(root, base)):
+            if os.path.join("docs", "explain") in d:  # the explanation pages are Vietnamese-first by owner decision; they are not code
+                continue
             for f in files:
                 if f.endswith((".py", ".json", ".md", ".yaml")) and f != os.path.basename(__file__):
                     text = open(os.path.join(d, f), encoding="utf-8").read()
