@@ -140,24 +140,57 @@ Kết luận: sơ đồ đúng **trừ 4 chỗ cũ** đã được ghi nhận (b
 
 ## 5. Các trang khác của loạt bài / The other pages of this series
 
-Mỗi trang giải thích một phần, theo cùng kiểu: vấn đề trước, chạy thật, rồi mới đến code. Tên dưới đây là **dự kiến**; trang nào có file thì mới thành link.
+Mỗi trang giải thích một phần, theo cùng kiểu: vấn đề trước, chạy thật, rồi mới đến code. Tất cả các trang dưới đây đã có file; cột "Mở đầu" lấy từ chính dòng đầu của trang.
 
-<sub>*Each page explains one part in the same style: the problem first, a real run, then the code. The names below are **planned**; a page becomes a link only when its file exists.*</sub>
+<sub>*Each page explains one part in the same style: the problem first, a real run, then the code. Every page below exists as a file; the "Opening" column is taken from the page's own first lines.*</sub>
 
-| Trang (planned)<br><sub>*Page (planned)*</sub> | Nội dung<br><sub>*Content*</sub> |
+| Trang<br><sub>*Page*</sub> | Mở đầu của trang<br><sub>*Opening of the page*</sub> |
 |---|---|
-| `10_contract.md` | Hợp đồng: adapter, manifest, `SkillSpec` / `SkillResult` / `FailureCode`, cổng bus.<br><sub>*The contract: adapter, manifest, the three types, the bus port.*</sub> |
-| `20_planning_loop.md` | Vòng lập kế hoạch và chạy (`assist_loop`, các phase).<br><sub>*The planning and execution loop (`assist_loop`, the phases).*</sub> |
-| `21_action_model.md` | Mô hình hành động: một nguồn luật, planner backend.<br><sub>*The action model: one source of rules, the planner backends.*</sub> |
-| `30_options.md` | Option: `OptionSpec`, sổ đăng ký, hook, bật/tắt.<br><sub>*Options: `OptionSpec`, the registry, hooks, on/off.*</sub> |
-| `31_safety_profile.md` | Hồ sơ an toàn theo robot (dữ liệu) và nút dừng khẩn.<br><sub>*The per-robot safety profile (data) and the emergency stop.*</sub> |
-| `40_run_manager.md` | Run, `run_id`, hủy / tạm dừng, hội thoại (`interact`).<br><sub>*Runs, `run_id`, cancel / pause, dialog (`interact`).*</sub> |
-| `41_api.md` | Các route HTTP và websocket, cấu hình theo lớp.<br><sub>*The HTTP and websocket routes, layered configs.*</sub> |
-| `50_tests_and_lint.md` | `make ci`, golden test, `lint_arch`, baseline.<br><sub>*`make ci`, golden tests, `lint_arch`, baselines.*</sub> |
+| [01_why_a_core.md](01_why_a_core.md) | Vì sao lõi không được chứa tên robot, tên đồ vật hay luật nguy hiểm, và kiểm chứng điều đó thế nào.<br><sub>*Why the core must not hold robot names, object names or hazard rules, and how that is checked.*</sub> |
+| [02_one_command_end_to_end.md](02_one_command_end_to_end.md) | Một câu lệnh đi qua bốn tầng (api, interact, core, robot giả), in từng bước.<br><sub>*One sentence travels through four layers (api, interact, core, fake robot), printed step by step.*</sub> |
+| [10_contract.md](10_contract.md) | Lõi hiểu thất bại của kỹ năng thế nào mà không cần biết tên robot (`SkillSpec`, `SkillResult`, `FailureCode`).<br><sub>*How the core understands a skill failure without knowing any robot name.*</sub> |
+| [11_run_manager.md](11_run_manager.md) | Quản lý lượt chạy: mỗi việc có một số hiệu (`run_id`), tạm dừng và dừng hẳn.<br><sub>*Run management: each job has a number (`run_id`), can be paused and stopped.*</sub> |
+| [12_skill_registry.md](12_skill_registry.md) | Sổ kỹ năng: đăng ký một kỹ năng thế nào, gọi nó thế nào, xem danh sách thế nào.<br><sub>*The skill registry: how to register a skill, call it, and list them.*</sub> |
+| [13_connect_and_bus.md](13_connect_and_bus.md) | `connect/` và cổng bus: vì sao ROS chỉ nằm một chỗ.<br><sub>*`connect/` and the bus port: why ROS lives in one place only.*</sub> |
+| [14_api_and_dashboard.md](14_api_and_dashboard.md) | API và bảng điều khiển: lời nào đi qua, lời nào bị chặn, và vì sao.<br><sub>*API and dashboard: which requests pass, which are blocked, and why.*</sub> |
+| [15_events_and_trace.md](15_events_and_trace.md) | Sự kiện, vết và phát lại: ghi một lần chạy rồi chạy lại nó.<br><sub>*Events, trace and replay: record a run, then run it again.*</sub> |
+| [20_config_manager.md](20_config_manager.md) | Cấu hình: đọc, ghi và ghi đè các con số của robot.<br><sub>*Config: reading, writing and overriding the robot's numbers.*</sub> |
+| [21_config_layers.md](21_config_layers.md) | Cấu hình hai lớp: một file chung, mỗi site chỉ sửa vài khóa.<br><sub>*Two config layers: one shared file, each site overrides a few keys.*</sub> |
+| [22_ai_cards.md](22_ai_cards.md) | Thẻ AI: một tên, hai dòng máy chủ, một thẻ bắt buộc.<br><sub>*AI cards: one name, two server lines, one required card.*</sub> |
+| [23_warmup.md](23_warmup.md) | Khởi động trước các máy chủ AI (`warmup_servers`) để câu hỏi đầu không phải chờ.<br><sub>*Warming up the AI servers (`warmup_servers`) so the first question does not wait.*</sub> |
+| [24_secrets_and_devices.md](24_secrets_and_devices.md) | Bí mật và thiết bị: vì sao khóa (key) không bao giờ lọt ra log.<br><sub>*Secrets and devices: why a key never leaks into a log.*</sub> |
+| [30_planning_overview.md](30_planning_overview.md) | Một câu nói đi qua cả đường ống: lời nói, ý định, kế hoạch, các bước.<br><sub>*One sentence through the whole pipeline: words, intent, plan, steps.*</sub> |
+| [31_action_model.md](31_action_model.md) | Một nguồn luật hành động: bước nào được phép, và ai quyết định.<br><sub>*One source of action rules: which step is allowed, and who decides.*</sub> |
+| [32_plan_check_reach.md](32_plan_check_reach.md) | Kiểm tra kế hoạch trước khi chạy, và luật tầm với `reach_check`.<br><sub>*Checking a plan before it runs, and the `reach_check` rule.*</sub> |
+| [33_assist_loop.md](33_assist_loop.md) | Vòng lặp trợ lý (`assist_loop`): một nhiệm vụ, từng bước, với robot giả.<br><sub>*The assistant loop (`assist_loop`): one task, step by step, with a fake robot.*</sub> |
+| [34_language_and_speech.md](34_language_and_speech.md) | Ngôn ngữ và giọng nói: nghe tiếng Hàn, nghĩ bằng tiếng Anh, trả lời tiếng Hàn.<br><sub>*Language and speech: hear Korean, think in English, answer in Korean.*</sub> |
+| [40_safety_profile.md](40_safety_profile.md) | Hồ sơ an toàn: cùng một lệnh, hai robot, hai kết quả.<br><sub>*The safety profile: the same command, two robots, two results.*</sub> |
+| [41_estop.md](41_estop.md) | Nút dừng khẩn mềm: khóa lại, từ chối lệnh, rồi mở khóa.<br><sub>*The soft emergency stop: lock, refuse commands, then unlock.*</sub> |
+| [42_heat_and_guards.md](42_heat_and_guards.md) | Từ chối có lý do và hỏi lại khi nghe không khớp (`heat_safety`, `heard_check`).<br><sub>*Refusing with a reason and asking back when what was heard does not match.*</sub> |
+| [50_options.md](50_options.md) | Một hành vi cắm thêm vào vòng lặp thế nào (option).<br><sub>*How a behaviour plugs into the loop (option).*</sub> |
+| [51_architecture_lint.md](51_architecture_lint.md) | Lint kiến trúc: cái gì làm `make ci` đỏ khi import sai tầng.<br><sub>*Architecture lint: what turns `make ci` red on a wrong-layer import.*</sub> |
+| [52_golden_and_testing.md](52_golden_and_testing.md) | Vết vàng (golden trace), `make ci`, và vì sao tái cấu trúc phải chạy lại giống hệt từng byte.<br><sub>*Golden traces, `make ci`, and why a refactor must replay byte for byte.*</sub> |
 
-Trong lúc chờ, bài viết kỹ thuật đã có là các file `docs/*.md` (chỉ mục ở [docs/README.md](../README.md)).
+## Lộ trình đọc / Reading paths
 
-<sub>*Until then, the technical write-ups that exist are the `docs/*.md` files (index in [docs/README.md](../README.md)).*</sub>
+Chọn dòng giống bạn nhất. Số trong cột "Thứ tự" là thứ tự nên đọc; trang đứng sau giả định bạn đã đọc trang đứng trước.
+
+<sub>*Pick the row that looks most like you. The "Order" column is the order to read; a later page assumes the earlier ones.*</sub>
+
+| Người đọc<br><sub>*Reader*</sub> | Thứ tự<br><sub>*Order*</sub> |
+|---|---|
+| Lập trình viên mới của lõi (đọc hết)<br><sub>*New core developer (read all)*</sub> | 00, 01, 02, 10, 11, 12, 13, 14, 15, 20, 21, 22, 23, 24, 30, 31, 32, 33, 34, 40, 41, 42, 50, 51, 52 |
+| Người viết kỹ năng<br><sub>*Skill author*</sub> | 00, 10, 12, 22 |
+| Người rà soát an toàn<br><sub>*Safety reviewer*</sub> | 00, 40, 41, 42 |
+| Người vận hành cấu hình và thẻ AI<br><sub>*Operator of config and AI cards*</sub> | 00, 20, 21, 22, 23 |
+
+Các loạt bài anh em nằm cạnh repo này (viết dạng chữ thường, không link, vì nằm ngoài repo): `robot_body/docs/explain/00_start_here.md` và `robot_body/docs/explain/92_reading_paths.md` (robot, toán, vật lý); `aiworker_robot/docs/explain/00_start_here.md`, `aiworker_robot/docs/explain/10_anatomy_of_a_skill.md`, `aiworker_robot/docs/explain/20_config_and_cards.md` (viết kỹ năng, cấu hình, mô phỏng).
+
+<sub>*The sibling series sit next to this repo (plain text, no link, because they are outside the repo): `robot_body/docs/explain/00_start_here.md` and `robot_body/docs/explain/92_reading_paths.md` (robot, maths, physics); `aiworker_robot/docs/explain/00_start_here.md`, `aiworker_robot/docs/explain/10_anatomy_of_a_skill.md`, `aiworker_robot/docs/explain/20_config_and_cards.md` (writing skills, config, simulation).*</sub>
+
+Bài viết kỹ thuật ngắn hơn là các file `docs/*.md` (chỉ mục ở [docs/README.md](../README.md)).
+
+<sub>*The shorter technical write-ups are the `docs/*.md` files (index in [docs/README.md](../README.md)).*</sub>
 
 🔗 **Mã nguồn / Code:** [`docs/README.md`, the index of all docs](../README.md#L1-L30) ·
 [`docs/testing.md`, `make ci`](../testing.md#L1-L5)
@@ -195,7 +228,7 @@ Trong lúc chờ, bài viết kỹ thuật đã có là các file `docs/*.md` (c
 
 - Chưa chạy `make ci` và `make test` (trang chỉ đọc file nguồn); chưa chạy `layers.py`, `size_baseline.py`, `literal_scan.py` của skill `dev-principles`.<br><sub>*Not run: `make ci` and `make test` (the page only reads sources); the `dev-principles` scripts `layers.py`, `size_baseline.py`, `literal_scan.py`.*</sub>
 - Chưa kiểm: các luật 1, 3, 4, 5, 7, 10, 14 (chỉ giải thích bằng lời, chưa chạy kiểm tra riêng cho từng luật); ROS thật; robot thật.<br><sub>*Not checked: rules 1, 3, 4, 5, 7, 10, 14 (only explained in words, no separate check run per rule); real ROS; a real robot.*</sub>
-- Chưa có người mới đọc thử (newcomer read not done). Các tên trang ở bước 5 là dự kiến.<br><sub>*No newcomer read yet (newcomer read not done). The page names in step 5 are planned.*</sub>
+- Chưa có người mới đọc thử (newcomer read not done). Các lộ trình đọc ở bước 5 chưa được người đọc thật thử.<br><sub>*No newcomer read yet (newcomer read not done). The reading paths in step 5 have not been tried by a real reader.*</sub>
 
 ## Phụ lục: file và dòng / Appendix: files and lines
 
