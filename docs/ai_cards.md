@@ -55,8 +55,9 @@ comes from anywhere else**:
 * no fallback: the planner does not take an older active LLM connection, `get_client('llm')` is the `vlm` card or `None`, and
   `stt_client()` is the connection asked for or the `stt` card, never "the first speech connection".
 
-The TCP `vlms` connection (robot-mic Whisper) is not a card and stays a connection: `utils.transcribe` uses it for the
-robot's own microphone when a robot has no `stt` card.
+No TCP `vlms` microphone server stands in for the card any more: with cards, `utils.speech_to_text` (the robot's own
+microphone and the dashboard's recording) without an `stt` card is `CardNotConfigured` ("add card stt in the AI panel").
+Only a robot that declares no cards keeps the legacy `vlms` TCP path. `utils.voice2text` (unused) is removed.
 
 * A robot whose `AI_CARDS` still declares `llm` (and not `vlm`) is accepted: the declaration is taken as `vlm` (with the alias
   `llm`) and `problems` holds one line "rename it 'vlm'".

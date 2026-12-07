@@ -7,7 +7,7 @@ globals (dm / sr / cm / ua) so that each FastAPI app instance owns its own.
   - attaches it to `app.state.agent_state` (the FastAPI-idiomatic way; API
     routers read it via `request.app.state.agent_state`),
   - and stores it in `_CURRENT` as a per-process reference for code that runs
-    outside the request scope (e.g. skill functions calling `utils.voice2text`,
+    outside the request scope (e.g. skill functions calling `utils.speech_to_text`,
     `skill_configs` proxies).
 
 E1 = one robot per Python process, so a single process-global is sufficient.

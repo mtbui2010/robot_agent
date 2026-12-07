@@ -175,15 +175,6 @@ def text2voice(text, lang=None, run_thread=True, slow=False, force=False):
         func()
 
 
-def voice2text(audio_obj):
-    """Transcribe *audio_obj* through the registered ``vlms`` TCP connection."""
-    from robot_agent.state import current
-    client = current().dm.get_client('vlms')
-    if client is None:
-        raise RuntimeError("TCP connect 'vlms' not registered — add it in the Connection panel")
-    return client.send({'audio_obj': audio_obj, 'detector': 'audio'})
-
-
 # ---------------------------------------------------------------------------
 # Listening (HRI skills)
 # ---------------------------------------------------------------------------
@@ -401,8 +392,9 @@ def speech_to_text(audio, lang: str | None = None, prompt: str | None = None,
 
     `audio` is robot-mic float32 samples (16 kHz), or the bytes of a recording
     (the dashboard's webm; `mime` says which). The server is the type 'stt'
-    connection (`stt` names one; default the first), else the legacy ``vlms``
-    TCP server (samples only).
+    connection or the `stt` card (`stt` names one). A robot with AI cards has no other server: without
+    the card it is CardNotConfigured ("add card stt in the AI panel"). Only a robot that declares no cards still has the
+    legacy ``vlms`` TCP server (samples only).
 
     `lang` pins Whisper's language ('ko', 'en', ...) instead of letting it
     guess from a few seconds of audio, which it gets wrong on short answers;
@@ -436,6 +428,9 @@ def speech_to_text(audio, lang: str | None = None, prompt: str | None = None,
             from robot_agent.skills import log_data
             log_data({'msg': f'whisper: ignored {dropped[:60]!r} (noise / repetition)'})
         return text
+    if getattr(dm, 'cards_on', False):                   # cards: no TCP microphone server stands in for the card
+        from robot_agent.core.ai_cards import CardNotConfigured
+        raise CardNotConfigured("AI card 'stt' is not configured: add card stt in the AI panel")
     if isinstance(audio, (bytes, bytearray)):
         raise RuntimeError("no 'stt' connection to transcribe a recording — add one in the Connection panel")
     client = dm.get_client('vlms')

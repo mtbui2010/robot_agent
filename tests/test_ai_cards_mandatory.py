@@ -137,3 +137,15 @@ def test_warm_up_warms_the_cards_and_not_the_older_connections_left_beside_them(
     _, rows = warmup._jobs(dm, ['visions'], None, False, models=['m1'])
     assert {pool.cid for _, pool, _, _, _ in rows} == {'detector'}      # red when the older connection is listed
     assert rows[0][4] == ['m1']                                         # the robot's models go to the nameless line
+
+
+def test_no_stt_card_is_card_not_configured_and_no_tcp_microphone_stands_in(monkeypatch, tmp_path):
+    """A robot with cards and a TCP `vlms` connection but no `stt` card: the microphone does not use the TCP server."""
+    import numpy as np
+    from robot_agent import utils
+    declare(monkeypatch, {'vlm': {'kind': 'vlms', 'servers': ONE_LINE}})
+    install_servers(monkeypatch)
+    dm = start(monkeypatch, location(tmp_path, []))
+    dm.get_client = lambda name: (_ for _ in ()).throw(AssertionError('the TCP vlms server was asked'))
+    with pytest.raises(CardNotConfigured, match='add card stt in the AI panel'):
+        utils.speech_to_text(np.zeros(1600, dtype=np.float32), lang='ko')
