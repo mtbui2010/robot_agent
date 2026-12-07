@@ -79,16 +79,36 @@ and refuses exactly as the rename does (below).
   in the common file AND in every site file that holds it, so no site loses an override. Answer: the impact above
   plus `"ok": true` and `"to"`; `sites` is the list of sites renamed.
 - **Delete**: `DELETE /skill-configs/common/{name}`: the group goes from the common file AND from every site file;
-  `sites[].keys` are the keys lost. Answer: the impact plus `"ok": true`.
+  `sites[].keys` are the keys lost. Answer: the impact plus `"ok": true`. A **protected** group is deleted only with
+  `DELETE /skill-configs/common/{name}?confirm=DELETE` (the backend checks the exact word; without it: 400 and the text says what to send).
 - Files are written atomically with a `.bak` (see [shared_json](../robot_agent/core/shared_json.py)), all or nothing: every file
   is checked writable first, and if a write still fails the files already written are put back (400 `... nothing was changed`).
-- Refused: layers off 400; common read-only 403 (same text as PUT common); a required group 400; a **protected** group 400
-  (`"X" is read by the robot, it cannot be renamed or deleted (its keys can still be edited)`); an unknown group 404;
+- Refused: layers off 400; common read-only 403 (same text as PUT common); a required group 400 (rename and delete: it is not a
+  Common group, it lives per site); a **protected** group's rename 400 (`"X" is read by the robot, it cannot be renamed ...`) and
+  its delete without `?confirm=DELETE` 400; an unknown group 404;
   rename `to` empty, with a "/" or already used by a group of the common file, the tasks module or any site 400.
-- **Protected** groups = what robot code reads, built in the core ([config_groups.py](../robot_agent/core/config_groups.py)), no names
-  hard-coded: the `required` groups, the names of `AI_CARDS`, the upper-case dict / list groups of the tasks module, the core's
-  `KNOWN_CONFIGS` and the groups the robot's skills registered (`PROXY_REGISTRY`). `GET /skill-configs/layers` lists them as
-  `"protected": [...]`. Groups the user created are free.
+
+## Protected groups
+
+A group is **protected** when robot code reads it **by name**: renaming it would break the reader at once, and deleting it
+makes the skills lose their values at every site. A group that is only *defined* (in the tasks module, in a default list)
+but never read by name is free. `GET /skill-configs/layers` lists them as `"protected": [...]`; `.../impact` answers
+`"protected"` per group. Groups the user created are free.
+
+The core keeps one registry of readers ([config_readers.py](../robot_agent/core/config_readers.py), no robot or group names in the
+engine); code declares a group when its module loads:
+
+- a skill's `_ConfigProxy('NAME')` declares NAME (the skills of every robot package do it by building the proxy);
+- a robot package that imports a core proxy (`from robot_agent.skill_configs import GRIP_CONFIGS`) declares it (module `__getattr__`);
+  the core's proxies that no skill imports stay unread (a robot without a gripper does not lock `GRIP_CONFIGS`);
+- a core module that reads a group by `cm.get('NAME')` calls `declare_reader('NAME')` (`POSES`, `TELEOP`, `RECORDER`, the model-step group);
+- a robot package that reads a group by string only calls `robot_agent.core.config_readers.declare_reader(name)` itself;
+- the `required` groups and the `AI_CARDS` names of the robot are always protected.
+
+Protected groups: keys stay editable; rename is refused (400); delete needs the typed word `DELETE` (query `?confirm=DELETE`,
+checked by the backend; the UI asks for it in addition to the group name).
+Limits: a reader is known once its module has loaded (skills load at start, so the list is complete once the robot is up);
+a group read only through an unregistered string is not seen (declare it).
 
 ## Adopt it
 

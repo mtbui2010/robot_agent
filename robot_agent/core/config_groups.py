@@ -9,16 +9,12 @@ from pathlib import Path
 from .shared_json import SharedJson
 
 
-def protected_groups(switch: dict, tasks, card_names, known, reserved=()) -> list:
-    """Groups robot code reads, so they cannot be renamed or deleted (their keys stay editable).
+def protected_groups(switch: dict, card_names, readers=()) -> list:
+    """Groups robot code reads by name, so they cannot be renamed (delete needs a typed confirmation).
 
-    Built from what the robot declares: its required (site-only) groups, its AI cards, the groups its tasks
-    module defines, the core's known groups and *reserved* (e.g. the groups its skills registered)."""
-    names = set(switch['required']) | set(card_names) | set(known) | set(reserved)
-    for attr, value in vars(tasks).items() if tasks is not None else []:
-        if attr.isupper() and isinstance(value, (dict, list)) and attr not in ('CONFIG_LAYERS', 'AI_CARDS'):
-            names.add(attr)                                    # a group the robot's own definitions hold
-    return sorted(names)
+    Only what is declared: the robot's required (site-only) groups, its AI cards and the *readers*
+    (``config_readers``: every group some code asked for by name). A group that is merely defined is free."""
+    return sorted(set(switch['required']) | set(card_names) | set(readers))
 
 
 def part_of(doc: dict, group: str) -> dict | None:

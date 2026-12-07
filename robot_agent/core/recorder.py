@@ -21,6 +21,10 @@ import os
 import threading
 import time
 
+from .config_readers import declare_reader
+
+declare_reader('RECORDER', 'core/recorder.py: the recorder settings')   # read by name in bridge()
+
 log = logging.getLogger('robot_agent.recorder')
 
 STATE_TOPIC, COMMAND_TOPIC = '/record/state', '/record/command'

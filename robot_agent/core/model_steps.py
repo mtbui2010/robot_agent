@@ -17,8 +17,10 @@ import re
 from ..safe_parse import parse_kwargs
 from ..skill_configs import config_value
 from ..spoken import SpokenError, split_params
+from .config_readers import declare_reader
 
 CONFIG_GROUP = 'VLA_CONFIGS'
+declare_reader(CONFIG_GROUP, 'core/model_steps.py: the declared model steps')   # read by name in declared()
 _OPTIONS = re.compile(r',\s*[A-Za-z_]\w*\s*=')       # where `target, key=value` splits
 _FLAGS = '!~%'                                        # the step flags of a structured plan
 _TABLE_PARAMS = ('inputs', 'start_pose', 'require_done')   # set by the table, never by an earlier step

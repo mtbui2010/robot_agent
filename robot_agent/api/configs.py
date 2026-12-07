@@ -58,7 +58,7 @@ def get_layers():
     """The common and the site layer, raw (docs/common_config.md); secrets hidden."""
     cm = current().cm
     view = _layers_call(cm.layers_view, 404)
-    protected = _layers_call(lambda: cm.protected(set(PROXY_REGISTRY)), 404)    # groups robot code reads
+    protected = _layers_call(lambda: cm.protected(), 404)    # groups robot code reads
     return {**view, 'common': hide(view['common'])[0], 'site': hide(view['site'])[0], 'protected': protected}
 
 
@@ -67,7 +67,7 @@ def common_impact(name: str, to: str | None = Query(None)):
     """Dry run, nothing written; ``?to=NEW`` is the rename's (same refusals as the rename)."""
     cm = current().cm
     _layers_call(cm.layers_view, 404)                      # switch off: 404
-    return _layers_call(lambda: cm.common_impact(name, to, set(PROXY_REGISTRY)), 400)   # required: 400, unknown + to: 404
+    return _layers_call(lambda: cm.common_impact(name, to), 400)   # required: 400, unknown + to: 404
 
 
 def _need_writable_common() -> None:
@@ -84,15 +84,17 @@ async def rename_common(name: str, body: dict):
         raise HTTPException(status_code=400, detail='body must be {"to": "NEW NAME"}')
     _need_writable_common()
     cm = current().cm
-    return {'ok': True, **_layers_call(lambda: cm.rename_common(name, body['to'], set(PROXY_REGISTRY)), 400)}
+    return {'ok': True, **_layers_call(lambda: cm.rename_common(name, body["to"]), 400)}
 
 
 @router.delete('/skill-configs/common/{name}', **OPEN)
-async def delete_common(name: str):
-    """Delete the group from the common file and from every site file (all or nothing)."""
+async def delete_common(name: str, confirm: str | None = Query(None)):
+    """Delete the group from the common file and from every site file (all or nothing).
+
+    A protected group (robot code reads it) is deleted only with ``?confirm=DELETE``."""
     _need_writable_common()
     cm = current().cm
-    return {'ok': True, **_layers_call(lambda: cm.delete_common(name, set(PROXY_REGISTRY)), 400)}
+    return {'ok': True, **_layers_call(lambda: cm.delete_common(name, (), confirm), 400)}
 
 
 @router.put('/skill-configs/common/{name}', **OPEN)

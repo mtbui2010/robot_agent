@@ -14,16 +14,18 @@ from test_common_config import SWITCH, install_tasks, write                     
 
 from robot_agent.api import configs as configs_api                                # noqa: E402
 from robot_agent.core import config_groups as G                                   # noqa: E402
+from robot_agent.core import config_readers                                       # noqa: E402
 from robot_agent.core.config_manager import ConfigManager                         # noqa: E402
 
 SITE = 'skill_configs_override.json'
 
 
-def make(monkeypatch, tmp_path, sites=None, common=None, **tasks):
+def make(monkeypatch, tmp_path, sites=None, common=None, readers=(), **tasks):
     """A client for site lab1 with the common file and the other sites' files written under *tmp_path*."""
     write(tmp_path / 'skill_configs.json', common if common is not None else {'MY_GROUP': {'a': 1, 'b': 2}})
     for site, doc in (sites or {'lab1': {'MY_GROUP': {'a': 5}}, 'lab2': {'MY_GROUP': {'b': 7, 'c': 8}}, 'lab3': {}}).items():
         write(tmp_path / 'locs' / site / SITE, doc)
+    monkeypatch.setattr(config_readers, 'READERS', dict.fromkeys(readers or (), 'test'))   # only the declared readers
     install_tasks(monkeypatch, 'lp_grp', SWITCH, **tasks)
     cm = ConfigManager(tmp_path / 'locs' / 'lab1', 'lp_grp', common_dir=tmp_path)
     cm.load_saved()
@@ -50,10 +52,19 @@ def test_rename_keeps_place_and_does_not_touch_input():
     assert G.without(doc, 'OLD') == {'A': {'x': 1}, 'Z': 3}
 
 
-def test_protected_names_come_from_what_the_robot_declares():
-    tasks = types.SimpleNamespace(GRIP={'a': 1}, LISTY=[1], lower={'x': 1}, NUM=3, AI_CARDS={'vlm': {}})
-    out = G.protected_groups({'required': ['ENV']}, tasks, ['vlm', 'stt'], ['KNOWN'], ['SKILLS'])
-    assert out == ['ENV', 'GRIP', 'KNOWN', 'LISTY', 'SKILLS', 'stt', 'vlm']
+def test_protected_names_are_required_cards_and_declared_readers():
+    out = G.protected_groups({'required': ['ENV']}, ['vlm', 'stt'], ['SKILLS'])
+    assert out == ['ENV', 'SKILLS', 'stt', 'vlm']
+
+
+def test_a_proxy_and_a_core_import_declare_their_group_as_read(monkeypatch):
+    from robot_agent import skill_configs as sc
+    monkeypatch.setattr(config_readers, 'READERS', {})
+    sc._ConfigProxy('SKILL_OWN', {})
+    assert set(config_readers.READERS) == {'SKILL_OWN'}                 # creating a proxy is a read by name
+    sc.GRIP_CONFIGS                                                      # noqa: B018 (an import of the core proxy)
+    assert set(config_readers.READERS) == {'SKILL_OWN', 'GRIP_CONFIGS'}  # the core's other proxies stay unread
+    sc.PROXY_REGISTRY.pop('SKILL_OWN')
 
 
 # ---- impact -----------------------------------------------------------------------------------------------------
@@ -83,10 +94,10 @@ def test_rename_dry_run_refusals(monkeypatch, tmp_path):
     assert read(tmp_path / 'skill_configs.json') == {'MY_GROUP': {'a': 1}, 'OTHER': {}}      # nothing written
 
 
-def test_layers_lists_protected_groups(monkeypatch, tmp_path):
-    client, _ = make(monkeypatch, tmp_path, TASKS_GROUP={'a': 1})
+def test_layers_lists_only_groups_something_reads(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path, readers=['GRIP_CONFIGS'], TASKS_GROUP={'a': 1})
     protected = client.get('/skill-configs/layers').json()['protected']
-    assert {'ENV', 'MAP', 'TASKS_GROUP', 'GRIP_CONFIGS'} <= set(protected) and 'MY_GROUP' not in protected
+    assert set(protected) == {'ENV', 'MAP', 'GRIP_CONFIGS'}              # required + declared; not TASKS_GROUP, not KNOWN
 
 
 # ---- rename -----------------------------------------------------------------------------------------------------
@@ -116,16 +127,41 @@ def test_rename_refusals_write_nothing(monkeypatch, tmp_path):
     assert read(tmp_path / 'locs' / 'lab2' / SITE) == {'MY_GROUP': {'b': 7, 'c': 8}}
 
 
-def test_protected_group_is_refused_for_rename_and_delete(monkeypatch, tmp_path):
-    client, _ = make(monkeypatch, tmp_path, common={'TASKS_GROUP': {'a': 1}, 'HRI_CONFIGS': {'x': 1}},
-                     sites={'lab1': {'TASKS_GROUP': {'a': 2}}}, TASKS_GROUP={'a': 0})
-    for name in ('TASKS_GROUP', 'HRI_CONFIGS'):                 # one from the tasks module, one a core known group
-        r = client.post(f'/skill-configs/common/{name}/rename', json={'to': 'X'})
-        assert r.status_code == 400 and 'cannot be renamed or deleted' in r.json()['detail']
-        assert client.delete(f'/skill-configs/common/{name}').status_code == 400
-        assert client.get(f'/skill-configs/common/{name}/impact').json()['protected'] is True
-    assert read(tmp_path / 'skill_configs.json') == {'TASKS_GROUP': {'a': 1}, 'HRI_CONFIGS': {'x': 1}}
-    assert read(tmp_path / 'locs' / 'lab1' / SITE) == {'TASKS_GROUP': {'a': 2}}
+def test_group_nothing_reads_is_free_even_when_the_tasks_module_defines_it(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path, common={'TASKS_GROUP': {'a': 1}, 'GRIP_CONFIGS': {'x': 1}},
+                     sites={'lab1': {}}, TASKS_GROUP={'a': 0})
+    for name in ('TASKS_GROUP', 'GRIP_CONFIGS'):                 # defined by the robot / a core name, but never read
+        assert client.get(f'/skill-configs/common/{name}/impact').json()['protected'] is False
+    assert client.post('/skill-configs/common/TASKS_GROUP/rename', json={'to': 'X'}).status_code == 200
+    assert client.delete('/skill-configs/common/GRIP_CONFIGS').status_code == 200
+
+
+def test_protected_group_cannot_be_renamed(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path, readers=['HRI_CONFIGS'], common={'HRI_CONFIGS': {'x': 1}}, sites={'lab1': {}})
+    r = client.post('/skill-configs/common/HRI_CONFIGS/rename', json={'to': 'X'})
+    assert r.status_code == 400 and 'cannot be renamed' in r.json()['detail']
+    assert client.get('/skill-configs/common/HRI_CONFIGS/impact', params={'to': 'X'}).status_code == 400
+    assert read(tmp_path / 'skill_configs.json') == {'HRI_CONFIGS': {'x': 1}}
+
+
+def test_protected_delete_needs_the_typed_confirmation(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path, readers=['HRI_CONFIGS'], common={'HRI_CONFIGS': {'x': 1}},
+                     sites={'lab1': {'HRI_CONFIGS': {'x': 2}}})
+    assert client.get('/skill-configs/common/HRI_CONFIGS/impact').json()['protected'] is True    # the dry run still answers
+    for params in ({}, {'confirm': ''}, {'confirm': 'delete'}, {'confirm': 'yes'}):
+        r = client.delete('/skill-configs/common/HRI_CONFIGS', params=params)
+        assert r.status_code == 400 and 'confirm=DELETE' in r.json()['detail'], params           # the text says what to send
+    assert read(tmp_path / 'skill_configs.json') == {'HRI_CONFIGS': {'x': 1}}                    # nothing written
+    r = client.delete('/skill-configs/common/HRI_CONFIGS', params={'confirm': 'DELETE'})
+    assert r.status_code == 200 and r.json()['sites'] == [{'site': 'lab1', 'keys': ['x']}]
+    assert read(tmp_path / 'skill_configs.json') == {} and read(tmp_path / 'locs' / 'lab1' / SITE) == {}
+
+
+def test_confirmation_does_not_open_a_required_group(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path)
+    assert client.delete('/skill-configs/common/ENV', params={'confirm': 'DELETE'}).status_code == 400   # site-only group
+    assert client.delete('/skill-configs/common/NOPE', params={'confirm': 'DELETE'}).status_code == 404
+    assert client.delete('/skill-configs/common/MY_GROUP', params={'confirm': 'DELETE'}).status_code == 200   # extra is harmless
 
 
 def test_ai_card_group_is_protected(monkeypatch, tmp_path):
@@ -135,9 +171,8 @@ def test_ai_card_group_is_protected(monkeypatch, tmp_path):
     assert client.delete('/skill-configs/common/detector').status_code == 400
 
 
-def test_registered_skill_group_is_protected(monkeypatch, tmp_path):
-    monkeypatch.setitem(configs_api.PROXY_REGISTRY, 'SKILL_READS', object())
-    client, _ = make(monkeypatch, tmp_path, common={'SKILL_READS': {'a': 1}}, sites={'lab1': {}})
+def test_skill_group_is_protected_once_declared(monkeypatch, tmp_path):
+    client, _ = make(monkeypatch, tmp_path, readers=['SKILL_READS'], common={'SKILL_READS': {'a': 1}}, sites={'lab1': {}})
     assert client.post('/skill-configs/common/SKILL_READS/rename', json={'to': 'X'}).status_code == 400
 
 

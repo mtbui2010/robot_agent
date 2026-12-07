@@ -16,6 +16,9 @@ import uuid
 from types import SimpleNamespace
 
 from .shared_json import SharedJson, merge_list
+from .config_readers import declare_reader
+
+declare_reader('POSES', 'core/poses.py: the pose list and speed')   # robot_agent reads POSES by name (state.py)
 
 SPEED_MIN = 0.05
 

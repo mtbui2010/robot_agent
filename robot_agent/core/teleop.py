@@ -22,6 +22,9 @@ import threading
 import time
 
 from . import estop
+from .config_readers import declare_reader
+
+declare_reader('TELEOP', 'core/teleop.py: the teleop functions')   # read by name in node_transport
 
 log = logging.getLogger('robot_agent.teleop')
 

@@ -10,6 +10,7 @@ Skills import these proxies; the value resolved is what the running skill
 actually sees, and is also what the /skill-configs API returns.
 """
 
+from .core.config_readers import declare_reader
 
 PROXY_REGISTRY: dict = {}
 
@@ -50,10 +51,12 @@ def config_value(name: str):
 
 class _ConfigProxy:
     """Dict/list proxy that always fetches live values from ConfigManager."""
-    def __init__(self, name, default=None):
+    def __init__(self, name, default=None, reads=True):
         self._name = name
         self._default = default if default is not None else {}
         PROXY_REGISTRY[name] = self
+        if reads:                                 # a skill that makes a proxy reads that group by name
+            declare_reader(name, 'a skill config proxy')
 
     def _data(self):
         try:
@@ -97,20 +100,34 @@ from .skill_config_defaults import (
 )
 
 # ── Live-proxied configs ──────────────────────────────────────────────────────
-GRIP_CONFIGS    = _ConfigProxy('GRIP_CONFIGS',    GRIP_CONFIGS_DEFAULT)
-LIFT_CONFIGS    = _ConfigProxy('LIFT_CONFIGS',    LIFT_CONFIGS_DEFAULT)
-HEAD_CONFIGS    = _ConfigProxy('HEAD_CONFIGS',    HEAD_CONFIGS_DEFAULT)
-ARM_CONFIGS     = _ConfigProxy('ARM_CONFIGS',     ARM_CONFIGS_DEFAULT)
-MOBILE_CONFIGS  = _ConfigProxy('MOBILE_CONFIGS',  MOBILE_CONFIGS_DEFAULT)
-FIND_CONFIGS    = _ConfigProxy('FIND_CONFIGS',    FIND_CONFIGS_DEFAULT)
-ENV             = _ConfigProxy('ENV',             ENV_DEFAULT)
-# Visual Q&A (kcare `qa`): Ollama url/model, head views, ... The skill carries
-# its own defaults, so an empty dict here just means "use them".
-QA_CONFIGS      = _ConfigProxy('QA_CONFIGS',      {})
-# HRI skills (kcare reply / ask / qa): default mic `source` ('dashboard' |
-# 'robot'), who transcribes the dashboard mic ('whisper' | 'browser'), the
-# 'stt' connection to use, and Whisper hint words per language.
-HRI_CONFIGS     = _ConfigProxy('HRI_CONFIGS',     {})
+# Kept out of the module namespace: `from skill_configs import NAME` goes through __getattr__ below,
+# which declares NAME as read by code (docs/common_config.md, "Protected groups").
+_CORE_PROXIES: dict = {
+    'GRIP_CONFIGS':   _ConfigProxy('GRIP_CONFIGS',   GRIP_CONFIGS_DEFAULT, reads=False),
+    'LIFT_CONFIGS':   _ConfigProxy('LIFT_CONFIGS',   LIFT_CONFIGS_DEFAULT, reads=False),
+    'HEAD_CONFIGS':   _ConfigProxy('HEAD_CONFIGS',   HEAD_CONFIGS_DEFAULT, reads=False),
+    'ARM_CONFIGS':    _ConfigProxy('ARM_CONFIGS',    ARM_CONFIGS_DEFAULT, reads=False),
+    'MOBILE_CONFIGS': _ConfigProxy('MOBILE_CONFIGS', MOBILE_CONFIGS_DEFAULT, reads=False),
+    'FIND_CONFIGS':   _ConfigProxy('FIND_CONFIGS',   FIND_CONFIGS_DEFAULT, reads=False),
+    'ENV':            _ConfigProxy('ENV',            ENV_DEFAULT, reads=False),
+    # Visual Q&A (kcare `qa`): Ollama url/model, head views, ... The skill carries
+    # its own defaults, so an empty dict here just means "use them".
+    'QA_CONFIGS':     _ConfigProxy('QA_CONFIGS',     {}, reads=False),
+    # HRI skills (kcare reply / ask / qa): default mic `source` ('dashboard' |
+    # 'robot'), who transcribes the dashboard mic ('whisper' | 'browser'), the
+    # 'stt' connection to use, and Whisper hint words per language.
+    'HRI_CONFIGS':    _ConfigProxy('HRI_CONFIGS',    {}, reads=False),
+}
+
+
+def __getattr__(name):
+    """Importing a core proxy by name is a read of that group: declare it, hand out the proxy."""
+    proxy = _CORE_PROXIES.get(name)
+    if proxy is None:
+        raise AttributeError(f'module {__name__!r} has no attribute {name!r}')
+    declare_reader(name, 'imports robot_agent.skill_configs')   # the group is now known as read by code
+    return proxy
+
 
 # ── Simple constants (not proxied — scalar arithmetic doesn't work with proxy) ─
 NO_ACTION            = False

@@ -3,8 +3,11 @@ from pathlib import Path
 
 from . import config_groups as groups
 from . import config_layers as layers
+from . import config_readers as readers
 from .secret_keep import keep
 from .shared_json import SharedJson
+
+DELETE_WORD = 'DELETE'      # what the caller must send to delete a protected group (docs/common_config.md)
 
 # CALIB_PARAMS, HOME_LOC, LLM_SERVERS, KR2EN, EN2KR were dropped on 2026-10-26 (unused)
 KNOWN_CONFIGS = [
@@ -222,11 +225,13 @@ class ConfigManager:
         return self.get(name)
 
     def protected(self, reserved=()) -> list:
-        """The groups robot code reads: they cannot be renamed or deleted (keys inside stay editable)."""
+        """The groups robot code reads by name (``config_readers``), plus required and card groups.
+
+        They cannot be renamed; a delete needs the typed confirmation (keys inside stay editable)."""
         from .ai_cards.declared import declared_names
         self._need_switch()
-        return groups.protected_groups(self.layers(), self._tasks(), declared_names(self._robot_pkg),
-                                       KNOWN_CONFIGS, reserved)
+        return groups.protected_groups(self.layers(), declared_names(self._robot_pkg),
+                                       set(reserved) | readers.reader_names())
 
     def _site_docs(self) -> dict:
         """``{site name: the groups its file holds}`` for every site folder (the active one included)."""
@@ -237,30 +242,37 @@ class ConfigManager:
         tasks_names = {n for n in vars(self._tasks() or object) if n.isupper()}
         return set(self._common.groups) | tasks_names | {g for doc in site_docs.values() for g in doc}
 
-    def common_impact(self, name: str, to: str | None = None, reserved=(), refuse: bool = False) -> dict:
+    def common_impact(self, name: str, to: str | None = None, reserved=(), refuse: bool = False,
+                      confirm: str | None = None) -> dict:
         """Which sites take the common value of *name* and which override some of its keys.
 
         Also ``sites`` (each site holding part of the group, with its key names), ``in_common`` and ``protected``.
-        An unknown group answers an empty impact; with *to* (a rename dry run) or *refuse* the refusals of the real call."""
+        An unknown group answers an empty impact; with *to* (a rename dry run) or *refuse* the refusals of the real
+        call (*confirm* is the delete's typed word, needed for a protected group)."""
         switch = self._need_switch()
         if name in switch['required']:
             raise ValueError(f'"{name}" is a required (site-only) group, it has no common value')
         docs = self._site_docs()
         known, protected = name in self._known_names(docs), name in self.protected(reserved)
         if refuse or to is not None:
-            self._check_whole_group(name, known, protected, to, docs)
+            self._check_whole_group(name, known, protected, to, docs, confirm)
         inheriting, overriding = layers.sites_for(name, self._data_dir)
         return {'inheriting_sites': inheriting, 'overriding_sites': overriding,
                 'sites': groups.sites_with(name, docs), 'in_common': name in self._common.groups,
                 'protected': protected, **({'to': to.strip()} if to is not None else {})}
 
-    def _check_whole_group(self, name: str, known: bool, protected: bool, to, docs: dict) -> None:
-        """Refuse a rename / delete of *name*: KeyError when unknown, ValueError when protected or *to* is bad."""
+    def _check_whole_group(self, name: str, known: bool, protected: bool, to, docs: dict, confirm=None) -> None:
+        """Refuse a rename / delete of *name*: KeyError when unknown, ValueError when protected or *to* is bad.
+
+        A protected group is never renamed; its delete is accepted only with *confirm* == ``DELETE_WORD``."""
         if not known:
             raise KeyError(f'config group "{name}" is not known')
-        if protected:
-            raise ValueError(f'"{name}" is read by the robot, it cannot be renamed or deleted '
+        if protected and to is not None:                       # a rename: refused for good
+            raise ValueError(f'"{name}" is read by the robot, it cannot be renamed '
                              '(its keys can still be edited)')
+        if protected and confirm != DELETE_WORD:               # a delete: the typed word is checked here, not in the UI
+            raise ValueError(f'"{name}" is read by the robot: deleting it makes its skills lose their values at every '
+                             f'site; to delete it anyway send DELETE /skill-configs/common/{name}?confirm={DELETE_WORD}')
         if to is not None:
             groups.check_new_name(to, self._known_names(docs))
 
@@ -268,16 +280,18 @@ class ConfigManager:
         """Rename group *name* to *to* in the common file and in every site file that holds it (all or nothing)."""
         return self._whole_group(name, to, reserved)
 
-    def delete_common(self, name: str, reserved=()) -> dict:
-        """Delete group *name* from the common file and from every site file (all or nothing)."""
-        return self._whole_group(name, None, reserved)
+    def delete_common(self, name: str, reserved=(), confirm: str | None = None) -> dict:
+        """Delete group *name* from the common file and from every site file (all or nothing).
 
-    def _whole_group(self, name: str, to, reserved) -> dict:
+        A protected group (robot code reads it) is deleted only when *confirm* is ``DELETE``."""
+        return self._whole_group(name, None, reserved, confirm)
+
+    def _whole_group(self, name: str, to, reserved, confirm=None) -> dict:
         """Plan the new file contents of a rename (*to* given) or delete, write them all or none."""
         with self._lock:
             self._common.refresh(force=True)
             self.refresh(force=True)
-            impact = self.common_impact(name, to, reserved, refuse=True)    # the dry run's refusals
+            impact = self.common_impact(name, to, reserved, refuse=True, confirm=confirm)    # the dry run's refusals
             fix = (lambda doc: groups.renamed(doc, name, impact['to'])) if to is not None \
                 else (lambda doc: groups.without(doc, name))
             docs = self._site_docs()
