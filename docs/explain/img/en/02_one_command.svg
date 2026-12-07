@@ -1,0 +1,18 @@
+<svg class="fd" role="img" aria-label="02_one_command" width="725" height="110" viewBox="0 0 725 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#f2f4f7;stroke:#555555;stroke-width:1.2}
+svg.fd .nb.new{stroke:#1b6fb8;stroke-width:2}
+svg.fd .nb.stop{stroke:#b00020;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#222222}
+svg.fd .s{font-size:12px;fill:#555555}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#555555}
+svg.fd .edge{fill:none;stroke:#555555;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#555555}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#222222}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#1b6fb8;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#555555;stroke-width:1}
+svg.fd .cb:hover{stroke:#1b6fb8}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#555555}
+</style><rect width="100%" height="100%" fill="#ffffff"/><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1</text><text class="hd" x="155" y="20">2</text><text class="hd" x="306" y="20">3</text><text class="hd" x="470" y="20">4</text><text class="hd" x="614" y="20">5</text><path class="edge" d="M111,68.0 C133.0,68.0 133.0,68.0 155,68.0" marker-end="url(#arr)"/><path class="edge" d="M262,68.0 C284.0,68.0 284.0,68.0 306,68.0" marker-end="url(#arr)"/><path class="edge" d="M426,68.0 C448.0,68.0 448.0,68.0 470,68.0" marker-end="url(#arr)"/><path class="edge" d="M570,68.0 C592.0,68.0 592.0,68.0 614,68.0" marker-end="url(#arr)"/><rect class="nb stop" x="10" y="38.5" width="101" height="59" rx="6"/><text class="t" x="60.5" y="57.5" text-anchor="middle">api</text><text class="s" x="60.5" y="72.5" text-anchor="middle">first message,</text><text class="s" x="60.5" y="87.5" text-anchor="middle">is it a start?</text><rect class="nb stop" x="155" y="38.5" width="107" height="59" rx="6"/><text class="t" x="208.5" y="57.5" text-anchor="middle">interact</text><text class="s" x="208.5" y="72.5" text-anchor="middle">RunManager:</text><text class="s" x="208.5" y="87.5" text-anchor="middle">one run, one id</text><rect class="nb new" x="306" y="38.5" width="120" height="59" rx="6"/><text class="t" x="366.0" y="57.5" text-anchor="middle">core</text><text class="s" x="366.0" y="72.5" text-anchor="middle">understand, plan,</text><text class="s" x="366.0" y="87.5" text-anchor="middle">check, execute</text><rect class="nb stop" x="470" y="38.5" width="100" height="59" rx="6"/><text class="t" x="520.0" y="57.5" text-anchor="middle">skills</text><text class="s" x="520.0" y="72.5" text-anchor="middle">one call per</text><text class="s" x="520.0" y="87.5" text-anchor="middle">plan step</text><rect class="nb stop" x="614" y="38.5" width="101" height="59" rx="6"/><text class="t" x="664.5" y="57.5" text-anchor="middle">fake robot</text><text class="s" x="664.5" y="72.5" text-anchor="middle">answers, keeps</text><text class="s" x="664.5" y="87.5" text-anchor="middle">a trace</text></svg>
