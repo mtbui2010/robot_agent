@@ -1,0 +1,18 @@
+<svg class="fd" role="img" aria-label="01_empty_profile" width="498" height="110" viewBox="0 0 498 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#f2f4f7;stroke:#555555;stroke-width:1.2}
+svg.fd .nb.new{stroke:#1b6fb8;stroke-width:2}
+svg.fd .nb.stop{stroke:#b00020;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#222222}
+svg.fd .s{font-size:12px;fill:#555555}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#555555}
+svg.fd .edge{fill:none;stroke:#555555;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#555555}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#222222}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#1b6fb8;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#555555;stroke-width:1}
+svg.fd .cb:hover{stroke:#1b6fb8}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#555555}
+</style><rect width="100%" height="100%" fill="#ffffff"/><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1</text><text class="hd" x="184" y="20">2</text><text class="hd" x="358" y="20">3</text><path class="edge" d="M140,68.0 C162.0,68.0 162.0,68.0 184,68.0" marker-end="url(#arr)"/><rect class="lbg" x="146.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="162.0" y="71.0" text-anchor="middle">data</text><path class="edge" d="M314,68.0 C336.0,68.0 336.0,68.0 358,68.0" marker-end="url(#arr)"/><rect class="nb " x="10" y="31.0" width="130" height="74" rx="6"/><text class="t" x="75.0" y="50.0" text-anchor="middle">Empty profile</text><text class="s" x="75.0" y="65.0" text-anchor="middle">no skills, no</text><text class="s" x="75.0" y="80.0" text-anchor="middle">rules,</text><text class="s" x="75.0" y="95.0" text-anchor="middle">no words</text><rect class="nb new" x="184" y="38.5" width="130" height="59" rx="6"/><text class="t" x="249.0" y="57.5" text-anchor="middle">The core</text><text class="s" x="249.0" y="72.5" text-anchor="middle">asks, finds</text><text class="s" x="249.0" y="87.5" text-anchor="middle">nothing</text><rect class="nb stop" x="358" y="31.0" width="130" height="74" rx="6"/><text class="t" x="423.0" y="50.0" text-anchor="middle">Does nothing</text><text class="s" x="423.0" y="65.0" text-anchor="middle">no refusal, no</text><text class="s" x="423.0" y="80.0" text-anchor="middle">step,</text><text class="s" x="423.0" y="95.0" text-anchor="middle">no crash</text></svg>
