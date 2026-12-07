@@ -1,0 +1,18 @@
+<svg class="fd" role="img" aria-label="23_warmup_flow" width="818" height="110" viewBox="0 0 818 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#f2f4f7;stroke:#555555;stroke-width:1.2}
+svg.fd .nb.new{stroke:#1b6fb8;stroke-width:2}
+svg.fd .nb.stop{stroke:#b00020;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#222222}
+svg.fd .s{font-size:12px;fill:#555555}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#555555}
+svg.fd .edge{fill:none;stroke:#555555;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#555555}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#222222}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#1b6fb8;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#555555;stroke-width:1}
+svg.fd .cb:hover{stroke:#1b6fb8}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#555555}
+</style><rect width="100%" height="100%" fill="#ffffff"/><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1</text><text class="hd" x="166" y="20">2</text><text class="hd" x="340" y="20">3</text><text class="hd" x="514" y="20">4</text><text class="hd" x="678" y="20">5</text><path class="edge" d="M122,68.0 C144.0,68.0 144.0,68.0 166,68.0" marker-end="url(#arr)"/><path class="edge" d="M296,68.0 C318.0,68.0 318.0,68.0 340,68.0" marker-end="url(#arr)"/><path class="edge" d="M470,68.0 C492.0,68.0 492.0,68.0 514,68.0" marker-end="url(#arr)"/><path class="edge" d="M634,68.0 C656.0,68.0 656.0,68.0 678,68.0" marker-end="url(#arr)"/><rect class="nb stop" x="10" y="38.5" width="112" height="59" rx="6"/><text class="t" x="66.0" y="57.5" text-anchor="middle">Read the call</text><text class="s" x="66.0" y="72.5" text-anchor="middle">kinds, cards,</text><text class="s" x="66.0" y="87.5" text-anchor="middle">all_lines</text><rect class="nb stop" x="166" y="31.0" width="130" height="74" rx="6"/><text class="t" x="231.0" y="50.0" text-anchor="middle">Pick lines</text><text class="s" x="231.0" y="65.0" text-anchor="middle">line 1 of each</text><text class="s" x="231.0" y="80.0" text-anchor="middle">card;</text><text class="s" x="231.0" y="95.0" text-anchor="middle">no model = none</text><rect class="nb new" x="340" y="31.0" width="130" height="74" rx="6"/><text class="t" x="405.0" y="50.0" text-anchor="middle">Load at once</text><text class="s" x="405.0" y="65.0" text-anchor="middle">one thread per</text><text class="s" x="405.0" y="80.0" text-anchor="middle">line;</text><text class="s" x="405.0" y="95.0" text-anchor="middle">VLAs one by one</text><rect class="nb stop" x="514" y="38.5" width="120" height="59" rx="6"/><text class="t" x="574.0" y="57.5" text-anchor="middle">Grade</text><text class="s" x="574.0" y="72.5" text-anchor="middle">ok / warn / error</text><text class="s" x="574.0" y="87.5" text-anchor="middle">per kind</text><rect class="nb stop" x="678" y="31.0" width="130" height="74" rx="6"/><text class="t" x="743.0" y="50.0" text-anchor="middle">Result</text><text class="s" x="743.0" y="65.0" text-anchor="middle">isdone, level,</text><text class="s" x="743.0" y="80.0" text-anchor="middle">kinds, skipped,</text><text class="s" x="743.0" y="95.0" text-anchor="middle">msg</text></svg>
