@@ -14,3 +14,22 @@
   -webkit-mask-image: var(--md-admonition-icon--success);
   mask-image: var(--md-admonition-icon--success);
 }
+
+/* "The robot as a body": each part is a text block with its figure beside it (text left, figure right); on a phone the figure
+   comes first, under the heading. Markup: <div class="part"><figure class="part-fig">...</figure><div class="part-text">...</div></div> */
+.md-typeset .part { display: block; margin: 0 0 1.6em; padding: .2em .6em; border-radius: 6px; border: 1px solid transparent; }
+.md-typeset .part-fig { margin: .4em 0 1em; }
+.md-typeset .part-fig img { display: block; max-width: 100%; height: auto; border-radius: 4px; }
+.md-typeset .part-fig-box { overflow-x: auto; }              /* a diagram keeps its size; a narrow screen scrolls it */
+.md-typeset .part-fig-pair p { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin: 0; }   /* two images side by side */
+.md-typeset .part-fig figcaption, .md-typeset .fig-caption { font-size: .72rem; margin-top: .4em; color: var(--md-default-fg-color--light); }
+.md-typeset .part-text > :first-child { margin-top: 0; }
+/* wide screens: two columns; the page grid is widened only where a part exists */
+@media screen and (min-width: 76.25em) {
+  .md-grid:has(.part) { max-width: 90rem; }
+  .md-typeset .part:not(.part-single) { display: grid; grid-template-columns: minmax(0, 1fr) 460px; gap: 0 1.4rem; align-items: start; }
+  .md-typeset .part:not(.part-single) > .part-fig { grid-column: 2; grid-row: 1; position: sticky; top: 4rem; }
+  .md-typeset .part:not(.part-single) > .part-text { grid-column: 1; grid-row: 1; min-width: 0; }
+}
+/* a click on a block of the top figure (or a link to #part) lights the target part */
+.md-typeset h3:target + .part { background: var(--md-code-bg-color); border-color: var(--md-accent-fg-color); }

@@ -2,7 +2,8 @@
 """The shared "robot as a body" figures: every repo's website draws them from this one file.
 
 Usage:  python3 body_figures.py body|modes|ladder [--here NODE[,NODE]] [--hub URL] [--code] > figure.html
-        python3 body_figures.py --css                 (stylesheet of the block-diagram skill)
+        python3 body_figures.py part:brain|part:nerves|...    (the small figure of one part: `<figure class="part-fig">`)
+        python3 body_figures.py --css                (stylesheet of the block-diagram skill)
 --here  highlights the block(s) of the repo whose site shows the figure.
 --hub   base URL of the page that explains the blocks; empty (the default) = anchors on the same page.
 --code  adds a </> badge to each block that has code (full GitHub URLs pinned to a commit, see CODE); off by default.
@@ -124,6 +125,71 @@ FIGURES = {
 }
 
 
+# Small "in -> part -> out" diagrams, one per part of the page (3 blocks each, so they fit the figure column).
+# name -> (spec, repos the facts come from). Every block links to the part it explains.
+
+def _trio(title, cols, blocks, labels, link, dash_first=False):
+    """A 3-block spec: blocks = [(title, sub)] for in / part / out; labels = the two arrow labels."""
+    ids = ["in", "part", "out"]
+    nodes = {i: _node(c, 0, t, s, link) for c, (i, (t, s)) in enumerate(zip(ids, blocks))}
+    edges = [["in", "part", labels[0], "dash" if dash_first else ""], ["part", "out", labels[1], ""]]
+    return {"title": title, "cols": cols, "nodes": nodes, "edges": edges}
+
+
+PART_FIGURES = {
+    "brain": (_trio("Brain: task in, skill calls out", ["IN", "BRAIN", "OUT"],
+                    [("Task", "words from the\ndashboard"), ("Brain loop", "understand, plan,\nexecute, check"),
+                     ("Skill calls", "events and a\nrun record")], ["asks", "calls"], "brain"), ["robot_agent"]),
+    "nerves": (_trio("Nerves: skill request to hardware link", ["IN", "NERVES", "OUT"],
+                     [("Skill", "asks for a\ndevice agent"), ("Nerves", "device agents,\nrobot bus"),
+                      ("Hardware link", "ROS 2, HTTP,\nWebSocket")], ["sends", "goes"], "nerves"),
+               ["robot_agent", "kcare_robot"]),
+    "understanding": (_trio("Understanding: words and pictures to advice", ["ASKS", "HELPERS", "ANSWERS"],
+                            [("Brain, skills", "words, pictures,\nsound"), ("Helpers", "embodiplan, LLM,\nvisionserve, STT"),
+                             ("Advice", "goals, steps,\nboxes, text")], ["ask", "advise"], "understanding"),
+                      ["robot_agent", "kcare_robot"]),
+    "vla": (_trio("VLA skill: as designed, not connected on main", ["IN", "MODEL", "OUT"],
+                  [("Skill call", "sentence, camera,\njoint states"), ("vlaserve", "trained model\nanswers"),
+                   ("Actions", "a chunk, then a\nskill result")], ["asks", "sends"], "vla", dash_first=True),
+            ["kcare_robot", "vlaserve"]),
+    "fleet": (_trio("Many bodies: who and when, not how", ["GOALS", "FLEET", "ROBOTS"],
+                    [("Group goals", "one list for\nthe group"), ("robot_fleet", "who does which\ngoal, and when"),
+                     ("Each robot", "its own brain\ndecides how")], ["goals", "one"], "fleet"),
+              ["robot_fleet"]),
+    "mode-step": (_trio("Step by step: a person picks each skill", ["PERSON", "RUN", "RESULT"],
+                        [("Person", "types\nskill::params"), ("Run it", "no planner, no\nplan check"),
+                         ("Result", "the person looks,\npicks the next")], ["direct", "result"], "mode-step"),
+                  ["robotapp", "robot_agent"]),
+    "mode-auto": (_trio("Autonomous: a person says the goal", ["GOAL", "LOOP", "RESULT"],
+                        [("Goal", "a person says\nwhat to reach"), ("Brain loop", "understand, plan,\ncheck, run, verify"),
+                         ("Result", "goals seen to\nhold, or a stop")], ["goal", "done?"], "mode-auto"),
+                  ["robot_agent"]),
+}
+# Date of the pinned commit of each repo (the "as of" date of its caption).
+DATES = {"robot_agent": "2026-12-03", "robotapp": "2026-12-03", "kcare_robot": "2026-12-03", "vlaserve": "2026-12-02",
+         "robot_fleet": "2026-12-03"}
+PINS["robot_fleet"] = "bbb9b80"
+
+
+def part_figure_html(name):
+    """One <figure class="part-fig"> for part `name`: the diagram and an honest caption (no blank lines inside)."""
+    spec, repos = PART_FIGURES[name]
+    spec = build_spec(spec, "")
+    sources = ", ".join(f"{r} {DATES[r]}" for r in repos)
+    caption = f"Diagram: how the parts connect, not a run. Source: {sources}."
+    return (f'<figure class="part-fig"><div class="part-fig-box">{render(spec, spec["title"])}</div>'
+            f"<figcaption>{caption}</figcaption></figure>")
+
+
+def build_spec(spec, hub):
+    """A copy of `spec` whose links point at `hub` (empty = same page)."""
+    spec = copy.deepcopy(spec)
+    for node in spec["nodes"].values():
+        node[4] = ""
+        node[5]["href"] = hub + node[5]["href"]
+    return spec
+
+
 def build(name, here=(), hub="", code=None):
     """The spec of figure `name`: `here` blocks highlighted, links pointing at `hub`, `code` {block: full URL} as badges."""
     spec = copy.deepcopy(FIGURES[name])
@@ -147,7 +213,7 @@ def figure_html(name, here=(), hub="", code=None):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("figure", nargs="?", choices=sorted(FIGURES))
+    parser.add_argument("figure", nargs="?", choices=sorted(FIGURES) + [f"part:{p}" for p in sorted(PART_FIGURES)])
     parser.add_argument("--here", default="", help="comma-separated block ids to highlight")
     parser.add_argument("--hub", default="", help=f"base URL of the explaining page, e.g. {HUB_URL}")
     parser.add_argument("--code", action="store_true", help="add the pinned </> code badges")
@@ -155,6 +221,8 @@ def main():
     args = parser.parse_args()
     if args.css:
         print(CSS)
+    elif args.figure and args.figure.startswith("part:"):
+        print(part_figure_html(args.figure[5:]))
     elif args.figure:
         here = tuple(filter(None, args.here.split(",")))
         print(figure_html(args.figure, here, args.hub, CODE[args.figure] if args.code else None))

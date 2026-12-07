@@ -1,5 +1,6 @@
-/* Block diagrams (tools/build_map_figures.py, from the block-diagram skill): token mapping to Material, then the skill's stylesheet. */
-:root{--node:var(--md-default-bg-color);--mute:var(--md-default-fg-color--light);--fg:var(--md-default-fg-color);--accent:var(--md-accent-fg-color);--warn:#b26a00;--card:var(--md-code-bg-color)}
+/* Block diagrams (tools/build_map_figures.py, from the block-diagram skill): token mapping to Material, then the skill's stylesheet.
+   The tokens sit on `body`, not `:root`: Material sets its dark-mode colours on `body`, so on `:root` a diagram stayed light in dark mode. */
+body{--node:var(--md-default-bg-color);--mute:var(--md-default-fg-color--light);--fg:var(--md-default-fg-color);--accent:var(--md-accent-fg-color);--warn:#b26a00;--card:var(--md-code-bg-color)}
 figure.fd-fig{margin:1em 0;overflow-x:auto}
 figure.fd-fig figcaption{font-size:.8rem;color:var(--md-default-fg-color--light)}
 svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
