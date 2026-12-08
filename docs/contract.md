@@ -232,7 +232,7 @@ A robot pack adds these methods to its adapter (`configs/adapter.py`) when it ca
 | `estop(node=None)` | a bool or a result dict (`{ok, code, msg}`); `None` is "no confirmation" | `POST /robot/estop` ([safety.md](safety.md)) |
 | `estop_clear(node=None)` | the same; without a yes the latch stays | `POST /robot/estop/clear` |
 | `body_capabilities(node=None)` | `{backend, provides[], unsupported[]}` (any subset) | `GET /robot/manifest` ([fleet_seams.md](fleet_seams.md)) |
-| `safety_status(node=None)` | `{armed: bool, stops: int}` (either key may be missing); `{}` = not known | the teleop bridge: a disarm or a rising `stops` switches every teleop function off, `armed: false` refuses a start of a function marked `needs_armed` ([safety.md](safety.md#disarm-and-stop-at-the-robots-service-teleop)) |
+| `safety_status(node=None)` | `{armed: bool, stops: int}` (either key may be missing); `{}` = not known | the teleop bridge: a disarm or a rising `stops` switches the TELEOP functions marked `needs_armed` off, `armed: false` refuses their start ([safety.md](safety.md#disarm-and-stop-at-the-robots-service-teleop)) |
 
 They must answer quickly: use a short timeout towards the robot service. A failure of a stop hook is raised or answered
 with `ok: false`, never hidden.

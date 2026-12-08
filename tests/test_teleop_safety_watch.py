@@ -1,8 +1,9 @@
-"""A disarm (or a stop) at the robot's service switches every running teleop function off, and a start is refused while disarmed (job FX).
+"""A disarm (or a stop) at the robot's service switches the running teleop functions marked ``needs_armed`` off, and their start is refused
+while disarmed (job FX).
 
 The robot pack's adapter may offer the hook ``safety_status(node=None) -> {'armed': bool, 'stops': int}`` (keys optional, ``{}`` = not known).
-A teleop function publishes to the controllers directly, so the service's own refusal cannot stop it: the agent must. Fake transport and fake
-service, no ROS, no network; the thread is tested with the real clock.
+A marked function publishes to the controllers directly, so the service's own refusal cannot stop it: the agent must. An unmarked one (the
+default) is never touched. Fake transport and fake service, no ROS, no network; the thread is tested with the real clock.
 """
 import json
 import time
@@ -52,13 +53,22 @@ def disables(tr):
     return [t for t, m in tr.sent if m == {'cmd': 'disable'}]
 
 
-def test_a_disarm_while_a_function_is_on_disables_every_function():
+def test_a_disarm_while_a_marked_function_is_on_disables_it_and_only_it():
     svc = FakeService(armed=True)
     b, tr = make(svc)
+    tr.subs['/teleop/arm/state'](json.dumps({'state': 'active'}))            # an unmarked function is on too (it does not move the robot past the service)
     assert b.check_safety() is False and tr.sent == []                       # armed: nothing
     svc.armed = False
     assert b.check_safety() is True
-    assert sorted(disables(tr)) == ['/teleop/arm/command', '/teleop/leader_follow/command']
+    assert disables(tr) == ['/teleop/leader_follow/command']
+
+
+def test_an_unmarked_function_alone_is_never_polled_for_nor_touched():
+    svc = FakeService(armed=False)
+    b, tr = make(svc, OFF)
+    tr.subs['/teleop/arm/state'](json.dumps({'state': 'active'}))
+    assert b.check_safety() is False
+    assert svc.reads == 0 and tr.sent == []
 
 
 @pytest.mark.parametrize('state', ['off', 'inactive'])
@@ -80,12 +90,12 @@ def test_an_unknown_answer_does_not_stop_anything():
     assert b3.check_safety() is False and tr3.sent == []
 
 
-def test_a_stop_at_the_service_switches_the_functions_off_once():
+def test_a_stop_at_the_service_switches_the_marked_function_off_once():
     svc = FakeService(armed=True, stops=4)
     b, tr = make(svc)
     assert b.check_safety() is False                                         # the first reading is the baseline
     svc.stops = 5
-    assert b.check_safety() is True and len(disables(tr)) == 2
+    assert b.check_safety() is True and len(disables(tr)) == 1
     tr.sent.clear()
     assert b.check_safety() is False and tr.sent == []                       # the same count again: not a new stop
 

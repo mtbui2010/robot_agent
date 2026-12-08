@@ -2,7 +2,7 @@
 
     GET  /teleop                   {functions: [{name, label, available, state?, age_s?}]}   (empty: nothing configured / no ROS)
     POST /teleop/{name}/enable     {on, confirm}   on=true needs confirm=true (a person is next to the robot), no run in flight
-                                   and a robot that is not disarmed (409 "the robot is disarmed" when its adapter says so)
+                                   and, for an entry marked `needs_armed`, a robot that is not disarmed (409 "the robot is disarmed")
     POST /teleop/{name}/speed      {scale}         0..1, a fraction of the function's own top speed
 
     POST /teleop/leader_follow/mode      {mode}      one of the modes in its state's `modes` -> command {cmd: mode, value}
@@ -11,8 +11,9 @@
     POST /teleop/leader_follow/realign               disengage; the next start records the pose again
     (its state also carries `voice`: the status the voice source publishes on /teleop/trigger/voice_status)
 
-Reading never switches anything on (GET). Switching OFF never needs a confirmation. A run starting, Cancel, and a Disarm or a Stop at the
-robot's service (the adapter's `safety_status` hook, read while a function is on; docs/safety.md) switch every function off.
+Reading never switches anything on (GET). Switching OFF never needs a confirmation. A Disarm or a Stop at the
+robot's service (the adapter's `safety_status` hook, read while a `needs_armed` function is on; docs/safety.md) switch it off.
+A run starting and Cancel switch every function off.
 """
 from fastapi import APIRouter, HTTPException
 
