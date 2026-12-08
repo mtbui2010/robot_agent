@@ -187,8 +187,11 @@ reads, like the leader recorder, is left unmarked: nothing here touches it) and 
   `robot_disarm` / `robot_stop` and the Stop button already switch teleop off through `run_control` (a run starts or Cancel).
 - **Start refused.** A marked function is not switched on while the hook says `armed: false`: 409 `the robot is disarmed: arm it first`
   from `POST /teleop/{name}/enable` and `/teleop/leader_follow/enable`, and `TeleopBridge.command` returns False. An entry without the mark (the default) is not affected.
-- **Not known is not an alarm.** No hook, `{}`, an error or a timeout: nothing is cut and nothing is refused (a scene server without `/safety` keeps working).
-  The cost of this reading: a service that is down while a function follows is not seen by this watch (the function's own stale-data stop still applies).
+- **Not known is not an alarm, but it fails closed (job RV1).** No hook, `{}`, an error or a timeout: one such poll cuts nothing and refuses no start (a scene server
+  without `/safety` still lets an UNMARKED function work). But a marked function is not left on for ever by a status nobody can read: after `SAFETY_UNREADABLE_POLLS`
+  (`core/teleop.py`, 50 consecutive unreadable polls = 5 s at 10 Hz) the bridge sends `disable` to the marked functions that are on (then every 0.5 s while it goes on, as for a
+  disarm), reason `safety status unreadable` (`TeleopBridge.last_cut_reason`, one warning in the log). One readable poll resets the count; a function that is off is never
+  cut and not polled for. So a robot pack marks `needs_armed` only when its service answers `/safety`: a marked function on a service without the route is switched off after 5 s.
 
 **`/estop/state`** (for controllers outside the agent, e.g. robot_teleop): std_msgs/String JSON `{"estopped": true | false}`,
 reliable + transient_local, depth 1, on the agent's node (same `ROS_DOMAIN_ID`). The publisher is made when that node

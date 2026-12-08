@@ -18,8 +18,11 @@ Safety status (job FX): a function that publishes to the controllers moves the r
 Disarm or a Stop at the service cannot stop it. The robot pack marks such an entry ``'needs_armed': True``. When its adapter has the hook
 ``safety_status(node=None) -> {'armed': bool, 'stops': int}``, the bridge reads it (every ``SAFETY_POLL_S``, only while a marked function is
 on) and switches the marked functions off when the robot is disarmed or its stop count rose; a marked function is not switched on while
-the robot says it is disarmed. An unmarked function (the default) is never touched by this. No hook or an unreadable status = not
-known: nothing is cut or refused because of it.
+the robot says it is disarmed. An unmarked function (the default) is never touched by this. No hook = nothing is cut or refused.
+An unreadable status (``{}``, an error, a timeout) is not an alarm at once, but it fails CLOSED (job RV1): after
+``SAFETY_UNREADABLE_POLLS`` consecutive unreadable polls (50 = 5 s at 10 Hz) the marked functions that are on are switched off, with the
+reason ``safety status unreadable`` (``last_cut_reason``, the log); one readable poll resets the count, and a start is still not refused
+for an unreadable status. A robot pack marks a function ``needs_armed`` only when its service answers ``/safety``.
 """
 from __future__ import annotations
 
@@ -41,6 +44,8 @@ LATCH_SAFE = ('disable', 'speed', 'mode', 'realign')      # cannot start motion;
 OFF_STATES = ('inactive', 'off')    # the `state` of a function that is not running (arm: inactive; leader_follow: off)
 SAFETY_POLL_S = 0.1                 # how often the robot's safety status is read while a function is on (a disarm must cut within ~0.3 s)
 SAFETY_RESEND_S = 0.5               # a disarm that goes on repeats the switch-off at most this often
+SAFETY_UNREADABLE_POLLS = 50        # consecutive unreadable polls that switch the marked functions off: 50 x SAFETY_POLL_S = 5 s (fail closed)
+UNREADABLE_REASON = 'safety status unreadable'
 SAFETY_HOOK = 'safety_status'       # the adapter's optional hook: (node=None) -> {'armed': bool, 'stops': int}; keys optional, {} = not known
 # A function may relay more topics into its state: {key: topic}. leader_follow's voice source publishes its status apart from it.
 DEFAULT_EXTRAS = {'leader_follow': {'voice': '/teleop/trigger/voice_status'}}
@@ -95,6 +100,8 @@ class TeleopBridge:
         self._get_safety = get_safety
         self._stops_seen = None         # the service's stop count at the last reading while a function was on (None = no baseline)
         self._last_cut = float('-inf')  # monotonic time of the last switch-off made because of the safety status
+        self._unreadable = 0            # consecutive polls whose status was unreadable while a marked function was on
+        self.last_cut_reason = None     # why the last switch-off was made: 'robot disarmed', 'stop at the service' or UNREADABLE_REASON
         self._watch = None              # the polling thread (start_watch)
         self._watch_end = threading.Event()
         self._lock = threading.Lock()
@@ -218,17 +225,22 @@ class TeleopBridge:
         does not move the robot past the service, e.g. the leader recorder) is never touched here."""
         running = self._guarded_on() if self._get_safety is not None else []
         if not running:
-            self._stops_seen = None             # nothing runs: the next reading is a new baseline
+            self._stops_seen, self._unreadable = None, 0    # nothing runs: the next reading is a new baseline, the count starts again
             return False
         got = self.safety()
+        self._unreadable = 0 if _readable(got) else self._unreadable + 1
         stops = got['stops'] if isinstance(got.get('stops'), int) else None
         stopped = stops is not None and self._stops_seen is not None and stops > self._stops_seen
         if stops is not None:
             self._stops_seen = stops
         now = time.monotonic()
         disarmed = got.get('armed') is False and now - self._last_cut >= SAFETY_RESEND_S
-        if not (stopped or disarmed):
+        unreadable = self._unreadable >= SAFETY_UNREADABLE_POLLS and now - self._last_cut >= SAFETY_RESEND_S    # fail closed, repeated like a disarm
+        if not (stopped or disarmed or unreadable):
             return False
+        self.last_cut_reason = 'stop at the service' if stopped else 'robot disarmed' if disarmed else UNREADABLE_REASON
+        if unreadable and self._unreadable == SAFETY_UNREADABLE_POLLS:     # said once, not at every repeat
+            log.warning('teleop safety cut %s: %s (%d polls in a row)', running, UNREADABLE_REASON, self._unreadable)
         self._last_cut = now
         for name in running:                    # one failing function must not keep the others on
             try:
@@ -268,6 +280,11 @@ class TeleopBridge:
     def is_active(self) -> bool:
         """Some function is hold / active (and its state is fresh)."""
         return any(f['available'] and f['state'].get('state') in ('hold', 'active') for f in self.listing())
+
+
+def _readable(got: dict) -> bool:
+    """True when a safety answer carries a usable ``armed`` (bool) or ``stops`` (int); ``{}`` and the like are unreadable."""
+    return isinstance(got.get('armed'), bool) or (isinstance(got.get('stops'), int) and not isinstance(got.get('stops'), bool))
 
 
 def _watch_loop(ref, end: threading.Event) -> None:
