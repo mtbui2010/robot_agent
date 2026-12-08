@@ -177,6 +177,19 @@ Every teleop command goes through `TeleopBridge.command`, which refuses anything
 The command publisher is created at the first listing; a `disable` sent before a reader is matched is repeated in the
 background for up to 10 s (`connect/ros/teleop_topics.py`). A teleop node that appears later than that does not get it.
 
+### Disarm and Stop at the robot's service (teleop)
+A teleop function (robot_teleop's `leader_follow`, the servo) publishes to the controllers, past the robot service's own refusal of moves: a Disarm or a Stop
+at the service does not reach it, and the e-stop topic above is only the latch. So the agent reads the service itself. The pack's adapter may offer the hook
+`safety_status(node=None) -> {armed, stops}` ([contract](contract.md)); with it:
+- **Switch-off.** While some teleop function shows a state other than `off` / `inactive`, a background reader (`TeleopBridge.start_watch`, every 0.1 s, never
+  while all are off) asks the hook. `armed: false`, or a `stops` count above the one seen on the previous reading, sends `disable` to every function (a disarm
+  that goes on repeats it every 0.5 s). Measured on the SG2 sim: Disarm at the service to the last follower command 0.018 to 0.078 s (4 runs). The skills
+  `robot_disarm` / `robot_stop` and the Stop button already switch teleop off through `run_control` (a run starts or Cancel).
+- **Start refused.** A TELEOP entry marked `'needs_armed': True` is not switched on while the hook says `armed: false`: 409 `the robot is disarmed: arm it first`
+  from `POST /teleop/{name}/enable` and `/teleop/leader_follow/enable`, and `TeleopBridge.command` returns False. An entry without the mark (the default) is not affected.
+- **Not known is not an alarm.** No hook, `{}`, an error or a timeout: nothing is cut and nothing is refused (a scene server without `/safety` keeps working).
+  The cost of this reading: a service that is down while a function follows is not seen by this watch (the function's own stale-data stop still applies).
+
 **`/estop/state`** (for controllers outside the agent, e.g. robot_teleop): std_msgs/String JSON `{"estopped": true | false}`,
 reliable + transient_local, depth 1, on the agent's node (same `ROS_DOMAIN_ID`). The publisher is made when that node
 starts; without ROS there is none. `true` on every press; `false` only after an accepted clear (so never from a pack that

@@ -13,6 +13,12 @@ This module names no device and no robot: the functions come from the ``TELEOP``
                              'command_topic': '/teleop/arm/command'}]}      # the two topics default to the convention above
 
 No group, or no ROS node: no functions, and the dashboard shows nothing. The bridge subscribes lazily, on the first request.
+
+Safety status (job FX): a function publishes to the controllers, past the robot service's own refusal of moves, so a Disarm or a Stop at
+the service cannot stop it. When the robot pack's adapter has the hook ``safety_status(node=None) -> {'armed': bool, 'stops': int}``, the
+bridge reads it (every ``SAFETY_POLL_S``, only while some function is on) and switches every function off when the robot is disarmed or its
+stop count rose. An entry with ``'needs_armed': True`` is also not switched on while the robot says it is disarmed. No hook or an
+unreadable status = not known: nothing is cut or refused because of it.
 """
 from __future__ import annotations
 
@@ -30,6 +36,10 @@ log = logging.getLogger('robot_agent.teleop')
 
 STALE_S = 3.0          # a state older than this means the function is not running (it publishes ~2 Hz)
 LATCH_SAFE = ('disable', 'speed', 'mode', 'realign')      # cannot start motion; any other command is refused while e-stopped
+OFF_STATES = ('inactive', 'off')    # the `state` of a function that is not running (arm: inactive; leader_follow: off)
+SAFETY_POLL_S = 0.1                 # how often the robot's safety status is read while a function is on (a disarm must cut within ~0.3 s)
+SAFETY_RESEND_S = 0.5               # a disarm that goes on repeats the switch-off at most this often
+SAFETY_HOOK = 'safety_status'       # the adapter's optional hook: (node=None) -> {'armed': bool, 'stops': int}; keys optional, {} = not known
 # A function may relay more topics into its state: {key: topic}. leader_follow's voice source publishes its status apart from it.
 DEFAULT_EXTRAS = {'leader_follow': {'voice': '/teleop/trigger/voice_status'}}
 
@@ -65,6 +75,8 @@ def _functions(cfg) -> list:
         row = {'name': name, 'label': str(f.get('label') or name),
                'state_topic': str(f.get('state_topic') or f'/teleop/{name}/state'),
                'command_topic': str(f.get('command_topic') or f'/teleop/{name}/command')}
+        if f.get('needs_armed') is True:    # the function publishes to the controllers, past the service: a start needs the robot armed
+            row['needs_armed'] = True
         extras = f.get('extras') or DEFAULT_EXTRAS.get(name)
         if extras:                      # only a function that relays side topics carries the key
             row['extras'] = dict(extras)
@@ -73,10 +85,16 @@ def _functions(cfg) -> list:
 
 
 class TeleopBridge:
-    def __init__(self, get_cfg, get_transport, get_group=None):
+    def __init__(self, get_cfg, get_transport, get_group=None, get_safety=None):
         """``get_cfg()`` -> the TELEOP group (or None); ``get_transport()`` -> a transport (or None when ROS is not up);
-        ``get_group`` is unused (kept so older callers still work)."""
+        ``get_group`` is unused (kept so older callers still work); ``get_safety()`` -> the robot's safety status
+        ``{'armed', 'stops'}`` (raises or ``{}`` = not known), None = this robot offers none."""
         self._get_cfg, self._get_transport = get_cfg, get_transport
+        self._get_safety = get_safety
+        self._stops_seen = None         # the service's stop count at the last reading while a function was on (None = no baseline)
+        self._last_cut = float('-inf')  # monotonic time of the last switch-off made because of the safety status
+        self._watch = None              # the polling thread (start_watch)
+        self._watch_end = threading.Event()
         self._lock = threading.Lock()
         self._state: dict = {}          # name -> (decoded state, monotonic receive time)
         self._extra: dict = {}          # (name, key) -> the latest decoded extra status (e.g. the voice source's)
@@ -99,6 +117,7 @@ class TeleopBridge:
                 tr.subscribe(topic, lambda text, n=fn['name'], k=key: self._on_extra(n, k, text))
             # create the command publisher now: a reader needs time to find it, an e-stop cannot wait
             getattr(tr, 'advertise', lambda topic: None)(fn['command_topic'])
+        self.start_watch()                      # a disarm at the service must reach a function the service cannot stop
         return tr
 
     def _on_state(self, name: str, text: str) -> None:
@@ -145,6 +164,8 @@ class TeleopBridge:
         fn = next((f for f in self.functions() if f['name'] == name), None)
         if fn is None:
             return False
+        if guarded and self.start_refusal(name):                        # a function that needs the robot armed is not started disarmed
+            return False
         tr = self._ensure(fn)
         if tr is None:
             return False
@@ -160,6 +181,72 @@ class TeleopBridge:
         # a "disable" must arrive even when nobody hears this publisher yet
         send = getattr(tr, 'publish_until_heard', tr.publish) if cmd == 'disable' else tr.publish
         send(topic, json.dumps({'cmd': cmd, **({} if value is None else {'value': value}), **fields}))
+
+    # ── the robot's safety status: a disarm or a stop at the service ends every function ─────────────────
+    def safety(self) -> dict:
+        """The robot's safety status ``{'armed', 'stops'}``; ``{}`` when this robot offers none or it cannot be read now."""
+        if self._get_safety is None:
+            return {}
+        try:
+            got = self._get_safety()
+        except Exception as e:                  # noqa: BLE001 - an unreadable status is "not known", never a fault of the caller
+            log.debug('teleop safety status: %s', e)
+            return {}
+        return got if isinstance(got, dict) else {}
+
+    def start_refusal(self, name: str) -> str | None:
+        """Why function ``name`` may not be switched on now, else None: the robot pack marked it ``needs_armed`` and the robot says it is
+        disarmed. Not known, or a function without the mark (the default) = None."""
+        fn = next((f for f in self.functions() if f['name'] == name), None)
+        if fn is None or not fn.get('needs_armed') or self.safety().get('armed') is not False:
+            return None
+        return f'the robot is disarmed: arm it first ({fn["label"]} moves it past the service\'s own refusal)'
+
+    def _any_on(self) -> bool:
+        """Some function shows a state other than off (and its state is fresh), from what the state topics last said."""
+        now = time.monotonic()
+        with self._lock:
+            return any(now - t <= STALE_S and d.get('state') not in OFF_STATES for d, t in self._state.values())
+
+    def check_safety(self) -> bool:
+        """One reading of the safety status while some function is on: disarmed, or a stop at the service since the last reading,
+        switches every function off (True). Nothing is asked while all are off. Not known = no cut."""
+        if self._get_safety is None or not self._any_on():
+            self._stops_seen = None             # nothing runs: the next reading is a new baseline
+            return False
+        got = self.safety()
+        stops = got['stops'] if isinstance(got.get('stops'), int) else None
+        stopped = stops is not None and self._stops_seen is not None and stops > self._stops_seen
+        if stops is not None:
+            self._stops_seen = stops
+        now = time.monotonic()
+        disarmed = got.get('armed') is False and now - self._last_cut >= SAFETY_RESEND_S
+        if not (stopped or disarmed):
+            return False
+        self._last_cut = now
+        self.stop_all()
+        return True
+
+    def start_watch(self) -> None:
+        """Poll the safety status in the background (once; only when the robot offers one)."""
+        if self._get_safety is None or self._watch is not None:
+            return
+        self._watch_end.clear()
+        self._watch = threading.Thread(target=self._watch_loop, name='teleop-safety', daemon=True)
+        self._watch.start()
+
+    def stop_watch(self) -> None:
+        self._watch_end.set()
+        if self._watch is not None:
+            self._watch.join(1.0)
+        self._watch = None
+
+    def _watch_loop(self) -> None:
+        while not self._watch_end.wait(SAFETY_POLL_S):
+            try:
+                self.check_safety()
+            except Exception as e:              # noqa: BLE001 - the watch must outlive any one bad reading
+                log.warning('teleop safety watch: %s', e)
 
     def stop_all(self) -> None:
         """Switch every function off (a run starts, Cancel, the e-stop): best effort, never raises."""
@@ -190,8 +277,22 @@ def bridge() -> TeleopBridge:
             from ..state import current
             return current().cm.get('TELEOP')
 
-        _BRIDGE = TeleopBridge(cfg, node_transport())
+        _BRIDGE = TeleopBridge(cfg, node_transport(), get_safety=read_safety)
     return _BRIDGE
+
+
+def read_safety() -> dict:
+    """The running robot pack's safety status through its adapter hook ``safety_status``; ``{}`` when it has none, fails or answers
+    nonsense (not known: nothing is refused or cut because of it)."""
+    read = estop.hook(SAFETY_HOOK)
+    if read is None:
+        return {}
+    try:
+        got = read(node=None)
+    except Exception as e:                      # noqa: BLE001 - the pack's service may be down
+        log.debug('safety_status hook: %s', e)
+        return {}
+    return got if isinstance(got, dict) else {}
 
 
 def node_transport():

@@ -1,7 +1,8 @@
 """Teleoperation functions (see ``core/teleop.py``): show their state, switch one on / off, set its speed.
 
     GET  /teleop                   {functions: [{name, label, available, state?, age_s?}]}   (empty: nothing configured / no ROS)
-    POST /teleop/{name}/enable     {on, confirm}   on=true needs confirm=true (a person is next to the robot) and no run in flight
+    POST /teleop/{name}/enable     {on, confirm}   on=true needs confirm=true (a person is next to the robot), no run in flight
+                                   and a robot that is not disarmed (409 "the robot is disarmed" when its adapter says so)
     POST /teleop/{name}/speed      {scale}         0..1, a fraction of the function's own top speed
 
     POST /teleop/leader_follow/mode      {mode}      one of the modes in its state's `modes` -> command {cmd: mode, value}
@@ -10,7 +11,8 @@
     POST /teleop/leader_follow/realign               disengage; the next start records the pose again
     (its state also carries `voice`: the status the voice source publishes on /teleop/trigger/voice_status)
 
-Reading never switches anything on (GET). Switching OFF never needs a confirmation. A run starting, and Cancel, switch every function off.
+Reading never switches anything on (GET). Switching OFF never needs a confirmation. A run starting, Cancel, and a Disarm or a Stop at the
+robot's service (the adapter's `safety_status` hook, read while a function is on; docs/safety.md) switch every function off.
 """
 from fastapi import APIRouter, HTTPException
 
@@ -33,7 +35,14 @@ def list_teleop():
     return {'functions': bridge().listing()}
 
 
-FOLLOW = 'leader_follow'        # the function that has its own routes (trigger modes, start / stop / realign)
+def _refuse_when_disarmed(name: str) -> None:
+    """409 with the reason when the robot says it is disarmed (switching on would move it past the service's own refusal); not known passes."""
+    why = bridge().start_refusal(name)
+    if why:
+        raise HTTPException(status_code=409, detail=why)
+
+
+FOLLOW = 'leader_follow'       # the function that has its own routes (trigger modes, start / stop / realign)
 
 
 def _follow_command(cmd: str, value=None, **fields):
@@ -58,6 +67,7 @@ def follow_enable(body: M.TeleopStartIn):
     row = _function(FOLLOW)
     if estop.latched():
         raise HTTPException(status_code=409, detail='the emergency stop is latched: clear it first')
+    _refuse_when_disarmed(FOLLOW)
     if not body.confirm:
         raise HTTPException(status_code=400, detail='confirm: following moves the robot; a person must be next to it')
     if not row['available']:
@@ -83,6 +93,7 @@ def enable(name: str, body: M.TeleopEnableIn):
     if body.on:
         if estop.latched():
             raise HTTPException(status_code=409, detail='the emergency stop is latched: clear it first')
+        _refuse_when_disarmed(name)
         if not body.confirm:
             raise HTTPException(status_code=400, detail='confirm: switching teleop on moves the robot; a person must be next to it')
         if not row['available']:
@@ -92,6 +103,8 @@ def enable(name: str, body: M.TeleopEnableIn):
     if not bridge().command(name, 'enable' if body.on else 'disable'):
         if body.on and estop.latched():         # pressed after the check above
             raise HTTPException(status_code=409, detail='the emergency stop is latched: clear it first')
+        if body.on:                             # disarmed after the check above
+            _refuse_when_disarmed(name)
         raise HTTPException(status_code=503, detail='ROS is not up on this agent')
     return {'ok': True}
 
