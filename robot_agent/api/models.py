@@ -124,6 +124,14 @@ class TeleopEnableIn(_Open):
     confirm: bool = False         # required for on=true: a person is next to the robot
 
 
+class TeleopModeIn(_Open):
+    mode: str                     # a trigger mode the function lists in its state's `modes` (leader_follow)
+
+
+class TeleopStartIn(_Open):
+    confirm: bool = False         # required: a person is next to the robot
+
+
 class TeleopSpeedIn(_Open):
     scale: float                  # 0..1, a fraction of the function's top speed
 

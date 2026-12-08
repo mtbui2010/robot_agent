@@ -173,7 +173,7 @@ switch-on is 409 (also through `POST /recorder/start` with a configured teleop f
 that sent `busy: "refuse"` or a `client_ref`). A new command never clears the stop. (The ordinary Stop is not latched, but
 no command clears it while the work it stopped is still running: [run_manager](run_manager.md#after-a-stop).)
 
-Every teleop command goes through `TeleopBridge.command`, which refuses anything but `disable` and `speed` while latched.
+Every teleop command goes through `TeleopBridge.command`, which refuses anything but `disable`, `speed`, `mode` and `realign` (none starts motion) while latched.
 The command publisher is created at the first listing; a `disable` sent before a reader is matched is repeated in the
 background for up to 10 s (`connect/ros/teleop_topics.py`). A teleop node that appears later than that does not get it.
 

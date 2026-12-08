@@ -29,7 +29,9 @@ declare_reader('TELEOP', 'core/teleop.py: the teleop functions')   # read by nam
 log = logging.getLogger('robot_agent.teleop')
 
 STALE_S = 3.0          # a state older than this means the function is not running (it publishes ~2 Hz)
-LATCH_SAFE = ('disable', 'speed')      # cannot start motion; any other command is refused while e-stopped
+LATCH_SAFE = ('disable', 'speed', 'mode', 'realign')      # cannot start motion; any other command is refused while e-stopped
+# A function may relay more topics into its state: {key: topic}. leader_follow's voice source publishes its status apart from it.
+DEFAULT_EXTRAS = {'leader_follow': {'voice': '/teleop/trigger/voice_status'}}
 
 
 class RosTransport:
@@ -60,9 +62,13 @@ def _functions(cfg) -> list:
         if not name or name in seen:
             continue
         seen.add(name)
-        out.append({'name': name, 'label': str(f.get('label') or name),
-                    'state_topic': str(f.get('state_topic') or f'/teleop/{name}/state'),
-                    'command_topic': str(f.get('command_topic') or f'/teleop/{name}/command')})
+        row = {'name': name, 'label': str(f.get('label') or name),
+               'state_topic': str(f.get('state_topic') or f'/teleop/{name}/state'),
+               'command_topic': str(f.get('command_topic') or f'/teleop/{name}/command')}
+        extras = f.get('extras') or DEFAULT_EXTRAS.get(name)
+        if extras:                      # only a function that relays side topics carries the key
+            row['extras'] = dict(extras)
+        out.append(row)
     return out
 
 
@@ -73,6 +79,7 @@ class TeleopBridge:
         self._get_cfg, self._get_transport = get_cfg, get_transport
         self._lock = threading.Lock()
         self._state: dict = {}          # name -> (decoded state, monotonic receive time)
+        self._extra: dict = {}          # (name, key) -> the latest decoded extra status (e.g. the voice source's)
         self._subscribed: set = set()
         self._transport = None
 
@@ -88,6 +95,8 @@ class TeleopBridge:
         if fn['name'] not in self._subscribed:
             self._subscribed.add(fn['name'])
             tr.subscribe(fn['state_topic'], lambda text, n=fn['name']: self._on_state(n, text))
+            for key, topic in fn.get('extras', {}).items():     # side topics shown inside the function's state
+                tr.subscribe(topic, lambda text, n=fn['name'], k=key: self._on_extra(n, k, text))
             # create the command publisher now: a reader needs time to find it, an e-stop cannot wait
             getattr(tr, 'advertise', lambda topic: None)(fn['command_topic'])
         return tr
@@ -101,6 +110,15 @@ class TeleopBridge:
             with self._lock:
                 self._state[name] = (d, time.monotonic())
 
+    def _on_extra(self, name: str, key: str, text: str) -> None:
+        try:
+            d = json.loads(text)
+        except (TypeError, ValueError):
+            return
+        if isinstance(d, dict):
+            with self._lock:
+                self._extra[(name, key)] = d
+
     def listing(self) -> list:
         """[{name, label, available, state?}]: ``available`` False until a fresh state has arrived (function not running)."""
         out = []
@@ -108,15 +126,19 @@ class TeleopBridge:
             self._ensure(fn)
             with self._lock:
                 got = self._state.get(fn['name'])
+                extras = {k: self._extra[(fn['name'], k)] for k in fn.get('extras', {}) if (fn['name'], k) in self._extra}
+            if got is not None and extras:
+                got = ({**got[0], **extras}, got[1])        # the state as sent, plus the relayed statuses
             age = None if got is None else time.monotonic() - got[1]
             ok = got is not None and age <= STALE_S
             out.append({'name': fn['name'], 'label': fn['label'], 'available': ok,
                         **({'state': got[0], 'age_s': round(age, 2)} if got is not None else {})})
         return out
 
-    def command(self, name: str, cmd: str, value=None) -> bool:
+    def command(self, name: str, cmd: str, value=None, **fields) -> bool:
         """Publish a command to function ``name``. False when there is no such function or no ROS, and for a command that
-        could start motion while the emergency stop is latched: every path that enables a function comes through here."""
+        could start motion while the emergency stop is latched: every path that enables a function comes through here.
+        ``fields`` are more keys of the message (``confirm=True`` for a function that asks for it)."""
         guarded, presses = cmd not in LATCH_SAFE, estop.presses()
         if guarded and estop.latched():
             return False
@@ -126,7 +148,7 @@ class TeleopBridge:
         tr = self._ensure(fn)
         if tr is None:
             return False
-        self._send(tr, fn['command_topic'], cmd, value)
+        self._send(tr, fn['command_topic'], cmd, value, **fields)
         # a press while this was being sent: its "disable" may have gone out first, so send another after ours
         if guarded and (estop.latched() or estop.presses() != presses):
             self._send(tr, fn['command_topic'], 'disable')
@@ -134,10 +156,10 @@ class TeleopBridge:
         return True
 
     @staticmethod
-    def _send(tr, topic: str, cmd: str, value=None) -> None:
+    def _send(tr, topic: str, cmd: str, value=None, **fields) -> None:
         # a "disable" must arrive even when nobody hears this publisher yet
         send = getattr(tr, 'publish_until_heard', tr.publish) if cmd == 'disable' else tr.publish
-        send(topic, json.dumps({'cmd': cmd, **({} if value is None else {'value': value})}))
+        send(topic, json.dumps({'cmd': cmd, **({} if value is None else {'value': value}), **fields}))
 
     def stop_all(self) -> None:
         """Switch every function off (a run starts, Cancel, the e-stop): best effort, never raises."""

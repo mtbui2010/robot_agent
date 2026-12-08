@@ -4,6 +4,12 @@
     POST /teleop/{name}/enable     {on, confirm}   on=true needs confirm=true (a person is next to the robot) and no run in flight
     POST /teleop/{name}/speed      {scale}         0..1, a fraction of the function's own top speed
 
+    POST /teleop/leader_follow/mode      {mode}      one of the modes in its state's `modes` -> command {cmd: mode, value}
+    POST /teleop/leader_follow/enable    {confirm}   like enable above, sends {cmd: enable, confirm: true}
+    POST /teleop/leader_follow/disable               always accepted
+    POST /teleop/leader_follow/realign               disengage; the next start records the pose again
+    (its state also carries `voice`: the status the voice source publishes on /teleop/trigger/voice_status)
+
 Reading never switches anything on (GET). Switching OFF never needs a confirmation. A run starting, and Cancel, switch every function off.
 """
 from fastapi import APIRouter, HTTPException
@@ -25,6 +31,50 @@ def _function(name: str):
 @router.get('/teleop', response_model=M.TeleopList, **M.OPEN)
 def list_teleop():
     return {'functions': bridge().listing()}
+
+
+FOLLOW = 'leader_follow'        # the function that has its own routes (trigger modes, start / stop / realign)
+
+
+def _follow_command(cmd: str, value=None, **fields):
+    """Send one command to leader_follow; 404 when it is not configured, 503 when ROS is not up."""
+    _function(FOLLOW)
+    if not bridge().command(FOLLOW, cmd, value, **fields):
+        raise HTTPException(status_code=503, detail='ROS is not up on this agent')
+    return {'ok': True}
+
+
+# The leader_follow routes come before the generic ones below so that their paths win.
+@router.post('/teleop/leader_follow/mode', response_model=M.Ok, **M.OPEN)
+def follow_mode(body: M.TeleopModeIn):
+    modes = ((_function(FOLLOW).get('state') or {}).get('modes'))
+    if isinstance(modes, list) and body.mode not in modes:
+        raise HTTPException(status_code=400, detail=f'mode "{body.mode}" is not offered: {modes}')
+    return _follow_command('mode', body.mode)
+
+
+@router.post('/teleop/leader_follow/enable', response_model=M.Ok, **M.OPEN)
+def follow_enable(body: M.TeleopStartIn):
+    row = _function(FOLLOW)
+    if estop.latched():
+        raise HTTPException(status_code=409, detail='the emergency stop is latched: clear it first')
+    if not body.confirm:
+        raise HTTPException(status_code=400, detail='confirm: following moves the robot; a person must be next to it')
+    if not row['available']:
+        raise HTTPException(status_code=409, detail=f'"{FOLLOW}" is not running (no state from it): start robot_teleop on the robot')
+    if run_control.manager().active() is not None:
+        raise HTTPException(status_code=409, detail='a run is in flight: cancel it first')
+    return _follow_command('enable', confirm=True)
+
+
+@router.post('/teleop/leader_follow/disable', response_model=M.Ok, **M.OPEN)
+def follow_disable():
+    return _follow_command('disable')           # a stop is always accepted
+
+
+@router.post('/teleop/leader_follow/realign', response_model=M.Ok, **M.OPEN)
+def follow_realign():
+    return _follow_command('realign')
 
 
 @router.post('/teleop/{name}/enable', response_model=M.Ok, **M.OPEN)
