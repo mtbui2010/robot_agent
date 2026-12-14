@@ -129,6 +129,14 @@ def test_start_checks_then_starts_recording_and_teleop(client):
     assert tr.sent == [('/record/command', {'cmd': 'start', 'prompt': 'open drawer', 'meta': {'a': 1}}), ('/teleop/arm/command', {'cmd': 'enable'})]
 
 
+def test_start_does_not_enable_a_teleop_function_that_already_runs(client):
+    c, tr, *_ = client
+    up(tr, 'idle')
+    tr.subs['/teleop/arm/state'](json.dumps({'state': 'active'}))       # the operator (or the UI) switched it on before Record
+    assert c.post('/recorder/start', json={'prompt': 'open drawer'}).status_code == 200
+    assert tr.sent == [('/record/command', {'cmd': 'start', 'prompt': 'open drawer', 'meta': {}})]    # no second enable
+
+
 def test_stop_switches_teleop_off_and_saves_or_discards(client):
     c, tr, *_ = client
     assert c.post('/recorder/stop', json={'label': 'maybe'}).status_code == 400

@@ -2,7 +2,7 @@
 
     GET  /recorder          {available, state?, age_s?, dir, teleop, fields}   (404 when the robot has no RECORDER config)
     POST /recorder/prompt   {fields: {action, target_object, ...}, avoid?}  ->  {prompt}   a random sentence from the robot's templates (not `avoid`, the last one, when another exists)
-    POST /recorder/start    {prompt, meta?}   starts remote control (the configured teleop function) and the recording
+    POST /recorder/start    {prompt, meta?}   starts remote control (the configured teleop function, unless it already runs) and the recording
     POST /recorder/stop     {label: success | failure | discard}   stops remote control and saves (or throws away) the episode
 Reading never starts anything. A run in flight blocks start, and so does a latched e-stop when a teleop function is configured.
 """
@@ -58,7 +58,8 @@ def start(body: M.RecorderStartIn):
         raise HTTPException(status_code=409, detail=f'teleop "{fn}" is not running: start robot_teleop on the robot')
     if not bridge().send({'cmd': 'start', 'prompt': body.prompt.strip(), 'meta': body.meta or {}}):
         raise HTTPException(status_code=503, detail='ROS is not up on this agent')
-    if fn and not _teleop.bridge().command(fn, 'enable') and estop.latched():     # pressed after the check
+    running = fn and (row.get('state') or {}).get('state') not in (None, *_teleop.OFF_STATES)   # the UI switched it on first (e.g. after a Go to)
+    if fn and not running and not _teleop.bridge().command(fn, 'enable') and estop.latched():     # pressed after the check
         raise HTTPException(status_code=409, detail=f'{LATCHED} (the recording started, teleop stayed off)')
     return {'ok': True}
 
