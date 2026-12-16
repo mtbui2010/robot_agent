@@ -209,6 +209,20 @@ class RecordingList(_Open):
     totals: dict                  # episodes, hours, success, failure, excluded
 
 
+class RecordingSets(_Open):
+    current: str                  # '' = the data folder itself
+    sets: list[dict]              # {name, episodes}
+
+
+class RecordingSetIn(_Open):
+    name: str
+
+
+class RecordingSetRenameIn(_Open):
+    name: str
+    new_name: str
+
+
 class RecordingDetail(_Open):
     id: str
     prompt: str = ''

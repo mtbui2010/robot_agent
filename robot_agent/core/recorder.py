@@ -44,7 +44,13 @@ def resolve_dirs(cfg: dict, base) -> dict:
         return Path(os.path.normpath(p if p.is_absolute() else Path(base or '.') / p))
     data = absolute(given) if given else absolute(legacy).parent
     raw = data / 'raw' if given else absolute(legacy)
-    return {**cfg, 'data_dir': str(data), 'dir': str(raw), **({'data_dir_given': str(given)} if given else {})}
+    base_dir = data
+    if given:  # the selected dataset (core/datasets.py) is a folder inside the data folder
+        from . import datasets
+        name = datasets.current(data)
+        if name:
+            data, raw, given = data / name, data / name / 'raw', f'{str(given).rstrip("/")}/{name}'
+    return {**cfg, 'data_dir': str(data), 'dir': str(raw), 'base_dir': str(base_dir), **({'data_dir_given': str(given)} if given else {})}
 
 
 class RecorderBridge:
