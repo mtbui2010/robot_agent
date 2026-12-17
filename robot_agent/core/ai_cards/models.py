@@ -34,7 +34,8 @@ def _rows(kind: str, data) -> list:
     if kind == 'visions':                                   # visionserve /api/models: every model and its state
         return [{'name': m['name'], **({'state': m['state']} if m.get('state') else {})} for m in data or []]
     items = data.get('data', data.get('models', [])) if isinstance(data, dict) else data
-    return [{'name': m if isinstance(m, str) else m.get('id') or m.get('name')} for m in items or []]
+    # OpenAI-style lists name a model by `id`; Ollama-style by `name`; vlaserve (/v1/models) by `model`
+    return [{'name': m if isinstance(m, str) else m.get('id') or m.get('name') or m.get('model')} for m in items or []]
 
 
 def server_models(kind: str, url: str, provider: str = '') -> dict:
