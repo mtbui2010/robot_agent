@@ -82,6 +82,7 @@ THROUGH_THE_LOOP["bt_goal"] = "test_option_bt_goal.py"
 THROUGH_THE_LOOP["heard_check"] = "test_option_heard_check.py"
 THROUGH_THE_LOOP["shared_instances"] = "test_option_shared_instances.py"
 THROUGH_THE_LOOP["goals_only"] = "test_fleet_seams.py"
+THROUGH_THE_LOOP["understand_notes"] = "test_option_understand_notes.py"
 
 
 def _specs():

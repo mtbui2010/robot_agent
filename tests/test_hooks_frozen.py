@@ -88,6 +88,7 @@ OPTIONS = [
     ('hw_wait', 90, ('on_start',), 'enabled', ('wait_schedule', 'recovery_rule', 'more_tries')),
     ('reopen_on_miss', 90, ('on_step_failed',), 'enabled', ()),
     ('replan_guard', 90, ('on_planner_kwargs', 'on_goal_replan', 'on_replan_findings', 'on_plan'), 'enabled', ()),
+    ('understand_notes', 90, ('on_understand_prompt',), 'enabled', ()),
     ('repair_sync', 91, ('on_replan_findings',), 'enabled', ('repair_kwargs',)),
     ('end_state', 95, ('on_final',), 'enabled', ()),
 ]

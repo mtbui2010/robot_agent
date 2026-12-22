@@ -199,6 +199,8 @@
  "understand_goals_first": false,
  "understand_max_goals": null,
  "understand_max_tokens": null,
+ "understand_notes": false,
+ "understand_notes_text": "",
  "understand_model": "",
  "understand_model_lang": {},
  "understand_retries": 1,

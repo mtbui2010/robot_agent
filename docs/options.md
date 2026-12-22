@@ -14,7 +14,7 @@ CLAUDE.md rules 13-15. The reference for the flat run options and manifest keys 
 | `Registry`, `register` | `core/options/registry.py` | the list of options; built-in ones from `robot_agent/options/__init__.py`, others by entry point group `robot_agent.options` |
 | `Dispatcher` | `core/options/dispatch.py` | builds the enabled options of one loop, calls their hooks in `order` |
 | `Services` | `core/options/services.py` | the interface an option uses to ask the loop for something (`LoopServices` in `core/planning/option_services.py` implements it) |
-| the options | `robot_agent/options/<name>.py` | `ask_source`, `confirm_look`, `translate_retry`, `hazard`, `reach_delivery`, `unapplied_change`, `search_per_object`, `place_find`, `reopen_on_miss`, `end_state`, `object_words`, `precond_repair`, `gate_prune`, `dedupe_keep_end`, `goal_words`, `ask_focus`, `entity_cover`, `hw_wait`, `search_budget`, `lang_words`, `cond_goal`, `cond_extract`, `recipient_keep`, `plan_complete`, `ask_agree`, `replan_guard`, `name_recover`, `asr_guard`, `plan_release`, `repair_sync`, `goal_ledger`, `answer_align`, `reach_check`, `heard_check`, `user_commands` so far |
+| the options | `robot_agent/options/<name>.py` | `ask_source`, `confirm_look`, `translate_retry`, `hazard`, `reach_delivery`, `unapplied_change`, `search_per_object`, `place_find`, `reopen_on_miss`, `end_state`, `object_words`, `precond_repair`, `gate_prune`, `dedupe_keep_end`, `goal_words`, `ask_focus`, `entity_cover`, `hw_wait`, `search_budget`, `lang_words`, `cond_goal`, `cond_extract`, `recipient_keep`, `plan_complete`, `ask_agree`, `replan_guard`, `name_recover`, `asr_guard`, `plan_release`, `repair_sync`, `goal_ledger`, `answer_align`, `reach_check`, `heard_check`, `user_commands`, `understand_notes` so far |
 
 `python -m robot_agent.core.options list` prints the registered options, their keys and hooks.
 `python -m robot_agent.core.options check MANIFEST.yaml` reports `planner.options` entries that name no option or key.
@@ -764,3 +764,8 @@ against one is a gate finding and is never run, the planner's observation lists 
 only told to the planner and listed: action `other`, a place the site does not have. Not covered: words read without the
 understand model (keyword stop / correction readers), caller-given goals (`accept_goals`), recovery and verification skills.
 No key; no `enabled` switch. Module: `robot_agent/options/user_commands.py`.
+
+### `understand_notes`
+Extra reading rules added to the understand prompt before `Task:` (default off). Run options `understand_notes: "1"` and
+`understand_notes_text`, or manifest `planner.options.understand_notes.{enabled,text}`. No text = nothing changes. For a reader
+fine-tuned with those rules, and for comparing models under the same prompt.
