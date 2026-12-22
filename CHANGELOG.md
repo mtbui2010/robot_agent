@@ -1,5 +1,8 @@
 # Changelog
 
+## shared-buttons (2026-12-22)
+- ButtonManager saves through a linked buttons.json / button_groups.json.
+
 ## ai-card-admins (2026-12-22)
 - `admin=<IP>` in `api.local`: that LAN computer may edit the AI cards from its dashboard. None by default.
 

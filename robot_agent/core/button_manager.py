@@ -20,6 +20,7 @@ with a .bak), and reads pick up the other machines' saves.
 
 from __future__ import annotations
 
+import os
 import threading
 import uuid
 from dataclasses import asdict, dataclass
@@ -46,12 +47,13 @@ class GroupDef:
 class ButtonManager:
     def __init__(self, data_dir: Path):
         self._data_dir = Path(data_dir)
-        self._persist_file = self._data_dir / 'buttons.json'
+        # realpath: a run folder may link these to a file shared with other run folders, and a save must go to that file
+        self._persist_file = Path(os.path.realpath(self._data_dir / 'buttons.json'))
         self._buttons: list[BtnDef] = []
         self._lock = threading.RLock()
         self._store = SharedJson(self._persist_file, merge=merge_list(lambda it: it.get('id')))
         self._groups: list[GroupDef] = []
-        self._gstore = SharedJson(self._data_dir / 'button_groups.json', merge=merge_list(lambda it: it.get('id')))
+        self._gstore = SharedJson(Path(os.path.realpath(self._data_dir / 'button_groups.json')), merge=merge_list(lambda it: it.get('id')))
 
     # ------------------------------------------------------------------
     # CRUD
