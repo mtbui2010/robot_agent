@@ -30,7 +30,7 @@ check them with the action model under the manifest's capabilities (kcare_robot:
 A wrong plan in memory is copied into the next plans, so a run is recorded only when its goals
 were **seen** to hold after the task (`ROBOT_AGENT_MEMORY_RECORD`, option `memory_record`):
 
-| mode | AssistLoop (`sage`) | plain ClosedLoop (`sage_plain`) |
+| mode | AssistLoop (`assist`) | plain ClosedLoop (`sage_plain`) |
 |---|---|---|
 | `observed` (default) | success, and every `on` / `in` goal's latest `goal_check` is `ok: true`; a state goal (`open` / `close`, no sensor) must not be `ok: false` | never (it does not look at its goals) |
 | `belief` (the old rule) | every success | every success |

@@ -68,10 +68,10 @@ SageBackend (`backends/pyplanner_sage.py`) implements all three on embodiplan's 
 
 | where | value |
 |---|---|
-| `ROBOT_AGENT_PLANNER` | the request-level planner when a request names none: `sage` (AssistLoop), `sage_plain`, `direct`, or any name below; `ROBOT_AGENT_CLOSED_LOOP=1` alone gives `sage_plain` |
+| `ROBOT_AGENT_PLANNER` | the request-level planner when a request names none: `assist` (AssistLoop), `sage_plain`, `direct`, or any name below; `ROBOT_AGENT_CLOSED_LOOP=1` alone gives `sage_plain` |
 | `ROBOT_AGENT_SAGE_GENERATOR` | the planner behind AssistLoop (default: the backend `sage`) |
-| `/ws/agent` `planner` | `sage` = AssistLoop (understands, clarifies, guards each step); `sage_plain` = the plain ClosedLoop around the SAGE backend; `grace` = deprecated alias of `sage_plain`; `direct` = the `llm_direct` backend; or any planner name below (ClosedLoop) |
-| `/ws/agent` `generator` | with `planner: "sage"`: the planner behind AssistLoop |
+| `/ws/agent` `planner` | `assist` = AssistLoop (understands, clarifies, guards each step; `sage` = deprecated alias); `sage_plain` = the plain ClosedLoop around the SAGE backend; `grace` = deprecated alias of `sage_plain`; `direct` = the `llm_direct` backend; or any planner name below (ClosedLoop) |
+| `/ws/agent` `generator` | with `planner: "assist"`: the planner behind AssistLoop |
 
 A planner name is (`registry.resolve_planner`):
 
@@ -158,4 +158,14 @@ loop (which was `grace`) is now `sage_plain`. The old names are in `core/plannin
 5. The extra `.[grace]` is kept as an alias of `.[sage]`; old run records with planner `grace` still replay.
 
 Records: a plain-loop run writes planner `sage_plain`; AssistLoop writes `sage+assist` in its run record and
-`planner: "sage"` in its cfg. Tests: `tests/test_grace_bridges.py`.
+`planner: "assist"` in its cfg. Tests: `tests/test_grace_bridges.py`.
+
+## Renamed: the request name `sage` is now `assist`
+
+`sage` named both the SAGE backend and the request for the assistant loop (AssistLoop, which can use any planner).
+The request is now `assist`; `sage` as a backend (registry, `ROBOT_AGENT_SAGE_GENERATOR`, `generator`) is unchanged.
+
+* `planner: "sage"` and `ROBOT_AGENT_PLANNER=sage` still run the assistant loop (one deprecation warning per process).
+* Older records with cfg `planner: "sage"` still replay.
+* A robot_agent older than this change does not know `assist`: update the robot before its clients.
+* Tests: `tests/test_assist_name.py`.

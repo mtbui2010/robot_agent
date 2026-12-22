@@ -728,7 +728,7 @@ those handed over at its first ask (a `from` the search could still fill from th
 goes back to the caller). The read-back to the person is the loop's own: `confirm_task`, `confirm_answers`, `goal_readback` and the
 understand step's questions behave as in any run; a scripted demo with no read-back sends `confirm_task=0`, `confirm_answers=0`,
 `goal_readback=0` (an unclear request is still asked about). `plan_only` wins (the plan is made, `done planned`). Still in the run: the
-plan phase's `status` "Generating task plan..." event and the planner object being built (no call). Needs the AssistLoop (`planner: "sage"`
+plan phase's `status` "Generating task plan..." event and the planner object being built (no call). Needs the AssistLoop (`planner: "assist"`
 on `/ws/agent`). Key `enabled` (legacy `goals_only`, `$ROBOT_AGENT_GOALS_ONLY`, manifest `planner.options.goals_only.enabled`). Lab flag
 `goals_only` `{goals: <count>}`. Module: `robot_agent/options/goals_only.py`; tests: `tests/test_fleet_seams.py`.
 

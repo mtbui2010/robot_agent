@@ -60,16 +60,16 @@ known", not as "nothing is unsupported". `capabilities` stays the manifest's own
 ## `WS /ws/agent`: the new fields of the first message
 
 ```json
-{"prompt": "<text>", "lang": "en", "planner": "sage",
+{"prompt": "<text>", "lang": "en", "planner": "assist",
  "goals": [{"type": "on", "object": "cup", "from": "", "to": "table@living room"}],
  "options": {"accept_goals": "1"},
  "client_ref": {"plan_id": "p7", "goal_id": "g1", "attempt": 1, "hash": "<content hash>"},
  "busy": "refuse"}
 ```
 
-`planner: "sage"` (or a robot started with both `ROBOT_AGENT_CLOSED_LOOP=1` and `ROBOT_AGENT_PLANNER=sage`) is needed for `goals` and
+`planner: "assist"` (or a robot started with both `ROBOT_AGENT_CLOSED_LOOP=1` and `ROBOT_AGENT_PLANNER=assist`) is needed for `goals` and
 `goals_only`: only the AssistLoop takes typed goals and runs options (`UnifiedAgent.run`, `planner_names.loop_choice`). Without it the
-robot runs the prompt on its default path (the open-loop direct planner; `ROBOT_AGENT_PLANNER=sage` alone does not change that), which
+robot runs the prompt on its default path (the open-loop direct planner; `ROBOT_AGENT_PLANNER=assist` alone does not change that), which
 ignores both and EXECUTES the prompt. The SPEC's messages (section 5) do not send `planner` today: a fleet manager must add it.
 
 ### `goals` (a list of typed goals)
@@ -122,10 +122,10 @@ started"}`, unchanged), then the start (a start that lost a race to another clie
 
 ## Option `goals_only` (an understand-only run)
 
-First message as SPEC section 5 (`understand`), plus `planner: "sage"`:
+First message as SPEC section 5 (`understand`), plus `planner: "assist"`:
 
 ```json
-{"prompt": "put the cup on the table", "lang": "en", "planner": "sage", "options": {"goals_only": "1"}}
+{"prompt": "put the cup on the table", "lang": "en", "planner": "assist", "options": {"goals_only": "1"}}
 ```
 
 The goals are understood and grounded as in any run (questions to the person included: `clarify` events), then the run ends with

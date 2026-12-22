@@ -144,7 +144,7 @@
  "plan_release": false,
  "plan_release.needs": {},
  "plan_tidy": true,
- "planner": "sage",
+ "planner": "assist",
  "precond_repair": false,
  "precond_repair.needs": {},
  "prompt_lang": "",

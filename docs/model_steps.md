@@ -29,6 +29,6 @@ steps; `core/planning/step_request.py` checks them and runs the plan like a stru
 
 * Every object, part and place comes with the words that say it. A part or place whose words are not in the
   sentence is dropped; then the table or the user decides. An unknown or ambiguous place is asked.
-* It does not use the household safety judgement of the `sage` understand step.
+* It does not use the household safety judgement of the assistant loop's understand step.
 * Its own questions are English; a model's question is in the user's language.
 * The closing event of a question or refusal: `done`, `success: false`, `status: question | refused`.

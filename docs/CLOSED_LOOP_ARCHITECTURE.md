@@ -293,7 +293,7 @@ dashboard — see `TRACKING_VERIFY_VOICE.md` §5.
 `UnifiedAgent.run` ([unified_agent.py](../robot_agent/core/unified_agent.py)) now branches inside `_blocking()`, right after the translate block:
 
 ```python
-# request names (planning/planner_names.py): 'sage' = AssistLoop, 'sage_plain' = this plain ClosedLoop
+# request names (planning/planner_names.py): 'assist' = AssistLoop, 'sage_plain' = this plain ClosedLoop
 # ('grace' = deprecated alias of 'sage_plain'), 'direct' -> backend 'llm_direct'.
 if (_planner is not None or plan_only
         or _os.environ.get('ROBOT_AGENT_CLOSED_LOOP') == '1'):
@@ -323,7 +323,7 @@ then `_llm_cfg`, then defaults under `state.common_dir`:
 
 | Key | Source | Default |
 |---|---|---|
-| `planner` | UI `{planner}` (`sage_plain` / `direct`→`llm_direct`; `sage` = AssistLoop) or `ROBOT_AGENT_PLANNER` | `sage_plain` when `ROBOT_AGENT_CLOSED_LOOP=1` |
+| `planner` | UI `{planner}` (`sage_plain` / `direct`→`llm_direct`; `assist` = AssistLoop) or `ROBOT_AGENT_PLANNER` | `sage_plain` when `ROBOT_AGENT_CLOSED_LOOP=1` |
 | `vlm_enabled` | `ROBOT_AGENT_VERIFY_VLM` (`"1"` → on) | `False` |
 | `speak_backend` | `ROBOT_AGENT_VOICE_BACKEND` (`"0"` → off) | on |
 | `mute_skill_tts` | override | `True` (plan-level announcer owns milestone speech) |

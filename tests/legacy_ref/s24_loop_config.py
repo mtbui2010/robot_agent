@@ -117,7 +117,7 @@ class RefLoopConfig:
             # pose before a step at a place, with provenance (reconcile.py, docs/guard.md); 0: the adapter only
             "reconcile": str(overrides.get("reconcile", env("ROBOT_AGENT_RECONCILE", "1"))) not in ("0", "False", "false"),
             "generator": self.cfg["planner"],
-            "planner": "sage",
+            "planner": "assist",
         })
         self._resolve_options_cfg(overrides)
         self._reaches = lambda steps, world, goals, loop=None: AssistLoop._reaches(steps, world, goals, self)

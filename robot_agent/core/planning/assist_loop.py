@@ -3,8 +3,8 @@
 Planning is the planner's (``ROBOT_AGENT_SAGE_GENERATOR`` / ``generator``, default SAGE — paper: "SAGE: Symbolic
 Action-Gating and Editing for LLM Task Planners"; registry name ``sage`` — or any plug-in, ``docs/planners.md``):
 every plan and every change of plan comes from it. This loop never adds,
-drops or reorders steps itself. Selected with planner ``'sage'`` on ``/ws/agent`` (dashboard: "SAGE + assist")
-or ``ROBOT_AGENT_PLANNER=sage``; ``'sage_plain'`` is the plain ``ClosedLoop`` around the same planner.
+drops or reorders steps itself. Selected with planner ``'assist'`` on ``/ws/agent`` (dashboard: "SAGE + assist")
+or ``ROBOT_AGENT_PLANNER=assist``; ``'sage_plain'`` is the plain ``ClosedLoop`` around the same planner.
 
 1. **Understand** (one LLM call, JSON): the task becomes goals ``{type: on|in|open|close, object, from, to}`` or
    a refusal (``unsafe`` / ``infeasible``). Places are grounded on the live ENV without the LLM; a place word
@@ -52,7 +52,7 @@ from robot_agent.observe.paths import data_dir
 from robot_agent.contract import FailureCode
 from robot_agent.state import current, host_id
 from .loop import _DONE, _NEXT, _STOP, ClosedLoop, reconcile_world
-from . import action_model, episode_memory
+from . import action_model, episode_memory, planner_names
 from .search_hooks import SearchHooks
 from .step_ladder import StepLadder
 from .which_one import WhichOne
@@ -122,7 +122,7 @@ class AssistLoop(*PHASE_MIXINS, WhichOne, SearchHooks, StepLadder, ClosedLoop):
         # current() and host_id() are called here, in this module, because tests patch both names on it (loop_config.py)
         common = Path(getattr(current(), "common_dir", "."))
         self._resolve_assist_cfg(overrides, lambda: Path(overrides.get("memory_path") or data_dir("object_memory", common, host_id())))
-        self.cfg.update({"generator": self.cfg["planner"], "planner": "sage"})
+        self.cfg.update({"generator": self.cfg["planner"], "planner": planner_names.ASSIST})
         self._resolve_options_cfg(overrides)
         self._reaches = lambda steps, world, goals, loop=None: AssistLoop._reaches(steps, world, goals, self)
 

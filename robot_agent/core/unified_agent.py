@@ -305,7 +305,7 @@ def _serialize_result(obj: Any) -> Any:
 
 
 def _loop_translates(planner, options) -> bool:
-    """Does the SAGE loop's own language layer (``input_pivot`` translate | both: ENV names given to the translator, the original kept for
+    """Does the assistant loop's own language layer (``input_pivot`` translate | both: ENV names given to the translator, the original kept for
     ``said``) read the request, so that the plain translation here must not run first? Then the task reaches the loop in the user's language."""
     import os
     from .planning.planner_names import is_assist
@@ -315,7 +315,7 @@ def _loop_translates(planner, options) -> bool:
 
 
 def _goals_replace_translation(planner, options) -> bool:
-    """Typed ``goals`` from the caller (a fleet manager) that the SAGE loop will take (``accept_goals`` named in the run's options): the prompt is
+    """Typed ``goals`` from the caller (a fleet manager) that the assistant loop will take (``accept_goals`` named in the run's options): the prompt is
     only the caller's label of those goals and no planner reads it as a request, so the plain translation (an LLM call of 10-20 s that can
     also change the sense of an English label) is skipped. Anything else (no goals, another planner, ``accept_goals`` not given in the
     options) translates as before."""
@@ -401,7 +401,7 @@ class UnifiedAgent:
                     emit({'event': 'translated', 'text': prompt_en})
 
                 # Closed-loop path. Activated either by an explicit UI planner
-                # choice ('sage' | 'sage_plain' | 'direct' | a plug-in planner; planning/planner_names.py) or the
+                # choice ('assist' | 'sage_plain' | 'direct' | a plug-in planner; planning/planner_names.py) or the
                 # ROBOT_AGENT_CLOSED_LOOP=1 env gate. The legacy open-loop flow below remains the default fallback.
                 import os as _os
                 from .planning.planner_names import loop_choice
@@ -411,14 +411,14 @@ class UnifiedAgent:
                         or _os.environ.get('ROBOT_AGENT_CLOSED_LOOP') == '1'):
                     from .planning.loop import ClosedLoop
                     _kw = {'planner': _planner} if _planner else {}
-                    # 'sage': SAGE plans; AssistLoop adds understanding / clarification and a guard per step
+                    # 'assist': the backend plans; AssistLoop adds understanding / clarification and a guard per step
                     # (planning/assist_loop.py). 'sage_plain' = the plain ClosedLoop around the same planner.
                     _Loop = ClosedLoop
                     if _assist:
                         from .planning.assist_loop import AssistLoop as _Loop, ASSIST_OPTIONS
                         _kw = {'original': prompt, **{k: v for k, v in (options or {}).items() if k in ASSIST_OPTIONS}}
                         if (options or {}).get('generator'):
-                            # the planner behind 'sage' (default ROBOT_AGENT_SAGE_GENERATOR / the sage backend)
+                            # the planner behind 'assist' (default ROBOT_AGENT_SAGE_GENERATOR / the sage backend)
                             _kw['generator'] = options['generator']
                     _lp = _Loop(self, emit=emit, **_kw)
                     from ..observe.record import note_loop

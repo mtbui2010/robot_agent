@@ -7,7 +7,7 @@ call. It runs as:
 |---|---|
 | dashboard / `/ws/agent` `planner: "direct"` | ClosedLoop around the `llm_direct` backend (`core/planning/backends/llm_direct.py`) |
 | a request without a planner (and `ROBOT_AGENT_CLOSED_LOOP` unset) | the open-loop path of `UnifiedAgent.run` (`core/unified_agent.py`): the program runs step by step |
-| `sage` with `ROBOT_AGENT_SAGE_GENERATOR=llm_direct` / option `generator` | AssistLoop around `llm_direct` |
+| `assist` with `ROBOT_AGENT_SAGE_GENERATOR=llm_direct` / option `generator` | AssistLoop around `llm_direct` |
 
 Its prompt is **built by code each time it plans**: `core/planning/direct_prompt.py`. Both callers
 use `direct_prompt.plan_answer(llm, view, command)`, which sends `build_prompt(...)` with
@@ -89,7 +89,7 @@ Until 2026-11-02 the steps carried the skill name as `action` (`{"action": "move
 `{prompt, examples, planner, uses_prompt}`: the prompt the direct planner would send for that
 command (with the live memory's examples), the examples' `task` / `score` / `source`, the planner
 asked about (default: the one a request without a planner runs) and whether it uses this prompt
-(`direct` / `llm_direct`: yes; `sage_plain`: no; `sage`: only with generator `llm_direct`; a plug-in: when
+(`direct` / `llm_direct`: yes; `sage_plain`: no; `assist`: only with generator `llm_direct`; a plug-in: when
 its class says `uses_direct_prompt = True`). robotapp's **Planner prompt** panel shows it.
 
 ## SAGE's prompts from the same generator

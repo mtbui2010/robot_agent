@@ -1,6 +1,6 @@
 # Preconditions, verification, reconcile and provenance (SAGE-v2 AssistLoop)
 
-How the AssistLoop (planner `sage`) makes sure a step only runs when the world allows it, and that
+How the AssistLoop (planner `assist`) makes sure a step only runs when the world allows it, and that
 the belief it plans on matches the robot. Robot-agnostic: the sensors, places and tolerances come
 from the RobotAdapter and `manifest.yaml`. The plain `ClosedLoop` (planner `sage_plain`) is unchanged.
 

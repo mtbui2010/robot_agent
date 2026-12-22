@@ -16,6 +16,8 @@ robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 
 ## Unreleased (version 0.3.1)
+- **Renamed (minor: the old name keeps working; 2026-12-22):** the request name of the assistant loop (`/ws/agent` `planner`, `ROBOT_AGENT_PLANNER`) is `assist`; it was `sage`, which also names the SAGE backend (unchanged). `sage` is a deprecated alias with one warning per process; the AssistLoop's cfg now records `planner: "assist"`. Update a robot before its clients send `assist`. Test: `tests/test_assist_name.py`; docs: [planners.md](docs/planners.md).
+
 - **New (minor: optional option, off by default; 2026-12-22):** `understand_notes` adds extra reading rules (data) to the understand prompt before `Task:`. Test: `tests/test_option_understand_notes.py`; docs: [options.md](docs/options.md).
 
 - **New (minor: optional connection key, off unless set; 2026-12-22):** per-connection `guard` for topic publishers. `connect/guard.py` (`register_guard`, `make_guard`, `allow`, `refuse`); `TopicAgent.send` runs the guard right after the stop gate, skips it in a stop path, fails closed. Tests: `tests/test_connect_guard.py`; docs: [safety.md](docs/safety.md#connection-guard).

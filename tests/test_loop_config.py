@@ -135,9 +135,9 @@ def test_the_cfg_block_is_the_reference_block_but_for_the_memory_path_and_the_pl
             assert ast.unparse(a) == "Path(overrides.get('memory_path') or data_dir('object_memory', common, host_id()))"
         else:
             assert _dump(a) == _dump(b), k
-    assert [ast.unparse(v) for v in rd.values[-2:]] == ["self.cfg['planner']", "'sage'"]
+    assert [ast.unparse(v) for v in rd.values[-2:]] == ["self.cfg['planner']", "'assist'"]
     init = ast.unparse(_methods(LOOP_FILE, "AssistLoop")["__init__"])
-    assert "self.cfg.update({'generator': self.cfg['planner'], 'planner': 'sage'})" in init
+    assert "self.cfg.update({'generator': self.cfg['planner'], 'planner': planner_names.ASSIST})" in init
     assert "Path(overrides.get('memory_path') or data_dir('object_memory', common, host_id()))" in init
 
 
@@ -284,7 +284,7 @@ def test_the_order_of_the_keys_is_the_reference_order(tmp_path):
     keys = [k for k, _v in b["cfg"]]
     assert keys == [k for k, _v in a["cfg"]]
     assert keys[0] == "planner" and keys.index("generator") == keys.index("reconcile") + 1
-    assert dict(b["cfg"])["planner"] == "'sage'" and dict(b["cfg"])["generator"] == "'sage'"
+    assert dict(b["cfg"])["planner"] == "'assist'" and dict(b["cfg"])["generator"] == "'sage'"
 
 
 def test_the_moved_methods_equal_the_reference_on_a_bare_loop(monkeypatch):

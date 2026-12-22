@@ -185,11 +185,11 @@ def default_planner() -> str:
 
 def uses_direct_prompt(planner: Optional[str] = None) -> bool:
     """Does ``planner`` (a /ws/agent choice; None = :func:`default_planner`) plan with this prompt?
-    direct / llm_direct do; sage_plain does not; sage only when its generator
+    direct / llm_direct do; sage_plain does not; assist only when its generator
     (``ROBOT_AGENT_SAGE_GENERATOR``, a backend name) is llm_direct; a plug-in when its class says
     ``uses_direct_prompt = True``."""
     p = request_name((planner or default_planner()).strip())
-    if p == ASSIST:                       # the loop 'sage': ask its generator, read as a backend name
+    if p == ASSIST:                       # the assistant loop: ask its generator, read as a backend name
         p = os.environ.get("ROBOT_AGENT_SAGE_GENERATOR") or BACKEND
     return backend_uses_direct_prompt(loop_backend(p))
 
