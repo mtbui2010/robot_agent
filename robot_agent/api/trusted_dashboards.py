@@ -328,6 +328,20 @@ def _write(path, text: str) -> None:
     os.replace(temporary, path)
 
 
+def set_admin(path, text: str) -> str:
+    """Keep exactly one `admin=` computer (``text`` its IP), none for 'none'; empty ``text`` only says who it is."""
+    word = text.strip()
+    if not word:
+        found = sorted(admin_addresses(path))
+        return f'admin: {", ".join(found) or "none"} (and this computer)'
+    address = None if word.lower() == 'none' else admin_address(word)         # valid before anything is changed
+    kept = [line for line in _file_text(path).splitlines() if not _ADMIN_LINE.fullmatch(_words(line))]
+    _write(path, '\n'.join(kept + ([f'admin={address}'] if address else [])))
+    if address is None:
+        return 'admin: none, only this computer edits the settings'
+    return f'admin: {address} (and this computer) may edit every setting, so it can run code on the robot'
+
+
 def add_entry(path, url: str) -> str:
     entry, text = entry_of(url), _file_text(path)
     if entry in parse_file(text)[1]:
@@ -378,7 +392,7 @@ def set_config(path, urls=None, host=None) -> str:
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(prog='api')
     parser.add_argument('--file', required=True, help="the machine's file")
-    parser.add_argument('action', choices=('list', 'add', 'delete', 'set', 'host', 'summary'))
+    parser.add_argument('action', choices=('list', 'add', 'delete', 'set', 'host', 'summary', 'admin'))
     parser.add_argument('--listen', default='', help='the address the API was started on (summary)')
     parser.add_argument('--no-saved-host', action='store_true', help="this repo's make run does not use the saved host")
     args = parser.parse_args(argv)
@@ -390,6 +404,8 @@ def main(argv=None) -> int:
             for warning in warnings:
                 print(f'WARNING: {warning}', file=sys.stderr)
             print(saved)
+        elif args.action == 'admin':
+            print(f'{set_admin(args.file, os.environ.get("API_ADMIN", ""))} ({args.file})')
         elif args.action == 'summary':
             print('\n'.join(summary(args.file, args.listen)))
         elif args.action == 'list':

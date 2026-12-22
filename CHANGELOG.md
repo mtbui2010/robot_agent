@@ -1,5 +1,8 @@
 # Changelog
 
+## make-admin (2026-12-22)
+- `trusted_dashboards.py admin`: sets the single `admin=` line of api.local.
+
 ## admin-all-configs (2026-12-22)
 - The `admin=<IP>` computer may edit every setting from its dashboard (was: AI cards only), including connections and skills.
 
