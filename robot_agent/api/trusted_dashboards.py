@@ -36,10 +36,12 @@ _AUTHORITY = re.compile(r'(?:\[(?P<v6>[0-9A-Fa-f:.]+)\]|(?P<name>[A-Za-z0-9._-]+
 _ORIGIN = re.compile(r'(?P<scheme>https?)://(?P<authority>[^/?#]*)', re.IGNORECASE)
 _DEFAULT_PORTS = {'http': 80, 'https': 443}  # a browser leaves these out of Origin
 _HOST_LINE = re.compile(r'host\s*=\s*(.*)', re.IGNORECASE)
+_ADMIN_LINE = re.compile(r'admin\s*=\s*(.*)', re.IGNORECASE)  # a computer that may edit the AI cards
 
 HEADER = """# Who the API listens to and which dashboards may control it (make api-list / api-add / api-delete / api-set).
 # host=127.0.0.1 (this machine) or host=0.0.0.0 (the local network; there is no login), used by the next `make run`.
 # Then one dashboard per line: http://host:port (or https://) | * (any web page).
+# admin=<IP of one computer on the local network>: it may also edit the AI cards (server addresses and models).
 """
 
 
@@ -133,6 +135,25 @@ def host_of_setting(text: str) -> str:
     return text.strip()
 
 
+def admin_address(text: str) -> str:
+    """One IP address of the local network; ValueError for a name, a network, a wildcard or an outside address."""
+    word = text.strip()
+    if not is_local_address(word) or '%' in word:
+        raise ValueError(f'admin={word!r} is not the IP address of one computer on the local network')
+    return str(ipaddress.ip_address(word))
+
+
+def admin_addresses(path) -> frozenset:
+    """The computers that may edit the AI cards; none when the file is missing or broken."""
+    try:
+        text = _read_text(path)
+        parse_file(text)                                          # a broken file grants nothing
+    except (OSError, ValueError):
+        return frozenset()
+    found = (_ADMIN_LINE.fullmatch(_words(line)) for line in text.splitlines())
+    return frozenset(admin_address(line[1]) for line in found if line)
+
+
 def _words(line: str) -> str:
     return re.split(r'(?:^|\s)#', line, maxsplit=1)[0].strip()    # without the comment
 
@@ -150,6 +171,10 @@ def parse_file(text: str):
                 if host is not None:
                     raise ValueError('a second host= line')
                 host = host_of_setting(setting[1])
+                continue
+            admin = _ADMIN_LINE.fullmatch(word)
+            if admin:
+                admin_address(admin[1])                                   # a bad address is a bad file
                 continue
             entry = entry_of(word)
             if entry != '*' and parse_origin(word.rstrip('/')) is None:      # a path in the file is a mistake
@@ -319,7 +344,8 @@ def delete_entry(path, url: str) -> str:
     if entry not in entries:
         raise ValueError(f'{entry} is not in the list ({", ".join(entries) or "empty"})')
     kept = [line for line in text.splitlines()
-            if _HOST_LINE.fullmatch(_words(line)) or not _words(line) or entry_of(_words(line)) != entry]
+            if _HOST_LINE.fullmatch(_words(line)) or _ADMIN_LINE.fullmatch(_words(line)) or not _words(line)
+            or entry_of(_words(line)) != entry]
     _write(path, '\n'.join(kept))
     return f'removed {entry}'
 
@@ -334,7 +360,7 @@ def set_config(path, urls=None, host=None) -> str:
     for line in _file_text(path).splitlines():
         word = _words(line)
         setting = _HOST_LINE.fullmatch(word)
-        if (setting and host is not None) or (word and not setting and entries is not None):
+        if (setting and host is not None) or (word and not setting and not _ADMIN_LINE.fullmatch(word) and entries is not None):
             continue                                      # replaced below
         kept.append(line)
     new = ([f'host={host}'] if host else []) + (entries or [])

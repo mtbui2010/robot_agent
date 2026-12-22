@@ -62,7 +62,7 @@ def restore_card(name: str):
 def list_models(request: Request, kind: str, url: str = '', provider: str = ''):
     client = request.client.host if request.client else ''
     # the guard in front of the app leaves a GET open, so both rules of a connection change are asked here
-    refused = local_refusal(client, 'the robot computer') or dashboards.check(request)
+    refused = (None if client in dashboards.admins() else local_refusal(client, 'the robot computer')) or dashboards.check(request)
     if refused:
         raise HTTPException(status_code=403, detail=refused[0])
     return models.server_models(kind if kind in ('vlms', 'visions', 'voices', 'vlas') else 'voices', url, provider)

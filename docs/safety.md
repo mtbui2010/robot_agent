@@ -376,3 +376,7 @@ default is `127.0.0.1`), any program on the local network can command the robot,
 skills and so run code on the robot computer. Behind a proxy or tunnel on the robot computer every caller looks local
 (`X-Forwarded-*` is not meant to be trusted: start uvicorn with `proxy_headers=False`).
 
+## Computers that may edit the AI cards
+A line `admin=<IP>` in `api.local` (one computer of the local network) lets it edit the AI role cards (`/ai/...`), which name
+server addresses and models. It can point a card, and the key a card names, at any server. Connections, skills and settings
+stay local only.

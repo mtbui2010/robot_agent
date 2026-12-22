@@ -79,11 +79,12 @@ class OriginGuard:
     """
 
     def __init__(self, app, entries, open_routes=(), answer_preflight: bool = False, readable_path: str = '',
-                 where: str = 'On the robot computer', open_when=(), local_only=(), local_unless=(),
+                 where: str = 'On the robot computer', open_when=(), local_only=(), local_unless=(), admin_routes=(), admins=frozenset,
                  machine: str = 'the robot computer'):
         self.app, self.entries, self.where, self.machine = app, entries, where, machine
         self.open_routes, self.open_when = _compiled(open_routes), _compiled(open_when)
         self.local_only, self.local_unless = _compiled(local_only), _compiled(local_unless)
+        self.admin_routes, self.admins = _compiled(admin_routes), admins  # local-only routes some computers may use
         self.answer_preflight, self.readable_path = answer_preflight, readable_path
 
     def is_open(self, method: str, path: str) -> bool:
@@ -95,7 +96,8 @@ class OriginGuard:
     def _refusal(self, scope, method: str):
         """``(reason, command, local_only)`` or None. Reads the list file: call it off the event loop."""
         client = (scope.get('client') or ('', 0))[0]
-        if self.is_local_only(method, _route_path(scope)):
+        route = _route_path(scope)
+        if self.is_local_only(method, route) and not (_match(self.admin_routes, method, route) and client in self.admins()):
             refused = local_refusal(client, self.machine)
             if refused:
                 return *refused, True

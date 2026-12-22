@@ -1,5 +1,8 @@
 # Changelog
 
+## ai-card-admins (2026-12-22)
+- `admin=<IP>` in `api.local`: that LAN computer may edit the AI cards from its dashboard. None by default.
+
 robot_agent follows SemVer for its contract (`robot_agent.contract`, the
 manifest format, the event schema). See `docs/contract.md`.
 

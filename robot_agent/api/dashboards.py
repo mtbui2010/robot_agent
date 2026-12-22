@@ -13,7 +13,7 @@ from fastapi import APIRouter, Request
 
 from . import models as M
 from .origin_guard import WEBSOCKET, OriginGuard
-from .trusted_dashboards import describe, read_list, refusal
+from .trusted_dashboards import describe, admin_addresses, read_list, refusal
 
 INFO_PATH = '/robot/dashboards'
 # What stays open to every page and address: stopping, and the sockets that only send data to the viewer.
@@ -41,6 +41,12 @@ LOCAL_ONLY = tuple((method, pattern) for methods, pattern in (
     (('POST',), r'/map/snapshot/?'),                                 # overwrites the site's map
 ) for method in methods)
 LOCAL_UNLESS = (('POST', r'/map/snapshot/?', {'preview': True}),)    # a preview writes nothing
+# of the local-only routes, those a computer named by `admin=` may use: the AI cards only (no code is defined there)
+ADMIN_ROUTES = tuple((method, r'/ai(/.*)?') for method in ('POST', 'PUT', 'DELETE', 'PATCH'))
+
+
+def admins() -> frozenset:
+    return admin_addresses(list_file())
 
 router = APIRouter()
 log = logging.getLogger('robot_agent')
@@ -81,4 +87,5 @@ def install(app) -> None:
     """Guard every route and websocket of ``app``, also those added after this call."""
     log.info('dashboards allowed to control: %s (%s)', ', '.join(entries()) or 'none listed', list_file())
     app.add_middleware(OriginGuard, entries=entries, open_routes=OPEN_ROUTES, readable_path=INFO_PATH,
-                       open_when=OPEN_WHEN, local_only=LOCAL_ONLY, local_unless=LOCAL_UNLESS)
+                       open_when=OPEN_WHEN, local_only=LOCAL_ONLY, local_unless=LOCAL_UNLESS,
+                       admin_routes=ADMIN_ROUTES, admins=admins)
