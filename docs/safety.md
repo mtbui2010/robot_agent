@@ -257,6 +257,34 @@ open to every origin and address. The dashboard asks the operator to have the ro
 Limits: the latch is in the agent process (a restart starts unlatched; a robot service keeps its own latch, which a clear
 also reaches), and a command line (`cli.py`) is another process that this latch does not cover.
 
+## Connection guard
+
+A user-added topic connection can carry a **guard**: a check from the robot's own pack that limits what the connection
+may send, so `node.agents[name].send(data)` is bound by the robot's safety rules and not only by the e-stop latch.
+
+- **Off by default.** A connection without the `guard` key (or `"guard": "none"`) behaves exactly as before; an old
+  `connections.json` loads unchanged. The key is saved and loaded with the rest of the connection config.
+- **Select:** `"guard": "<name>"` in the connection config. The name must have been registered, else the connection fails
+  at creation with `unknown guard` (it never starts unguarded).
+- **Register (the robot pack, at import):** `connect/guard.py` is pure Python, with no robot names in the core:
+
+```python
+from robot_agent.connect.guard import allow, refuse, register_guard
+def make(config):                                   # one guard per connection; config = that connection's config
+    def guard(data, agent):                         # return allow(data or clipped data) or refuse(code, message)
+        return refuse('too_fast', 'speed over limit') if data['v'] > LIMIT else allow(data)
+    return guard
+register_guard('my_limit', make)
+```
+
+- **Order:** `TopicAgent.send` asks the stop gate first, then the guard. A refusal answers
+  `{'isdone': False, 'code': 'guard', 'msg': '<id>: <message>', 'guard_code': '<code>'}` and publishes nothing; an allow
+  publishes the returned (possibly clipped) data. A guard that raises, or returns anything else, refuses (fail closed).
+- **Stop path is never guarded:** a send inside `stop_gate.stop_path()` (stop commands, cancel hooks) skips the guard, so a
+  guard cannot hold back a stop. The periodic `publish()` (timer topics) carries no skill data and is not guarded.
+- **Not a replacement for `stop_gate`:** the guard limits normal commands; the latch still blocks every send first.
+  Only topic publishers are guarded; service, action and raw sends are not.
+
 ## Who may command
 
 One rule for every state-changing request (POST, PUT, PATCH, DELETE) and every websocket that can command, here and in

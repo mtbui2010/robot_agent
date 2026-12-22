@@ -31,6 +31,7 @@ from std_msgs.msg import String
 from ...contract import SkillResult, stop_confirmed
 from ...contract.bus import BusEstopped
 from .. import stop_gate
+from ..guard import judge, make_guard
 from ..helpers import Timer, data_info, printif, strftime, update_dict
 from ..serde import write_json
 from ..paths import log_dir as _log_dir
@@ -122,6 +123,9 @@ class NodeAgent:
         #   def cancel_func(node, agent) -> bool
         # When given it replaces the default cancel for this connection.
         self.cancel_func = kwargs.get('cancel_func')
+        # Optional per-connection guard (config key `guard`, a name a robot pack registered; None = off).
+        # An unknown name raises here, so a connection never starts without the limit it asked for.
+        self.guard = make_guard(kwargs.get('guard'), kwargs)
 
     def make_log_dirs(self, make_new_dir=None):
         """Create directories for logging messages and images.
@@ -575,6 +579,9 @@ class TopicAgent(NodeAgent):
         assert self.encode_func is not None
         if stop_gate.refuses():
             return self._not_published()
+        data, refused = self._guarded(data)         # only after the gate: the guard never replaces it
+        if refused is not None:
+            return refused
         if self.do_log_msg:
             print(f'{"=" * 5}{self.id}: Data published')
             self.log_msg(data=data, msg_type='sent')
@@ -586,6 +593,20 @@ class TopicAgent(NodeAgent):
                 self.executor.publish(msg)
         except BusEstopped:
             return self._not_published()
+
+    def _guarded(self, data):
+        """``(data to send, None)`` or ``(data, the answer of a refused send)``; the connection's guard (``guard`` key,
+        None = off) is skipped in a stop path, so it can never hold back a stop. ``publish()`` (the timer) carries no
+        data from a skill and is not guarded."""
+        guard = getattr(self, 'guard', None)
+        if guard is None or stop_gate.in_stop_path():
+            return data, None
+        result = judge(guard, data, self)
+        if result.ok:
+            return result.data, None
+        print(f'{"=" * 5}{self.id}: not published, guard refused: {result.code}: {result.message}')
+        return data, {'isdone': False, 'code': 'guard', 'msg': f'{self.id}: {result.message}',
+                      'guard_code': result.code}
 
     def _not_published(self) -> dict:
         print(f'{"=" * 5}{self.id}: not published, the emergency stop is latched')

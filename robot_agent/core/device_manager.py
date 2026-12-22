@@ -67,6 +67,11 @@ class ConnectEntry:
     pool: Any = field(default=None, repr=False)     # ServerPool (vlms / visions / voices, and the legacy forms)
 
 
+def _guard_name(config: dict) -> dict:
+    """The connection's ``guard`` key (a registered guard's name) as an agent option; passed as it is, never compiled."""
+    return {'guard': config['guard']} if config.get('guard') else {}
+
+
 def _conn_key(item: dict) -> str:
     """A saved connection's identity: its agent id, else type + name."""
     c = item.get('config') or {}
@@ -179,7 +184,7 @@ class DeviceManager:
                 # Builder defaults fill only what the connection left out; the
                 # rosinterfaces string type is imported only when data_interface is.
                 ros_cfg = get_configs_func(agent_name=agent_name, conn_name=config['conn_name'],
-                                           **overrides)
+                                           **overrides, **_guard_name(config))
 
                 node = self._get_ros_node()
                 node.add_agent(**ros_cfg)
