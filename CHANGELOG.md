@@ -1,5 +1,8 @@
 # Changelog
 
+## admin-all-configs (2026-12-22)
+- The `admin=<IP>` computer may edit every setting from its dashboard (was: AI cards only), including connections and skills.
+
 ## shared-buttons (2026-12-22)
 - ButtonManager saves through a linked buttons.json / button_groups.json.
 

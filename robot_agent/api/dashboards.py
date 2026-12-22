@@ -41,8 +41,9 @@ LOCAL_ONLY = tuple((method, pattern) for methods, pattern in (
     (('POST',), r'/map/snapshot/?'),                                 # overwrites the site's map
 ) for method in methods)
 LOCAL_UNLESS = (('POST', r'/map/snapshot/?', {'preview': True}),)    # a preview writes nothing
-# of the local-only routes, those a computer named by `admin=` may use: the AI cards only (no code is defined there)
-ADMIN_ROUTES = tuple((method, r'/ai(/.*)?') for method in ('POST', 'PUT', 'DELETE', 'PATCH'))
+# a computer named by `admin=` (the owner's own, in api.local) may use every local-only route: all configs from its dashboard.
+# Connections and skills define code, so such a computer can run code on the robot.
+ADMIN_ROUTES = LOCAL_ONLY
 
 
 def admins() -> frozenset:

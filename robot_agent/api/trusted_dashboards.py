@@ -36,12 +36,12 @@ _AUTHORITY = re.compile(r'(?:\[(?P<v6>[0-9A-Fa-f:.]+)\]|(?P<name>[A-Za-z0-9._-]+
 _ORIGIN = re.compile(r'(?P<scheme>https?)://(?P<authority>[^/?#]*)', re.IGNORECASE)
 _DEFAULT_PORTS = {'http': 80, 'https': 443}  # a browser leaves these out of Origin
 _HOST_LINE = re.compile(r'host\s*=\s*(.*)', re.IGNORECASE)
-_ADMIN_LINE = re.compile(r'admin\s*=\s*(.*)', re.IGNORECASE)  # a computer that may edit the AI cards
+_ADMIN_LINE = re.compile(r'admin\s*=\s*(.*)', re.IGNORECASE)  # a computer that may edit every setting
 
 HEADER = """# Who the API listens to and which dashboards may control it (make api-list / api-add / api-delete / api-set).
 # host=127.0.0.1 (this machine) or host=0.0.0.0 (the local network; there is no login), used by the next `make run`.
 # Then one dashboard per line: http://host:port (or https://) | * (any web page).
-# admin=<IP of one computer on the local network>: it may also edit the AI cards (server addresses and models).
+# admin=<IP of one computer on the local network>: it may also edit every setting (configs, connections, skills, AI cards).
 """
 
 
