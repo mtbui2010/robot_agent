@@ -152,6 +152,17 @@ The repo states the same ranges: `help.mk:10` ("manager 8100; world services 823
 
 No port found in `makekit/Makefile`, `mk/`, `scripts/` or `templates/` (searched for four-digit numbers near the word port). makekit opens no port.
 
+## 8b. AI serve (shared services)
+
+| Port | Service | Where the default is |
+|---|---|---|
+| 11434 | ollama (language and vision-language models) | `robot_agent/robot_agent/connect/llm/llama.py:5` |
+| 8000 | speaches (Whisper speech-to-text) | `robot_agent/robot_agent/connect/stt/__init__.py:9` |
+| 11435 | visionserve | `visionserve/internal/server/server.go:25` |
+| 11450 | vlaserve | `vlaserve/vlaserve/cli.py:23` |
+
+Details: [AI serve](../55-ai-serve/overview.md). Read, not run.
+
 ## 9. Clashes and mismatches found
 
 | # | What | Where | Kind |

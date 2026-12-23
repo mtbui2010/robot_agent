@@ -1,0 +1,2 @@
+vlaserve-flow 55-ai-serve/img/vlaserve-flow.svg
+vlaserve-where 55-ai-serve/img/vlaserve-where.svg

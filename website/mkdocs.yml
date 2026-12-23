@@ -89,6 +89,10 @@ nav:
       - Overview: 50-robotapp/overview.md
       - Internals:
           - API clients: 50-robotapp/internals/api-clients.md
+  - AI serve:
+      - Overview: 55-ai-serve/overview.md
+      - visionserve: 55-ai-serve/visionserve.md
+      - vlaserve: 55-ai-serve/vlaserve.md
   - How-to:
       - Add a robot: 70-how-to/add-a-robot.md
       - Add a skill: 70-how-to/add-a-skill.md

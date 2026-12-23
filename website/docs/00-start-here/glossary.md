@@ -67,7 +67,9 @@ Every term below is used in the code or docs of the repositories. The list grows
 | recovery | What the brain does after a failed step, chosen by the `FailureCode`. | [Recovery](../30-robot_agent/internals/recovery.md) |
 | assist loop | The main planning and execution loop of the brain (`core/planning/assist_loop.py`). | [The loop](../30-robot_agent/internals/loop.md) |
 | interact | `robot_agent/interact/`: the run manager (one active run per robot), the intent router (what an utterance during a run means) and the dialog (the robot's questions). | [Interact API](../30-robot_agent/internals/interact-api.md) |
-| VLA | Used in `aiworker_robot` ("VLA training"). The repositories I read do not spell the word out; it usually means a vision-language-action model. | [aiworker_robot](../60-demos/aiworker-robot.md) |
+| VLA | Vision-language-action policy: a model that turns camera images and a task into chunks of robot actions. Served by `vlaserve`. | [vlaserve](../55-ai-serve/vlaserve.md) |
+| STT | Speech to text. The framework calls a Whisper server (`speaches`, port 8000). | [AI serve](../55-ai-serve/overview.md) |
+| ONNX | A model file format; `visionserve` runs every model through ONNX Runtime. | [visionserve](../55-ai-serve/visionserve.md) |
 
 ## 5. The fleet
 

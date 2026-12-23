@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/visionserve-life.json" width="683" height="110" viewBox="0 0 683 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">ABSENT</text><text class="hd" x="173" y="20">ON DISK</text><text class="hd" x="373" y="20">LOADED</text><text class="hd" x="553" y="20">UNLOADED</text><path class="edge" d="M129,68.0 C151.0,68.0 151.0,68.0 173,68.0" marker-end="url(#arr)"/><rect class="lbg" x="135.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="151.0" y="71.0" text-anchor="middle">pull</text><path class="edge" d="M280,68.0 C326.5,68.0 326.5,68.0 373,68.0" marker-end="url(#arr)"/><rect class="lbg" x="286.3" y="59.0" width="80.4" height="16" rx="3"/><text class="lab" x="326.5" y="71.0" text-anchor="middle">load/predict</text><path class="edge" d="M473,68.0 C513.0,68.0 513.0,68.0 553,68.0" marker-end="url(#arr)"/><rect class="lbg" x="479.0" y="59.0" width="68.0" height="16" rx="3"/><text class="lab" x="513.0" y="71.0" text-anchor="middle">rm or idle</text><rect class="nb " x="10" y="46.0" width="119" height="44" rx="6"/><text class="t" x="69.5" y="65.0" text-anchor="middle">not_downloaded</text><text class="s" x="69.5" y="80.0" text-anchor="middle">manifest only</text><rect class="nb " x="173" y="46.0" width="107" height="44" rx="6"/><text class="t" x="226.5" y="65.0" text-anchor="middle">available</text><text class="s" x="226.5" y="80.0" text-anchor="middle">weights on disk</text><rect class="nb new" x="373" y="46.0" width="100" height="44" rx="6"/><text class="t" x="423.0" y="65.0" text-anchor="middle">loaded</text><text class="s" x="423.0" y="80.0" text-anchor="middle">in memory</text><rect class="nb " x="553" y="46.0" width="120" height="44" rx="6"/><text class="t" x="613.0" y="65.0" text-anchor="middle">unloaded</text><text class="s" x="613.0" y="80.0" text-anchor="middle">back to available</text></svg>

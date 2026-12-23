@@ -1,0 +1,18 @@
+{
+  "cols": ["CARD", "FRAMEWORK", "CLIENT", "SERVICE"],
+  "nodes": {
+    "card": [0, 0, "detector card", "kind visions", ""],
+    "call": [1, 0, "call.py", "ai_cards predict", ""],
+    "cli": [2, 0, "Python client", "visionserve", ""],
+    "vs": [3, 0, "visionserve", "port 11435", "new"],
+    "dm": [1, 1, "device_manager", "health check", ""],
+    "warn": [2, 1, "Saved + warning", "if down", "stop"]
+  },
+  "edges": [
+    ["card", "call", "names", ""],
+    ["call", "cli", "predict", ""],
+    ["cli", "vs", "HTTP POST", ""],
+    ["card", "dm", "on save", ""],
+    ["dm", "warn", "no answer", "dash"]
+  ]
+}

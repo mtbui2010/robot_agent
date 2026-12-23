@@ -10,6 +10,8 @@ workdir/
 ├── robot_agent/       FRAMEWORK  the brain
 ├── robot_fleet/       FRAMEWORK  the fleet manager
 ├── robotapp/          FRAMEWORK  the dashboard
+├── visionserve/       AI SERVE   computer-vision models as a service
+├── vlaserve/          AI SERVE   VLA policies as a service
 ├── aiworker_robot/    DEMO       one robot (ROBOTIS AI Worker)
 └── fleet_pangyo7f/    DEMO       a fleet of five simulated robots
 ```
@@ -22,6 +24,8 @@ workdir/
 | `robot_agent` | The brain: planning, execution, interaction, an HTTP API. No robot names inside | `robot_agent/` with `contract/`, `core/`, `options/`, `interact/`, `api/`, `connect/`; `docs/`; `tools/` | `make ci` (lint + tests) |
 | `robot_fleet` | The manager above several robots. One robot per process, talks to each over HTTP | `robot_fleet/`, `fleet.yaml`, `mk/`, `demos/`, `docs/SPEC.md` | `make run` |
 | `robotapp` | A Next.js dashboard for any `robot_agent` backend. Optional | `frontend/`, `docs/`, `scripts/` | `make run`, `make run FLEET=1` |
+| `visionserve` | AI serve: CV models (detect, grasp) behind an HTTP API, ONNX Runtime, a Go binary. Optional | `cmd/`, `internal/`, `models/`, `Makefile`, `docs/` | `make serve` ([page](../55-ai-serve/visionserve.md)) |
+| `vlaserve` | AI serve: VLA policies behind an HTTP API that returns action chunks, Python. Optional | `vlaserve/`, `mk/`, `deploy/`, `Makefile` | `make help` ([page](../55-ai-serve/vlaserve.md)) |
 | `aiworker_robot` | Demo: skills, simulation and VLA training for the ROBOTIS AI Worker | `aiworker_robot/`, `robot.yaml`, `variants/`, `profile/`, `sim/`, `mk/` | `make help`, `make sim`, `make test` |
 | `fleet_pangyo7f` | Demo: five simulated robots on the Pangyo 7F map | `fleet.yaml`, `site/`, `worlds/`, `presets.json` | `make run SIM=mujoco` |
 

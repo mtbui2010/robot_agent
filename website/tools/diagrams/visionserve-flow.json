@@ -1,0 +1,20 @@
+{
+  "cols": ["SOURCE", "PULL", "SERVE", "MODEL", "RESULT"],
+  "nodes": {
+    "hub": [0, 0, "HuggingFace", "ONNX file", ""],
+    "pull": [1, 0, "pull", "check sha256", ""],
+    "reg": [2, 0, "serve", "load on demand", "new"],
+    "ort": [3, 0, "ONNX Runtime", "CUDA or CPU", "new"],
+    "res": [4, 0, "Result", "JSON", ""],
+    "img": [1, 1, "Image in", "POST /api/predict", ""],
+    "bad": [0, 1, "Bad licence", "refused", "stop"]
+  },
+  "edges": [
+    ["hub", "pull", "download", ""],
+    ["pull", "reg", "models/ dir", ""],
+    ["img", "reg", "predict", ""],
+    ["reg", "ort", "tensor", ""],
+    ["ort", "res", "decode", ""],
+    ["hub", "bad", "not allowed", "dash"]
+  ]
+}

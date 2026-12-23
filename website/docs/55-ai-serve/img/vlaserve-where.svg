@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/vlaserve-where.json" width="662" height="198" viewBox="0 0 662 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">CONFIG</text><text class="hd" x="204" y="20">CALLER</text><text class="hd" x="390" y="20">SERVICE</text><text class="hd" x="552" y="20">MODEL</text><path class="edge" d="M124,68.0 C164.0,68.0 164.0,68.0 204,68.0" marker-end="url(#arr)"/><rect class="lbg" x="130.0" y="59.0" width="68.0" height="16" rx="3"/><text class="lab" x="164.0" y="71.0" text-anchor="middle">url, model</text><path class="edge" d="M124,156.0 C164.0,156.0 164.0,156.0 204,156.0" marker-end="url(#arr)"/><rect class="lbg" x="130.0" y="147.0" width="68.0" height="16" rx="3"/><text class="lab" x="164.0" y="159.0" text-anchor="middle">url, model</text><path class="edge" d="M316,68.0 C353.0,68.0 353.0,68.0 390,68.0" marker-end="url(#arr)"/><rect class="lbg" x="328.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="353.0" y="71.0" text-anchor="middle">/v1/act</text><path class="edge" d="M316,156.0 C353.0,156.0 353.0,68.0 390,68.0" marker-end="url(#arr)"/><rect class="lbg" x="322.1" y="103.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="353.0" y="115.0" text-anchor="middle">POST path</text><path class="edge" d="M490,68.0 C521.0,68.0 521.0,68.0 552,68.0" marker-end="url(#arr)"/><rect class="lbg" x="496.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="521.0" y="71.0" text-anchor="middle">predict</text><rect class="nb " x="10" y="46.0" width="114" height="44" rx="6"/><text class="t" x="67.0" y="65.0" text-anchor="middle">Card vla_bin</text><text class="s" x="67.0" y="80.0" text-anchor="middle">url and model</text><rect class="nb " x="10" y="134.0" width="114" height="44" rx="6"/><text class="t" x="67.0" y="153.0" text-anchor="middle">Site file</text><text class="s" x="67.0" y="168.0" text-anchor="middle">connections.json</text><rect class="nb " x="204" y="46.0" width="112" height="44" rx="6"/><text class="t" x="260.0" y="65.0" text-anchor="middle">vla_bin skill</text><text class="s" x="260.0" y="80.0" text-anchor="middle">PolicyClient</text><rect class="nb " x="204" y="134.0" width="112" height="44" rx="6"/><text class="t" x="260.0" y="153.0" text-anchor="middle">pool.py</text><text class="s" x="260.0" y="168.0" text-anchor="middle">vla_post</text><rect class="nb new" x="390" y="46.0" width="100" height="44" rx="6"/><text class="t" x="440.0" y="65.0" text-anchor="middle">vlaserve</text><text class="s" x="440.0" y="80.0" text-anchor="middle">port 11450</text><rect class="nb " x="552" y="46.0" width="100" height="44" rx="6"/><text class="t" x="602.0" y="65.0" text-anchor="middle">Policy</text><text class="s" x="602.0" y="80.0" text-anchor="middle">LeRobot model</text></svg>

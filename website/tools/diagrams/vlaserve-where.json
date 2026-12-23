@@ -1,0 +1,18 @@
+{
+  "cols": ["CONFIG", "CALLER", "SERVICE", "MODEL"],
+  "nodes": {
+    "card": [0, 0, "Card vla_bin", "url and model", ""],
+    "site": [0, 1, "Site file", "connections.json", ""],
+    "skill": [1, 0, "vla_bin skill", "PolicyClient", ""],
+    "pool": [1, 1, "pool.py", "vla_post", ""],
+    "serve": [2, 0, "vlaserve", "port 11450", "new"],
+    "model": [3, 0, "Policy", "LeRobot model", ""]
+  },
+  "edges": [
+    ["card", "skill", "url, model", ""],
+    ["site", "pool", "url, model", ""],
+    ["skill", "serve", "/v1/act", ""],
+    ["pool", "serve", "POST path", ""],
+    ["serve", "model", "predict", ""]
+  ]
+}

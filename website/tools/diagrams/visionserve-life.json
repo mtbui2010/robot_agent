@@ -1,0 +1,14 @@
+{
+  "cols": ["ABSENT", "ON DISK", "LOADED", "UNLOADED"],
+  "nodes": {
+    "none": [0, 0, "not_downloaded", "manifest only", ""],
+    "disk": [1, 0, "available", "weights on disk", ""],
+    "mem": [2, 0, "loaded", "in memory", "new"],
+    "idle": [3, 0, "unloaded", "back to available", ""]
+  },
+  "edges": [
+    ["none", "disk", "pull", ""],
+    ["disk", "mem", "load/predict", ""],
+    ["mem", "idle", "rm or idle", ""]
+  ]
+}

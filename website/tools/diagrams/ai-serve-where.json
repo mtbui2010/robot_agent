@@ -1,0 +1,16 @@
+{
+  "cols": ["ROBOT", "SHARED AI SERVICES"],
+  "nodes": {
+    "ra": [0, 1, "robot_agent", "AI cards + pool", "new"],
+    "ol": [1, 0, "ollama", "language, VLM", ""],
+    "sp": [1, 1, "speaches", "Whisper STT", ""],
+    "vi": [1, 2, "visionserve", "CV models", ""],
+    "vl": [1, 3, "vlaserve", "VLA policies", ""]
+  },
+  "edges": [
+    ["ra", "ol", ":11434 chat", ""],
+    ["ra", "sp", ":8000 speech", ""],
+    ["ra", "vi", ":11435 vision", ""],
+    ["ra", "vl", ":11450 act", ""]
+  ]
+}

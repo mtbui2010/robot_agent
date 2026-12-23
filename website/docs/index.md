@@ -13,8 +13,11 @@
 | `robot_agent` | the brain, one per robot: decides HOW (plan, run skills, verify, recover) |
 | `robot_body` | the body: robot profile, simulator or real backend, safety limits |
 | Robot | a MuJoCo or Isaac simulation, or the real hardware |
+| AI serve (beside the layers) | shared AI services the brain calls: `ollama` (language), `visionserve` (vision), `vlaserve` (actions), `speaches` (speech) |
 
-One robot needs only `robot_agent` and `robot_body`. Add `robot_fleet` for several robots and `robotapp` for a dashboard.
+One robot needs only `robot_agent` and `robot_body`. Add `robot_fleet` for several robots and `robotapp` for a dashboard. The AI serve services are needed only for the features that use them (planner, vision, policy, speech): see [AI serve](55-ai-serve/overview.md).
+
+![Who calls the AI services](55-ai-serve/img/ai-serve-where.svg)
 
 ## I want to...
 
@@ -26,6 +29,8 @@ One robot needs only `robot_agent` and `robot_body`. Add `robot_fleet` for sever
 | Add a robot or a skill | [Add a robot](70-how-to/add-a-robot.md), [Add a skill](70-how-to/add-a-skill.md) |
 | Command a robot from Python | [Control from Python](70-how-to/control-from-python.md) |
 | Fix something that broke | [Debug a run](70-how-to/debug.md), [Failure codes](80-reference/error-codes.md) |
+| Know the AI services (language, vision, policy, speech) | [AI serve](55-ai-serve/overview.md) |
+| Run a vision model or a VLA policy as a service | [visionserve](55-ai-serve/visionserve.md), [vlaserve](55-ai-serve/vlaserve.md) |
 | Look up a command or port | [Make commands](80-reference/make-commands.md), [Ports](80-reference/ports.md) |
 | Know why it is built this way | [Decisions](90-decisions/index.md) |
 

@@ -1,0 +1,16 @@
+{
+  "cols": ["CHECK", "SERVE", "ACT", "ROBOT"],
+  "nodes": {
+    "check": [0, 0, "check", "profile vs policy", ""],
+    "serve": [1, 0, "serve", "load model, port 11450", "new"],
+    "stop": [1, 1, "Stop", "exit code 1", "stop"],
+    "act": [2, 0, "/v1/act", "images, state, task", ""],
+    "robot": [3, 0, "Robot", "runs the chunk", ""]
+  },
+  "edges": [
+    ["check", "serve", "compatible", ""],
+    ["check", "stop", "problems", "dash"],
+    ["serve", "act", "request", ""],
+    ["act", "robot", "chunk H x D", ""]
+  ]
+}
