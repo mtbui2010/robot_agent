@@ -57,6 +57,10 @@ In the page, find the drop-down `robot or fleet` at the top of the Connections c
 
 If you have added no robot, the page uses `http://<host you opened the page on>:8001` (`getAgentUrl` in `frontend/lib/api.ts`).
 
+![The dashboard connected to the simulated AI Worker](img/ui-dashboard-connected.png)
+
+*Real screenshot, 2026-12-23: robot `aiworker-sim` (MuJoCo, API 8211) is selected; the four camera tiles show the simulated cameras. Nothing was started from the page.*
+
 ## Step 3b: point it at a fleet
 
 Start the fleet first ([Run the simulated fleet](fleet-sim.md)), then:

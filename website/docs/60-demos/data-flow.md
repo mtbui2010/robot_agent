@@ -32,6 +32,10 @@ Both lanes then share section 5. Section 6 compares them.
 
     *Steps 1 to 4 of the lane. This section covers the first two blocks; sections 2 and 3 cover the rest.*
 
+    ![The dashboard chat panel on the simulated AI Worker](img/ui-chat.png)
+
+    *Real screenshot, 2026-12-23: the dashboard connected to the MuJoCo simulation. The **Chat** panel (right) is where the sentence is typed; "plan only" is ticked, so nothing moves. Nothing was sent in this shot.*
+
     | # | Step | What happens | Where |
     |---|---|---|---|
     | 1 | Chat box | the page builds one JSON message with `prompt`, `lang`, `direct`, `planner`, `plan_only` | `app/page.tsx:319-323` |
@@ -204,6 +208,10 @@ Both lanes then share section 5. Section 6 compares them.
     **In one line:** you name the skill; four doors lead to the same `execute` of the skill registry, with no planner and no mapper.
 
     ![The typed lane: four doors to one execute](img/df-typed.svg)
+
+    ![The typed command box of the dashboard](img/ui-typed.png)
+
+    *Real screenshot, 2026-12-23 (simulation): the right-hand box takes one `skill::params` line, here `find::yellow cube`; **Run** was not pressed. The left box takes a whole plan as `skill::inputs` lines.*
 
     *Each door ends at `state.sr.execute(name, params)`. Example: `find::apple estimate_grasp=true`, the example in the CLI's own help. The block "Dashboard button" stands for a dashboard panel that calls `runSkill`.*
 

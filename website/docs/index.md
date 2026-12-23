@@ -37,6 +37,10 @@ One robot needs only `robot_agent` and `robot_body`. Add `robot_fleet` for sever
 | Typed command | a skill name and its values | [One command, end to end](60-demos/data-flow.md) (Typed lane), [Control from Python](70-how-to/control-from-python.md) |
 | Dashboard (UI) | clicks and a chat box | [Open the dashboard](10-quick-start/dashboard.md) |
 
+![The dashboard on the simulated AI Worker](10-quick-start/img/ui-dashboard-connected.png)
+
+*Real screenshot of the dashboard, 2026-12-23 (simulation).*
+
 Both lanes meet at one point, the **skill call**; after it, the path to the motors is the same.
 
 ## Three rules to remember
