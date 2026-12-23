@@ -24,21 +24,6 @@ for list in "$HERE"/builds/*.txt; do
   done < "$list"
 done
 
-# big-picture figures: tools/diagrams/rich/<name>.json, drawn by rich_diagram.py (panels, loops, code checks)
-# set RICH_CODE_ROOT to the folder that holds the repos to also check each block's `code` and `name` against the sources
-RICH="$(dirname "$SCRIPT")/rich_diagram.py"
-# an older installed plugin has no rich_diagram.py yet: use the claude-kit checkout instead
-[ -f "$RICH" ] || RICH="$HOME/.claude/plugins/marketplaces/claude-kit/plugins/kit-dev/skills/make-doc-diagram/scripts/rich_diagram.py"
-render_rich() {  # render_rich <spec name> <output svg path relative to the site>
-  mkdir -p "$SITE/$(dirname "$2")"
-  local check=()
-  [ -n "$RICH_CODE_ROOT" ] && check=(--check-code "$RICH_CODE_ROOT")
-  (cd "$ROOT" && python3 "$RICH" "tools/diagrams/rich/$1.json" "${check[@]}" > "$SITE/$2")
-  echo "wrote $2"
-}
-render_rich brain-loop 30-robot_agent/img/brain-loop.svg
-render_rich skill-to-hardware 60-demos/img/skill-to-hardware.svg
-
 # start here, quick start
 render four-layers 00-start-here/img/four-layers.svg
 render qs-dashboard 10-quick-start/img/qs-dashboard.svg

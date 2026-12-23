@@ -19,15 +19,6 @@
   display: none;
 }
 
-/* big-picture figures (about 1100 px) keep their text size: the box scrolls sideways, the image is never shrunk */
-.md-typeset .big-figure {
-  overflow-x: auto;
-}
-.md-typeset .big-figure img[src$=".svg"] {
-  max-width: none;
-  width: 1100px;
-}
-
 /* diagrams are drawn wider than a narrow page: scroll inside the figure, never the page */
 .md-typeset img[src$=".svg"] {
   max-width: 100%;

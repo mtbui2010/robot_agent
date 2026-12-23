@@ -8,22 +8,6 @@
 
 *Real example thread: "take the apple to the dining table". The teal block is the one that decides. After a fix, the run goes back to "Pick the skill" (that arrow is not drawn). The names Perceive, Plan, Map, Act, Verify, Replan are this guide's labels; the code calls the same stages observe, `generate_plan`, `to_skill`/`_bind`, `run_skill`, `verify`, `replan`.*
 
-**The whole brain on one picture.** The loop (left), the services it reads and writes (top right), and the planner with its LLM (bottom). The figure keeps its text size: on a narrow page, scroll it sideways.
-
-<div class="big-figure"><img src="../img/brain-loop.svg" alt="The closed loop with its services, the planner backends and the LLM server"></div>
-
-*Read from code, not run. Blocks 1 to 6 are the stages of `ClosedLoop.run_blocking`; green is a passing step, red is a failure. The Replan arrow returns to Map because a fix replaces only the steps after the finished ones (`_maybe_replan`); at most `max_replans` fixes (default 3) are allowed.*
-
-| Block | What it is | Code |
-|---|---|---|
-| Observe, Plan | `_cl_plan` looks, asks the planner, `_cl_certify` checks every step can be bound | `loop.py:616`, `loop.py:676` |
-| Map, Act | `ActionMapper.to_skill` turns a step into a skill; `run_skill` runs it | `mapper.py:59`, `loop.py:757` |
-| Verify | `StepVerifier`: `isdone`, then symbolic, VLM, sensors | `verify.py:106` |
-| Replan | `_maybe_replan` splices the new steps after the finished ones | `loop.py:902` |
-| Services | `WorldState`, `RunLogger`, `RunManager` | `base.py:49`, `records.py:144`, `run_manager.py:382` |
-| Planner | protocol, SAGE (default, `ROBOT_AGENT_PLANNER`), `llm_direct`, `get_planner` | `base.py:263`, `pyplanner_sage.py:273`, `llm_direct.py:85`, `registry.py:136` |
-| AI cards | `STEP_CARDS`: the model used by each step kind | `ai_cards/names.py:8` |
-
 The events of one successful run, as the repository's own page prints them (`robot_agent/docs/explain/02_one_command_end_to_end.md`, lines 119-133, a demo with a fake robot; **I did not run it**, I copied it):
 
 ```text
