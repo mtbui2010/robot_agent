@@ -96,9 +96,9 @@
 
 
 
-
-
-
+    The GT file uses legacy action names (Navigate, Grab); we normalize
+    them through embodiplan.verifier.normalize_plan() before serializing
+    so seed examples are immediately usable as few-shot context.
 
 
 

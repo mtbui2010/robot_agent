@@ -596,3 +596,5 @@ class BasePlanner(ABC):
         failure_reason: str,
         obs: str,
         visible_objects: list[str],
+    ) -> tuple[list[dict], PlanMetrics]:
+        ...

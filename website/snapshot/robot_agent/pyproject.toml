@@ -20,9 +20,9 @@
 
 
 
-
-
-
+    # The action rules (plan checker, step guard, symbolic verify, world effects)
+    # are embodiplan.action_model's; it is a local path package, not on PyPI:
+    #   pip install -e ../embodiplan
     "embodiplan>=0.2.1,<0.3",
 
 

@@ -64,8 +64,8 @@
 
     From one step to one skill, and its check:
 
-    ```python linenums="757" title="robot_agent/robot_agent/core/planning/loop.py, lines 757-770 (_cl_step)"
-    --8<-- "robot_agent/robot_agent/core/planning/loop.py:757:770"
+    ```python linenums="757" title="robot_agent/robot_agent/core/planning/loop.py, lines 757-790 (_cl_step)"
+    --8<-- "robot_agent/robot_agent/core/planning/loop.py:757:790"
     ```
 
 ## 3. The 11 planners
@@ -80,7 +80,7 @@
     |---|---|---|
     | Direct | 1 | Ask once, parse the steps. |
     | CoT | 1 | Think step by step, then list the steps. |
-    | Few-Shot CoT | 1 | CoT plus 3 built-in examples. |
+    | Few-Shot CoT | 1 | CoT plus 22 built-in examples. |
     | Self-Refine | 1 + 2 per round, up to 5 | Critique and rewrite until "no issues". |
     | ReAct | 1 per step, max 15 | Think, act, look, repeat until Done. |
     | Hierarchical | 1 + N sub-goals | Split the task, then expand each part. |
@@ -114,7 +114,7 @@
     | Default | `sage` | `planner_names.py:23`, `loop.py:329` |
     | Built-in names | `sage`, `llm_direct` | `registry.py:32-35` |
     | Other planners | `package.module:Class` or a `robot_agent.planners` entry point | `registry.py:74-95` |
-    | embodiplan import | Only inside the SAGE backend, when it is first needed. | `backends/pyplanner_sage.py:218-222` |
+    | embodiplan import | Only in the backends and `action_model.py`, when first needed. | `backends/pyplanner_sage.py:218-222` |
 
     !!! warning "Read from code, nothing was run"
         `pyproject.toml:26` lists `embodiplan>=0.2.1,<0.3` as a core dependency, but the comment at `:58` says SAGE is kept out of the core deps. The two disagree; which one is meant was not confirmed. The other ten planners are not reachable by name from `robot_agent` unless you pass `module:Class`.

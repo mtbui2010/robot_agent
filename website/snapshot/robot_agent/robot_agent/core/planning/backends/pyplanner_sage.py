@@ -243,7 +243,7 @@
         }
 
         # embodiplan.get("SAGE", ...) routes through the registry to SAGEPlanner.
-
+        self._p = embodiplan.get("SAGE", **selected)
 
 
 

@@ -210,12 +210,12 @@ class Violation:
 
 
 
-
-
-
-
-
-
+    """Map legacy / dataset action names to canonical ROBOT_ACTIONS."""
+    if not action:
+        return ""
+    action = str(action)
+    key = action.replace(" ", "").replace("_", "").lower()
+    return _ALIAS_MAP.get(key, action)
 
 
 

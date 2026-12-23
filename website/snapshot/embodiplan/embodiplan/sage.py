@@ -288,10 +288,10 @@ def _flatten_owned(blocks: list[_SubgoalBlock]) -> tuple[list[dict], list[int]]:
                 redundant = True
             elif a == "Close" and o and o not in state.opened:
                 redundant = True
-
-
-
-
+            elif a == "TurnOn" and o in state.on:
+                redundant = True
+            elif a == "TurnOff" and o and o not in state.on:
+                redundant = True
 
 
 
@@ -839,8 +839,8 @@ class SAGEPlanner(BasePlanner):
 
 
 
-
-
+            return self._global_replan(task, completed, failed_step, failure_reason, obs,
+                                       visible_objects, t0, state_at_failure)
 
 
 

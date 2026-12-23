@@ -133,3 +133,4 @@
             else:
                 # Couldn't parse — try to continue
                 thoughts.append(f"[parse fail] {raw[:80]}")
+                break

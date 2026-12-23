@@ -8,7 +8,7 @@
     No planner, LLM, THOR, test or robot was started for this page. Every fact is read from the repositories. Where only a doc says it, the text says "the docs say". `robot_agent` repo paths below start under `robot_agent/core/` or `robot_agent/options/`.
 
 !!! warning "Dependency mismatch in pyproject.toml"
-    `pyproject.toml`:26 lists `embodiplan>=0.2.1,<0.3` in the **core** dependencies, but the comment at :58 says SAGE is "kept out of the core deps" and offers it as the `sage` extra (:61, same pin). The two disagree; the code still imports `embodiplan` lazily (section 2). See section 2 for both lines.
+    `pyproject.toml`:26 lists `embodiplan>=0.2.1,<0.3` in the **core** dependencies, but the comment at :58-59 says SAGE is "kept out of the core deps" and offers it as the `sage` extra (:61, same pin). The core list is the current one: its comment (:23-25) says the core needs `embodiplan` for the action rules (`action_model.py`:20-33), so the :58-59 comment is stale. The planner import is still lazy (section 2). Both blocks are in section 2.
 
 More: the library has its own site, [embodiplan docs](https://mtbui2010.github.io/embodiplan/). The full loop is in [the planning loop](../30-robot_agent/internals/loop.md).
 
@@ -16,7 +16,7 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
 
 === "Idea"
 
-    **In one line:** a name (option `planner`, else `ROBOT_AGENT_PLANNER`, else `sage`) goes to `resolve_planner`, which returns a class.
+    **In one line:** a name (option `planner`, else `ROBOT_AGENT_PLANNER`, else `sage`) goes through `loop_backend`, then `get_planner` calls `resolve_planner`, which returns `(factory, builtin)`: a class or factory, and whether it is built in.
 
     ![From a planner name to a class](img/tp-ra-pick.svg)
 
@@ -24,13 +24,15 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
 
     | Name you give | What loads | Where |
     |---|---|---|
+    | `assist`, `sage_plain` | become `sage` first (`loop_backend`) | `planner_names.py`:21-23, :80-82 |
+    | `grace` (old name) | becomes `sage`, with a deprecation warning | `planner_names.py`:25 |
     | `sage` (default) | `SageBackend` | `registry.py`:33 |
     | `llm_direct` | `LlmDirectBackend` | `registry.py`:34 |
     | `my.module:MyPlanner` | that class, imported by path | `registry.py`:82-83 |
     | any other name | the entry point of that name | `registry.py`:84-90 |
     | none of these | `ValueError` that lists the choices | `registry.py`:91-95 |
 
-    The loop reads the name in `loop.py`:329. `AssistLoop` reads a separate word, `ROBOT_AGENT_SAGE_GENERATOR` (named in the facts; that file was not embedded here).
+    The loop reads the name in `loop.py`:329 and the lookup runs in `get_planner` (`registry.py`:157). `direct` is a request name for `llm_direct` (`planner_names.py`:24, used by `loop_choice`, not by `loop_backend`). `AssistLoop` reads a separate word, `ROBOT_AGENT_SAGE_GENERATOR` (named in the facts; that file was not embedded here).
 
 === "Real code"
 
@@ -42,8 +44,20 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
     --8<-- "robot_agent/robot_agent/core/planning/registry.py:74:95"
     ```
 
+    ```python linenums="21" title="robot_agent/core/planning/planner_names.py, lines 21-25 (request and old names)"
+    --8<-- "robot_agent/robot_agent/core/planning/planner_names.py:21:25"
+    ```
+
+    ```python linenums="80" title="robot_agent/core/planning/planner_names.py, lines 80-82 (loop_backend)"
+    --8<-- "robot_agent/robot_agent/core/planning/planner_names.py:80:82"
+    ```
+
     ```python linenums="329" title="robot_agent/core/planning/loop.py, line 329 (the default)"
     --8<-- "robot_agent/robot_agent/core/planning/loop.py:329:329"
+    ```
+
+    ```python linenums="157" title="robot_agent/core/planning/registry.py, line 157 (get_planner calls resolve_planner)"
+    --8<-- "robot_agent/robot_agent/core/planning/registry.py:157:157"
     ```
 
 ## 2. SageBackend: an optional library
@@ -59,29 +73,33 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
     | Optional import | `import embodiplan` inside `__init__`; missing library gives `RuntimeError("pip install -e embodiplan ...")`. | `pyplanner_sage.py`:218-222 |
     | Pinned range | `>=0.2.1,<0.3` in `pyproject.toml`. | `pyproject.toml`:26, :61 |
     | Keyword filter | Candidate keys are kept only if they are in `_SAGE_KWARGS` and not `None`. | `pyplanner_sage.py`:228-244 |
-    | Build | `embodiplan.get("SAGE", **selected)`. | `pyplanner_sage.py`:245 |
+    | Build | `embodiplan.get("SAGE", **selected)`. | `pyplanner_sage.py`:246 |
 
     The repo rule (`CLAUDE.md`, rule 3) says `embodiplan` is imported only in `core/planning/backends/` and `action_model.py`.
 
     ??? note "Details: the mismatch"
-        Line 26 is in the core `dependencies` list, so a plain install pulls `embodiplan` in. The comment at :58 says the opposite intent. Which one is meant was not decided here; both lines are shown in the Config tab.
+        Line 26 is in the core `dependencies` list, so a plain install pulls `embodiplan` in. Its comment (:23-25) says the core needs `embodiplan` for the action rules (plan checker, step guard, symbolic verify), and `action_model.py`:20-33 raises an `ImportError` when it is missing. So the core pin is meant, and the comment at :58-59 ("kept out of the core deps") is stale. The `sage` extra repeats the same pin.
 
 === "Real code"
+
+    ```python linenums="20" title="robot_agent/core/planning/action_model.py, lines 20-33 (the core needs embodiplan)"
+    --8<-- "robot_agent/robot_agent/core/planning/action_model.py:20:33"
+    ```
 
     ```python linenums="218" title="robot_agent/core/planning/backends/pyplanner_sage.py, lines 218-222 (lazy import)"
     --8<-- "robot_agent/robot_agent/core/planning/backends/pyplanner_sage.py:218:222"
     ```
 
-    ```python linenums="228" title="robot_agent/core/planning/backends/pyplanner_sage.py, lines 228-245 (kwargs, get SAGE)"
-    --8<-- "robot_agent/robot_agent/core/planning/backends/pyplanner_sage.py:228:245"
+    ```python linenums="228" title="robot_agent/core/planning/backends/pyplanner_sage.py, lines 228-246 (kwargs, get SAGE)"
+    --8<-- "robot_agent/robot_agent/core/planning/backends/pyplanner_sage.py:228:246"
     ```
 
 === "Config"
 
-    The two lines that disagree (read, not run):
+    The two blocks that disagree (read, not run):
 
-    ```toml linenums="26" title="robot_agent/pyproject.toml, line 26 (core dependency)"
-    --8<-- "robot_agent/pyproject.toml:26:26"
+    ```toml linenums="23" title="robot_agent/pyproject.toml, lines 23-26 (core dependency and its comment)"
+    --8<-- "robot_agent/pyproject.toml:23:26"
     ```
 
     ```toml linenums="58" title="robot_agent/pyproject.toml, lines 58-61 (the sage extra)"
@@ -98,13 +116,16 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
 
     *One thread: a task. Teal border: the call into the planner. The replan result is spliced back and the loop continues; the diagram only shows the arrow that leaves.*
 
+    Order: plan, screen, map, act, verify, replan.
+
     | Stage | Call | File |
     |---|---|---|
     | Ask | `run_blocking` starts the run. | `loop.py` |
     | Plan | `r.planner.generate_plan(task, obs, visible)` | `loop.py`:632 |
-    | Check | `r.mapper.screen(r.steps)` returns warnings. | `loop.py`:641 |
+    | Screen | `r.mapper.screen(r.steps)` returns warnings. | `loop.py`:641 |
     | Map | `r.mapper.to_skill(step, world)` | `loop.py`:762 |
-    | Verify | `r.verifier.verify(...)` then `verdict(...)` | `loop.py`:789-790 |
+    | Act | `run_skill(self.sr, skill_name, params, r.node, ...)` | `loop.py`:780 |
+    | Verify | `r.verifier.verify(...)` then `verdict(...)` | `loop.py`:789-791 (verdict at :791) |
     | Replan | `_cl_replan` calls `_maybe_replan`. | `loop.py` |
 
     A plan step has the two fields `action` and `object` (read in `_cl_step`). The full loop, with events and failure codes, is not repeated here: see [the planning loop](../30-robot_agent/internals/loop.md).
@@ -119,8 +140,8 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
     --8<-- "robot_agent/robot_agent/core/planning/loop.py:757:770"
     ```
 
-    ```python linenums="789" title="robot_agent/core/planning/loop.py, lines 789-791 (verify)"
-    --8<-- "robot_agent/robot_agent/core/planning/loop.py:789:791"
+    ```python linenums="780" title="robot_agent/core/planning/loop.py, lines 780-791 (run_skill, verify)"
+    --8<-- "robot_agent/robot_agent/core/planning/loop.py:780:791"
     ```
 
 ## 4. Replan and replan_guard
@@ -138,12 +159,20 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
     | Splice | `steps = completed + suffix`, continue at `len(completed)`. | `loop.py`:922-923 |
     | `ReplanGuard` | `on_planner_kwargs` adds `replan_block_fix=True` when its `block_fix` part is on. | `replan_guard.py`:55-58 |
 
-    `replan_guard.py` also has the hooks `on_goal_replan` and `on_replan_findings`; only `on_planner_kwargs` is embedded here. `AssistLoop` calls `on_replan_findings` from `phases/replan.py` (named in the facts; not embedded).
+    `replan_guard.py` lists four hooks (:48): `on_planner_kwargs`, `on_goal_replan`, `on_replan_findings` and `on_plan`. `on_plan` belongs to `release_dedupe` (:18): it drops a repeated release the action model refuses. Only `on_planner_kwargs` is shown as code here. `AssistLoop` calls `on_replan_findings` from `phases/replan.py` (named in the facts; not embedded).
 
 === "Real code"
 
     ```python linenums="902" title="robot_agent/core/planning/loop.py, lines 902-923 (_maybe_replan)"
     --8<-- "robot_agent/robot_agent/core/planning/loop.py:902:923"
+    ```
+
+    ```python linenums="18" title="robot_agent/options/replan_guard.py, lines 18-19 (release_dedupe, hook on_plan)"
+    --8<-- "robot_agent/robot_agent/options/replan_guard.py:18:19"
+    ```
+
+    ```python linenums="48" title="robot_agent/options/replan_guard.py, line 48 (hook list)"
+    --8<-- "robot_agent/robot_agent/options/replan_guard.py:48:48"
     ```
 
     ```python linenums="55" title="robot_agent/options/replan_guard.py, lines 55-58 (on_planner_kwargs)"
@@ -163,7 +192,7 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
     | Run record | `RunLogger(run, log_dir / "<run_id>.jsonl")`, one line per event, final line the `TaskRecord`. | `loop.py`:220, `records.py`:144-157 |
     | `log_dir` | `data_dir("task_runs", common, host_id())`, or option `log_dir`. | `loop.py`:350 |
     | Memory policy | option `memory_record`, else `ROBOT_AGENT_MEMORY_RECORD`, else `observed`; unknown value is `observed`. | `episode_memory.py`:33-37 |
-    | Record call | `planner.record_episode(task, completed)`; an error is logged, never fails a run. | `episode_memory.py`:65-66 |
+    | Record call | `planner.record_episode(task, completed)`; an error is logged, never fails a run. | `episode_memory.py`:78-80 |
     | Blocking loop | records only when the mode is `belief`, after a success. | `loop.py`:868-870 |
     | SAGE side | `SageBackend.record_episode` writes SAGE's live memory (`live_path`). | `pyplanner_sage.py`:377 |
 
@@ -187,8 +216,8 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
     --8<-- "robot_agent/robot_agent/core/planning/episode_memory.py:33:37"
     ```
 
-    ```python linenums="65" title="robot_agent/core/planning/episode_memory.py, lines 65-66 (record)"
-    --8<-- "robot_agent/robot_agent/core/planning/episode_memory.py:65:66"
+    ```python linenums="65" title="robot_agent/core/planning/episode_memory.py, lines 65-80 (record)"
+    --8<-- "robot_agent/robot_agent/core/planning/episode_memory.py:65:80"
     ```
 
     ```python linenums="868" title="robot_agent/core/planning/loop.py, lines 868-870 (belief only)"
@@ -237,7 +266,7 @@ More: the library has its own site, [embodiplan docs](https://mtbui2010.github.i
 
 | Claim | File |
 |---|---|
-| Registry, selection | `robot_agent/core/planning/registry.py`, `loop.py` |
+| Registry, selection | `robot_agent/core/planning/registry.py`, `planner_names.py`, `loop.py` |
 | SageBackend, kwargs | `core/planning/backends/pyplanner_sage.py`, `pyproject.toml` |
 | Path, replan | `core/planning/loop.py`, `options/replan_guard.py` |
 | Records, memory | `core/planning/records.py`, `episode_memory.py` |

@@ -198,18 +198,17 @@ declare_image() {
 
 
 
-guard_config() {
-  local have want
-  have=$(inspect '{{index .Config.Labels "robot_body.config"}}')
-  [ -n "$have" ] && [ "$have" != "<no value>" ] || return 0
-  declare_image
-  want=$(config_label)
-  [ "$have" != "$want" ] || return 0
-  say "refused: $SIM_CONTAINER was made with another configuration ($(config_difference "$have" "$want")):" \
-      "$(recreate_line)"
-  return 1
+    dest=${pair%%:*}; want=${pair#*:}
+    got=$(mount_source "$dest")
+    # links and trailing slashes are the same folder
+    [ -n "$got" ] && [ "$(realpath -m -- "$got")" = "$(realpath -m -- "$want")" ] && continue
+    echo "$dest from ${got:-nothing} (expected $want)"
+  done
 }
 
+# a container without the label (made before it) is accepted on its mounts alone
+guard_config() {
+  local have want
 
 
 
@@ -241,6 +240,16 @@ guard_config() {
 
 
 
+
+    say "refused: container $SIM_CONTAINER mounts other code; to recreate it: $(recreate_line)" \
+        "(its /venv is first copied into volumes). Mounted: ${stale//$'\n'/; }"
+    return 1
+  fi
+  guard_config
+}
+
+# ---- image ----
+# built when absent, made from something else, or REBUILD=1
 step_image() {
   local label arg
   declare_image
@@ -251,118 +260,118 @@ step_image() {
   fi
   if [ -n "${BOX_PREBUILT:-}" ] && ! "$DOCKER" image inspect "$BOX_PREBUILT" >/dev/null 2>&1; then
     say "NOTICE: pulling $BOX_PREBUILT: ${BOX_PREBUILT_SIZE:-large download}, needs the network"
-  fi
-  local args=(--label "robot_body.image=$IMAGE_HASH")
-  for arg in "ROS_DISTRO=$ROS_DISTRO" "BASE_IMAGE=$BASE_IMAGE" "BASE_APT=$BASE_APT" \
-             "EXTRA_APT=$EXTRA_APT" "USER_UID=$USER_UID" "USER_GID=$USER_GID"; do
-    args+=(--build-arg "$arg")
-  done
-  say "NOTICE: building $IMAGE: ${SIM_IMAGE_SIZE:-a few GB}, needs the network ..."
-  "$DOCKER" build -t "$IMAGE" "${args[@]}" -f "$FORMAT/Dockerfile" "$FORMAT"
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  declare_image
+  want=$(config_label) || die "refused: the configuration of $SIM_CONTAINER cannot be computed"
+  [ "$have" != "$want" ] || {
+    say "RECREATE=1: the mounts are current and the configuration is the same, $SIM_CONTAINER is" \
+        "not made again (REBUILD=1 too replaces it)"
+    return 1
+  }
 }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
 step_up() {
   guard recreate
@@ -372,12 +381,3 @@ step_up() {
   [ "$creating" != 1 ] && [ "${REBUILD:-0}" != 1 ] || step_image
   if [ "$creating" = 1 ]; then
     ensure_volumes
-    if [ -n "$state" ]; then recreate; else compose_up ""; fi
-    return
-  fi
-  case "$state" in
-    running) say "container $SIM_CONTAINER: running, kept" ;;
-    paused) say "container $SIM_CONTAINER: unpause"; "$DOCKER" unpause "$SIM_CONTAINER" >/dev/null ;;
-    *) say "container $SIM_CONTAINER: $state, start"; "$DOCKER" start "$SIM_CONTAINER" >/dev/null ;;
-  esac
-}

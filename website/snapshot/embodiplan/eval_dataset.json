@@ -25,3 +25,6 @@
           "action": "Grab",
           "object": "mug",
           "target": "",
+          "reason": "Pick up the mug"
+        },
+        {

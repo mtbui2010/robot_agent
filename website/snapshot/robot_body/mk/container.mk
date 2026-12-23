@@ -33,7 +33,12 @@
 BOX_GIT_DIR := $(shell git -C "$(CURDIR)" rev-parse --path-format=absolute --git-common-dir 2>/dev/null)
 BOX_ROBOT_DIR ?= $(if $(filter %/.git,$(BOX_GIT_DIR)),$(patsubst %/.git,%,$(BOX_GIT_DIR)),$(CURDIR))
 BOX_WORKDIR ?= $(patsubst %/,%,$(dir $(BOX_ROBOT_DIR)))
-SIM_MOUNTS ?= /workdir:$(BOX_WORKDIR) /workdir/$(notdir $(BOX_ROBOT_DIR)):$(BOX_ROBOT_DIR)
+# ro (default): the parent read only, the robot's main checkout writable on top. rw: the parent
+# is writable (container.sh), so it is the one mount and the checkout inside it needs no mount
+BOX_WORKDIR_MODE ?= ro
+BOX_REPO_MOUNT = /workdir/$(notdir $(BOX_ROBOT_DIR)):$(BOX_ROBOT_DIR)
+BOX_REPO_IN_PARENT = $(and $(filter rw,$(BOX_WORKDIR_MODE)),$(filter $(BOX_WORKDIR)/%,$(BOX_ROBOT_DIR)))
+SIM_MOUNTS ?= /workdir:$(BOX_WORKDIR)$(if $(BOX_REPO_IN_PARENT),, $(BOX_REPO_MOUNT))
 
 # ----- the code of this run: chosen per exec, never at creation -----
 BOX_CODE ?= robot_body robot_agent embodiplan
@@ -53,16 +58,16 @@ BOX_BODY_IN = $(call in_box,$(call box_dir,robot_body))
 BOX_FOLDERS = $(CURDIR) $(foreach name,$(BOX_CODE),$(call box_dir,$(name)))
 BOX_PYTHONPATH = $(call box_path,$(foreach folder,$(BOX_FOLDERS),$(call in_box,$(folder))))
 # the one of a plain `docker exec`: the main checkouts, whatever this run chose
-BOX_DEFAULT_PYTHONPATH = $(call box_path,$(BOX_REPO_IN) $(addprefix /workdir/,$(BOX_CODE)))
-# pid files and logs: one place for every checkout, so status and terminate see the same sim
-BOX_SIM_OUT = $(BOX_REPO_IN)/sim/out
-# the exec words of a robot's own calls: $(DOCKER) exec $(BOX_EXEC) ... $(SIM_CONTAINER) ...
-BOX_EXEC = -w $(BOX_CHECKOUT_IN) -e PYTHONPATH=$(BOX_PYTHONPATH) -e SIM_OUT=$(BOX_SIM_OUT)$(SIM_VIEW_WORDS)
 
 
 
 
 
+
+# container has the host's network, so it reaches the display; the cookie is in the mounted workdir (sim_flow.mk)
+SIM_VIEW_WORDS = $(if $(and $(filter 1,$(VIEW)),$(strip $(SIM))), -e VIEW=1 -e DISPLAY \
+  -e XAUTHORITY=/workdir/.robot_body_view/xauthority -e MUJOCO_GL=$(or $(MUJOCO_GL),egl))
+ISSAC_BODY_IN_CONTAINER ?= $(BOX_BODY_IN)
 
 # ----- the declaration -----
 BOX_ROBOT ?= $(RUN_ROBOT)
@@ -74,8 +79,3 @@ BOX_PIP ?=
 BOX_SETUP ?=
 BOX_DEVICES ?=
 BOX_DATA ?=
-BOX_ENV ?=
-BOX_GPU ?= auto
-BOX_VOLUME_PREFIX ?= rb_
-# the container's own ROS domain is the release's; a ROS_ID of one run goes on the exec
-BOX_DOMAIN_ID ?= $(shell sed -n 's/^RUN_DOMAIN_ID=//p' sim/docker/ros/$(ROS_DISTRO).env 2>/dev/null)

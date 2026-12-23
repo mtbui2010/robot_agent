@@ -15,6 +15,8 @@
 
 
 
+* ``release_dedupe`` (hook ``on_plan``): a release the action model refuses with an empty hand that repeats the plan's last release (same action, same
+  place, nothing taken since) is dropped. A release is a step that emptied the hand in the replay; no action name is in the code.
 
 
 
@@ -43,9 +45,7 @@
 
 
 
-
-
-
+    hooks=("on_planner_kwargs", "on_goal_replan", "on_replan_findings", "on_plan"),
 
 
 

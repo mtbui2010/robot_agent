@@ -122,21 +122,21 @@ def same_task(a: str, b: str, threshold: float = NEAR_THRESHOLD) -> bool:
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+def verify_episode(rec: Mapping, capabilities=None, *, require_verified: bool = False) -> tuple[bool, str]:
+    """(ok, why not): the episode is goal-verified and its plan passes the action
+    model from its start belief."""
+    if rec.get("verified") is False:
+        return False, "unverified: recorded without goal verification (verified=false)"
+    if require_verified and rec.get("verified") is not True:
+        return False, "unverified: no goal verification recorded"
+    steps = plan_steps(rec)
+    if not steps:
+        return False, "unparseable: no plan"
+    rep = simulate(steps, start_state(rec), capabilities=Capabilities.from_any(capabilities))
+    if not rep.ok:
+        v = rep.violations[0]
+        return False, f"unverified: plan fails the action model at step {v.index} ({v.code}: {v.reason})"
+    return True, ""
 
 
 

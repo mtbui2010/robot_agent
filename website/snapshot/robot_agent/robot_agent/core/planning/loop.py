@@ -785,7 +785,7 @@
             yield self._aborted(r, rec)
             return _STOP
 
-
+        # ── Check (layered) ──
         vres = r.verifier.verify(step, res, r.world, r.node, params=params)
         rec.verifies = vres
         ok, reason = verdict(vres)

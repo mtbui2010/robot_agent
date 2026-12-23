@@ -17,20 +17,20 @@
 
 
 
+# embodiplan is imported on first use, not at import time: importing the package loads
+# all its planners (and `requests`), and `import robot_agent.core.planning` stays light.
 
 
-
-
-
-
-
-
-
-
-
-
-
-
+@functools.lru_cache(maxsize=None)
+def _model():
+    try:
+        from embodiplan import action_model as am
+    except ImportError as e:  # pragma: no cover - depends on install
+        raise ImportError(
+            "robot_agent needs embodiplan>=0.2.1,<0.3 with embodiplan.action_model "
+            "(pip install -e ../embodiplan)"
+        ) from e
+    return am
 
 
 

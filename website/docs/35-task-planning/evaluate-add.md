@@ -19,31 +19,39 @@
     |---|---|---|
     | `eval_dataset.json` | 38 | The default of both scripts. |
     | `eval_dataset_expanded.json` | 75 | Adds a `_meta` field per sample. |
-    | `eval_dataset_procthor.json` | 70 | Adds `house_index`, `split`, `source`, `sim_type` (ProcTHOR houses). |
+    | `eval_dataset_procthor.json` | 70 | Adds `house_index`, `split`, `source`, `sim_type` (ProcTHOR houses) and `_meta`. |
     | `eval_dataset_verified.json` | 38 | Adds `goal_verdict` and `_meta`. |
-    | `embodiplan/data/eval_dataset_gt.json` | 38 | Simulator-grounded; the root `eval_dataset_gt.json` is a symlink to it. Top level also has `grounded`, `gt_source`, `candidate_source`, `generated`. |
+    | `embodiplan/data/eval_dataset_gt.json` | 38 | Simulator-grounded; adds `_meta` per sample; the root `eval_dataset_gt.json` is a symlink to it. Top level also has `grounded`, `gt_source`, `candidate_source`, `generated`. |
 
     Fields of every sample (read from the keys of the first sample of each file): `task_id`, `task_desc`, `room`, `scene`, `obs`, `visible_objects`, `reference_steps`, `expected_objects`, `difficulty`, `fail_injection`.
 
-    **Mismatch:** a reference step in `eval_dataset.json` has four fields (`action`, `object`, `target`, `reason`) and uses `Navigate` / `Grab`. The library's plan step has two fields (`action`, `object`) and uses `MoveTo` / `Pick` (see [plan format](plan-format.md)).
+    **Not a bug:** a reference step in `eval_dataset.json` has four fields (`action`, `object`, `target`, `reason`) and uses the legacy names `Navigate` / `Grab`. The library's plan step has two fields (`action`, `object`) and uses `MoveTo` / `Pick` (see [plan format](plan-format.md)). The library maps the legacy names itself: `normalize_action` (`action_model.py`:213-218) and the memory retriever (`memory_retriever.py`:99-101) normalize them.
 
     ??? note "Details: other things in the repo root"
         `test` is a plain text file, not a folder. `thor_app` is tracked (a symlink to `apps/`). Their content was not read in full.
 
 === "Real code"
 
-    The first sample of `eval_dataset.json`: the task, the scene, what is visible. The wording of `Navigate` / `Grab` is in the data.
+    The first sample of `eval_dataset.json`: the task, the scene, what is visible. The legacy `Navigate` / `Grab` names are in its steps (Config tab). The library normalizes them:
 
-    ```json linenums="4" title="embodiplan/eval_dataset.json, lines 4-14 (one sample, head)"
-    --8<-- "embodiplan/eval_dataset.json:4:14"
+    ```json linenums="4" title="embodiplan/eval_dataset.json, lines 4-16 (one sample, head)"
+    --8<-- "embodiplan/eval_dataset.json:4:16"
+    ```
+
+    ```python linenums="213" title="embodiplan/embodiplan/action_model.py, lines 213-218 (normalize_action)"
+    --8<-- "embodiplan/embodiplan/action_model.py:213:218"
+    ```
+
+    ```python linenums="99" title="embodiplan/embodiplan/memory_retriever.py, lines 99-101 (GT names normalized)"
+    --8<-- "embodiplan/embodiplan/memory_retriever.py:99:101"
     ```
 
 === "Config"
 
     The first two reference steps of the same sample (real data file, read, not run).
 
-    ```json linenums="15" title="embodiplan/eval_dataset.json, lines 15-27 (reference_steps)"
-    --8<-- "embodiplan/eval_dataset.json:15:27"
+    ```json linenums="17" title="embodiplan/eval_dataset.json, lines 17-30 (reference_steps)"
+    --8<-- "embodiplan/eval_dataset.json:17:30"
     ```
 
 ## 2. How evaluation is run
@@ -118,11 +126,11 @@
     --8<-- "embodiplan/embodiplan/base.py:144:156"
     ```
 
-## 4. The only benchmark number in the repo
+## 4. The only reported number in the repo
 
 === "Idea"
 
-    **In one line:** `record_report.json` says 37 of 38 tasks succeeded in 477.4 s; nobody reran it for this page.
+    **In one line:** `record_report.json` says 37 of 38 tasks succeeded in 477.4 s. It is the report of recording reference plans, not a planner score; nobody reran it for this page.
 
     <!-- no-diagram: one small table of one reported result -->
 
@@ -136,13 +144,25 @@
     The README mentions the 38-task benchmark but has no result table; the sample output near its top is an illustration. No other measured number was found.
 
     !!! warning "Read from code, nothing was run"
-        Self-reported. The file has the counts and a `tasks` list; which planner, model and simulator made it is **not found** in the lines read. Do not quote it as a ranking of planners.
+        Self-reported. `record_reference.py` writes it (`--report`, default `record_report.json`) while it records ground-truth reference plans: candidate steps run in AI2-THOR, and `task_success` means some step succeeded and the reward is above 0. No planner made it, so do not quote it as a ranking of planners.
 
 === "Real code"
 
     <!-- no .py code here: the number is data, shown in the Config tab -->
 
-    The scripts that could produce such a report are `apps/evaluate/record_reference.py` and `apps/evaluate/evaluate_sim.py`; which one wrote this file was not checked.
+    `apps/evaluate/record_reference.py` writes the file. Its docstring and the `--report` flag:
+
+    ```python linenums="1" title="embodiplan/apps/evaluate/record_reference.py, lines 1-8 (purpose)"
+    --8<-- "embodiplan/apps/evaluate/record_reference.py:1:8"
+    ```
+
+    ```python linenums="22" title="embodiplan/apps/evaluate/record_reference.py, lines 22-34 (task_success, outputs)"
+    --8<-- "embodiplan/apps/evaluate/record_reference.py:22:34"
+    ```
+
+    ```python linenums="448" title="embodiplan/apps/evaluate/record_reference.py, lines 448-451 (--report default)"
+    --8<-- "embodiplan/apps/evaluate/record_reference.py:448:451"
+    ```
 
 === "Config"
 
@@ -162,8 +182,8 @@
 
     | Step | What you do | Example in the repo |
     |---|---|---|
-    | 1 | New module: `class X(BasePlanner)` with `name`, `description`, `generate_plan`, `replan`. | `embodiplan/direct.py`:27-60 |
-    | 2 | Import it in `embodiplan/__init__.py`, add to `REGISTRY` and `__all__`. | `__init__.py`:65-76, 98-110 |
+    | 1 | New module: `class X(BasePlanner)` with `name`, `description`, `generate_plan`, `replan`. | `embodiplan/direct.py`:27-87 (`generate_plan` 27-60, `replan` 62-87) |
+    | 2 | Import it in `embodiplan/__init__.py` (the `from embodiplan.direct import ...` lines), add to `REGISTRY` and `__all__`. | `__init__.py`:43-55, 65-76, 98-110 |
     | 3 | Add a factory function (and a row in the registry table of `docs/usage.md`). | `__init__.py`:152-156 |
     | 4 | Add an entry to `CHANGELOG.md`. | `CHANGELOG.md`:1-10 |
     | 5 | Write a test that replaces `_chat`, no LLM server. | `tests/test_action_model.py`:228-236 |
@@ -181,17 +201,21 @@
     --8<-- "embodiplan/embodiplan/base.py:525:531"
     ```
 
-    ```python linenums="572" title="embodiplan/embodiplan/base.py, lines 572-598 (_make_metrics, abstract methods)"
-    --8<-- "embodiplan/embodiplan/base.py:572:598"
+    ```python linenums="572" title="embodiplan/embodiplan/base.py, lines 572-600 (_make_metrics, abstract methods)"
+    --8<-- "embodiplan/embodiplan/base.py:572:600"
     ```
 
-    The smallest real planner, `DirectPlanner.generate_plan` (one call, parse, metrics):
+    The smallest real planner, `DirectPlanner` (one call, parse, metrics). `generate_plan` is lines 27-60; `replan` is in the same class, lines 62-87:
 
-    ```python linenums="27" title="embodiplan/embodiplan/direct.py, lines 27-60 (DirectPlanner.generate_plan)"
-    --8<-- "embodiplan/embodiplan/direct.py:27:60"
+    ```python linenums="27" title="embodiplan/embodiplan/direct.py, lines 27-87 (DirectPlanner.generate_plan, replan)"
+    --8<-- "embodiplan/embodiplan/direct.py:27:87"
     ```
 
-    **Step 2.** The public names and the registry:
+    **Step 2.** The import lines, the public names and the registry:
+
+    ```python linenums="43" title="embodiplan/embodiplan/__init__.py, lines 43-55 (imports)"
+    --8<-- "embodiplan/embodiplan/__init__.py:43:55"
+    ```
 
     ```python linenums="65" title="embodiplan/embodiplan/__init__.py, lines 65-76 (__all__)"
     --8<-- "embodiplan/embodiplan/__init__.py:65:76"
@@ -263,7 +287,7 @@
 
 ??? note "Answers"
     1. `REGISTRY` (so scripts and `get(...)` find it) and `__all__` (so it is public). `LLM+P` and `SayCan` show the gap: in the registry, not in `__all__`.
-    2. It is self-reported, the planner and model are not named in the lines read, and it was not rerun.
+    2. It is the output of `record_reference.py`, which records reference plans in THOR; no planner produced it. It is self-reported and was not rerun.
     3. "Keep tests offline: no LLM server, no network." The tests replace `p._chat` with a function that returns a fixed reply, or build a planner with a dummy host.
 
 ## Sources and status
@@ -272,7 +296,7 @@
 |---|---|
 | Datasets, fields | `eval_dataset*.json`, `embodiplan/data/eval_dataset_gt.json` |
 | Commands, flags, CSV | `README.md`, `apps/evaluate/evaluate.py`, `apps/evaluate/evaluate_sim.py`, `embodiplan/base.py` |
-| Benchmark number | `record_report.json` |
+| Reported number | `record_report.json`, `apps/evaluate/record_reference.py` |
 | Add a planner | `embodiplan/base.py`, `direct.py`, `__init__.py`, `CHANGELOG.md`, `tests/` |
 | Rules | `CLAUDE.md`, `docs/rules.md`, `docs/usage.md`, `embodiplan/action_model.py` |
 
@@ -282,5 +306,4 @@
 
 - No add-planner section in `docs/usage.md`.
 - How each CSV score is computed; `make_dataset.py` and `goal_checker.py` were not read.
-- Which planner and model made `record_report.json`.
 - The test suite was not run; the README commands were not tried.

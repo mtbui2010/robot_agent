@@ -23,7 +23,7 @@
     | Unknown action | The check answers `unknown_action`. | `action_model.py`:298-300 |
 
     !!! warning "Doc and code differ"
-        The schema text in the code says "exactly two fields": `action` and `object`. `docs/usage.md` of embodiplan lists four: `action`, `object`, `target` (for Place) and `reason`. The code has no `reason` field. The docs say it; the code does not. Believe the code. The README of embodiplan uses `Navigate` and `Grab`; the code uses `MoveTo` and `Pick`.
+        The prompt schema in the code (`STEP_SCHEMA`) says "exactly two fields": `action` and `object`. `docs/usage.md` lists four: `action`, `object`, `target` and `reason`. A ReAct step does carry `target` and `reason` (its prompt asks `action | object | target | reason`). Believe the code. The README of embodiplan uses `Navigate` and `Grab`; the code uses `MoveTo` and `Pick`.
 
     ??? note "Details: the extra-action switch"
         Extra actions are appended to the same list at import time, so the verifier sees them without a change. `PYPLANNER_EXTRA_ACTIONS` is the old name and still works (comment in `base.py`).
@@ -45,7 +45,7 @@
 
 === "Idea"
 
-    **In one line:** the SAGE prompt file for version 0.2.3 contains one plan for "grab an apple and put it on the dining table": five steps.
+    **In one line:** the SAGE prompt file for version 0.2.3 contains an output-format example (`Return ONLY valid JSON`) with five steps.
 
     <!-- no-diagram: the plan itself is the example; the table reads it step by step -->
 
@@ -116,9 +116,9 @@
 
     | Piece | What it does | Where |
     |---|---|---|
-    | `flatten` | Joins sub-goal blocks and drops a step whose effect is already true (`MoveTo X` when already at X, `Find X` when X is found). | `sage.py`:251 |
-    | `_flatten_owned` | The same, and records which block owns each kept step. | `sage.py`:272-290 |
-    | `replan` | Repairs the sub-goal of the failed step, starting from the belief at the failure. | `sage.py`:807 |
+    | `flatten` | Joins sub-goal blocks and drops a step whose effect is already true (`MoveTo X` when already at X, `Find X` when X is found and the hand is empty), and redundant `Open`, `Close`, `TurnOn`, `TurnOff`. | `sage.py`:251, 272-294 |
+    | `_flatten_owned` | The same, and records which block owns each kept step. | `sage.py`:272-294 |
+    | `replan` | Repairs the sub-goal of the failed step, starting from the belief at the failure. It falls back to `_global_replan` when local repair is off, no blocks exist yet, or the task differs. | `sage.py`:807, 842-844 |
     | Suffix check | `_simulate(suffix, ...)`; on errors `_refine` runs once; the result is used only if it is not worse. | `sage.py`:888-914 |
 
     ??? note "Details: what `replan` does not do"
@@ -130,12 +130,16 @@
     --8<-- "embodiplan/embodiplan/sage.py:251:259"
     ```
 
-    ```python linenums="272" title="embodiplan/sage.py, lines 272-290 (_flatten_owned)"
-    --8<-- "embodiplan/embodiplan/sage.py:272:290"
+    ```python linenums="272" title="embodiplan/sage.py, lines 272-294 (_flatten_owned)"
+    --8<-- "embodiplan/embodiplan/sage.py:272:294"
     ```
 
     ```python linenums="807" title="embodiplan/sage.py, lines 807-816 (replan, signature)"
     --8<-- "embodiplan/embodiplan/sage.py:807:816"
+    ```
+
+    ```python linenums="842" title="embodiplan/sage.py, lines 842-844 (global replan fallback)"
+    --8<-- "embodiplan/embodiplan/sage.py:842:844"
     ```
 
     ```python linenums="888" title="embodiplan/sage.py, lines 888-914 (check and refine the suffix)"
@@ -163,13 +167,13 @@
     |---|---|
     | `unparseable` | no task, or no plan |
     | `excluded` | the task is the same as, or near, a task in the exclude file (a test set) |
-    | `unverified` | `verify_episode` fails: for example `verified: false`, or the plan breaks the action model |
+    | `unverified` | `verify_episode` fails: `verified` is false, `--require-verified` and none is recorded, or the plan breaks the action model |
     | `duplicate` | an earlier kept episode has the same task and the same plan |
     | `near_duplicate` | an earlier kept episode has a near-same task and the same plan signature |
     | `over_cap` | `--max-per-task N`: the task already has N kept episodes (shortest plans stay) |
 
     !!! warning "Read from code, nothing was run"
-        The exact wording of `unverified` (legacy records, `--require-verified`) and the record format are from `docs/memory.md` of embodiplan; the docs say them. The code shows only the call to `verify_episode`, not its body.
+        The record format is from `docs/memory.md` of embodiplan; the docs say it. The `unverified` wording is in `verify_episode` (code below).
 
 === "Real code"
 
@@ -191,6 +195,10 @@
 
     ```python linenums="238" title="embodiplan/memory_tools.py, lines 238-253 (the drop reasons)"
     --8<-- "embodiplan/embodiplan/memory_tools.py:238:253"
+    ```
+
+    ```python linenums="125" title="embodiplan/memory_tools.py, lines 125-139 (verify_episode)"
+    --8<-- "embodiplan/embodiplan/memory_tools.py:125:139"
     ```
 
     ```python linenums="321" title="embodiplan/memory_tools.py, lines 321-325 (the clean subcommand)"
@@ -242,7 +250,7 @@
 3. A step fails at the robot. What does SAGE repair, and what does it leave alone?
 
 ??? note "Answers"
-    1. Two: `action` and `object`. `docs/usage.md` of embodiplan lists `target` and `reason` too; the code has neither as a schema field.
+    1. Two in the prompt schema: `action` and `object`. `docs/usage.md` lists `target` and `reason` too; a ReAct step carries both.
     2. `check` gives all violations of one step; `verify_step` returns only the first error as `(ok, code, reason)`; `simulate` runs `check` and `apply` over a whole plan.
     3. `replan` repairs the suffix from the failed step (checked, refined once if invalid). The finished steps stay.
 
@@ -262,6 +270,5 @@
 **Run:** nothing. No planner, LLM, THOR, test or robot was started.
 **Not found / not verified:**
 
-- The body of `verify_episode`; the `unverified` wording is from `docs/memory.md`.
 - Whether the CoT call count (1 in code, 2 in `docs/usage.md`) matters here: not part of this page.
 - No test or lint that forces a version bump.

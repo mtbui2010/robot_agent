@@ -55,10 +55,10 @@
     |---|---|---|---|
     | Direct | one call | 1 | the LLM only |
     | CoT | one call | 1 (temperature 0.3) | the LLM only |
-    | Few-Shot CoT | one call | 1; 3 built-in examples | the examples file |
+    | Few-Shot CoT | one call | 1; 22 built-in examples (the description string still says 3) | the examples file |
     | Self-Refine | critique loop | 1, plus 2 per round; 2 rounds max, so up to 5; stops when the critique says `NO_ISSUES` | the LLM only |
-    | ReAct | step by step | 1 per step; the call that answers `Done` counts; `max_steps` 15 | the LLM only |
-    | SayCan | step by step | 1 scoring call per step; `max_steps` 18; the done flag is in the same answer | action model as affordance |
+    | ReAct | step by step | 1 per step, plus 1 for the `Done` answer (N steps = N+1 calls); `max_steps` 15 | the LLM only |
+    | SayCan | step by step | 1 scoring call per step, plus 1 for the done answer (N steps = N+1 calls); `max_steps` 18 | action model as affordance |
     | Hierarchical | decompose | 1, plus 1 per sub-goal | the LLM only |
     | Hierarchical Few-Shot | decompose | 1, plus 1 per sub-goal; `top_k` 3 examples by word overlap | the examples file |
     | SAGE | decompose | 1 decompose, plus 1 per sub-goal, plus up to `max_refines` (default 1) per block; no decompose when the caller gives sub-goals | memory retriever, symbolic action model |
@@ -89,9 +89,9 @@
     | Need | Pick | Why (from the code) |
     |---|---|---|
     | Cheapest, simplest | Direct or CoT | 1 call. |
-    | Cheap with a style guide | Few-Shot CoT | 1 call plus 3 built-in examples in the prompt. |
+    | Cheap with a style guide | Few-Shot CoT | 1 call plus 22 built-in examples in the prompt. |
     | Fix its own mistakes | Self-Refine | Critique and fix rounds; up to 5 calls. |
-    | Grounded in what is seen | ReAct | One action per call, scene text in each call; slowest (N calls for N steps). |
+    | Grounded in what is seen | ReAct | One action per call, scene text in each call; slowest (N+1 calls for N steps). |
     | Score each action against what the robot can do | SayCan | Uses the action model as affordance. |
     | Long tasks as short blocks | Hierarchical, Hierarchical Few-Shot | Sub-goals first, then steps per sub-goal. |
     | Checked, repairable plans with memory | SAGE | Decompose, symbolic precondition check, memory, repair of one block. |
@@ -146,19 +146,19 @@
 
     | Planner | What to see in the code | Where |
     |---|---|---|
-    | ReAct | `for` loop up to `max_steps` minus seed steps; build the prompt from the steps so far; one `_chat` call; `llm_calls += 1`; stop on `Done`; else parse one action. | `embodiplan/react.py`:93-135 |
-    | ReAct | An exception stops the loop; an unparsable answer is noted and the loop goes on. | `embodiplan/react.py`:93-135 |
+    | ReAct | `for` loop up to `max_steps` minus seed steps; build the prompt from the steps so far; one `_chat` call; `llm_calls += 1`; stop on `Done`; else parse one action. | `embodiplan/react.py`:93-136 |
+    | ReAct | An exception stops the loop; a bad parse stops the loop too. | `embodiplan/react.py`:93-136 |
     | SAGE | `fixed_subgoals = True`: the caller's own sub-goals are kept. | `embodiplan/sage.py`:354-380 |
     | SAGE | Switches: `enable_verifier`, `enable_memory`, `enable_local_repair`, `safe_refine`, `use_chroma`. | `embodiplan/sage.py`:354-380 |
 
-    The ReAct step has `action` and `object`, and an optional `target` (see `plan-format.md`).
+    A ReAct step carries `action`, `object`, `target` and `reason` (see `plan-format.md`).
 
 === "Real code"
 
     The ReAct loop (read, **not run**):
 
-    ```python linenums="93" title="embodiplan/embodiplan/react.py, lines 93-135 (the loop)"
-    --8<-- "embodiplan/embodiplan/react.py:93:135"
+    ```python linenums="93" title="embodiplan/embodiplan/react.py, lines 93-136 (the loop)"
+    --8<-- "embodiplan/embodiplan/react.py:93:136"
     ```
 
     The SAGE class header (read, **not run**):
@@ -171,21 +171,20 @@
 
 === "Idea"
 
-    **In one line:** four small mismatches; the code is the source on this page.
+    **In one line:** three small mismatches; the code is the source on this page.
 
     <!-- no-diagram: a mismatch table -->
 
     | Topic | Docs say | Code says | Where |
     |---|---|---|---|
     | CoT calls | `docs/usage.md`: 2 calls | `llm_calls = 1` | `embodiplan/cot.py`:88-91 |
-    | The `Done` call | The site index says ReAct makes "plus the Done call" and SayCan "plus the final done call". | No separate call: `Done` (or the done flag) comes in the same answer as the last step. | `embodiplan/react.py`:93-135 |
-    | Action names | `README.md` uses Navigate and Grab. | The code uses `MoveTo` and `Pick`; old names map to them. | see `plan-format.md` |
-    | Step fields | `docs/usage.md` lists `target` and `reason`. | `action` and `object` (and optional `target`). | see `plan-format.md` |
+        | Action names | `README.md` uses Navigate and Grab. | The code uses `MoveTo` and `Pick`; old names map to them. | see `plan-format.md` |
+    | Step fields | `docs/usage.md` lists `target` and `reason`. | The prompt schema has two fields (`base.py` STEP_SCHEMA); a ReAct step also carries `target` and `reason`. | see `plan-format.md` |
 
     Also: the registry key is `"Hierarchical Few-Shot"` but the class attribute is `"HierarchicalFewShot"`. The site pages pin different commits, so their source links are not from one revision.
 
     !!! warning "Read from code, nothing was run"
-        The two doc claims in the first rows are quoted from the facts of the explorer reading; the doc files themselves were not re-read for this page. Not found: the default memory pool, the default memory paths, the `enable_verifier` default as stated in the SAGE docs (the code shows `True` in the header above).
+        The doc claims in the first rows are quoted from the facts of the explorer reading; the doc files themselves were not re-read for this page. Not found: the default memory pool, the default memory paths, the `enable_verifier` default as stated in the SAGE docs (the code shows `True` in the header above).
 
 === "Real code"
 
@@ -195,10 +194,10 @@
     --8<-- "embodiplan/embodiplan/cot.py:88:91"
     ```
 
-    ReAct has no extra `Done` call; the check is on the answer already received:
+    The ReAct `Done` check runs before the parse and adds no step, so N steps cost N+1 calls; a failed parse also breaks the loop:
 
-    ```python linenums="93" title="embodiplan/embodiplan/react.py, lines 93-135 (see section 5)"
-    --8<-- "embodiplan/embodiplan/react.py:93:135"
+    ```python linenums="93" title="embodiplan/embodiplan/react.py, lines 93-136 (see section 5)"
+    --8<-- "embodiplan/embodiplan/react.py:93:136"
     ```
 
 ## Check yourself
@@ -209,7 +208,7 @@
 
 ??? note "Answers"
     1. `embodiplan.get(name, host, model, **kwargs)`. `"GRACE"` is an alias and resolves to `"SAGE"`; it is not listed when you iterate the registry.
-    2. ReAct: about 1 per step (6), plus the call that answers `Done` (about 7), up to `max_steps` 15. Direct: 1.
+    2. ReAct: 1 per step (6), plus the call that answers `Done` (7), up to `max_steps` 15. Direct: 1.
     3. `extra`.
 
 ## Sources and status

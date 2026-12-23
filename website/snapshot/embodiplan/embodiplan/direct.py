@@ -58,3 +58,30 @@ class DirectPlanner(BasePlanner):
         )
         print(f"[{self.name}] {len(steps)} steps in {metrics.latency_s:.1f}s")
         return steps, metrics
+
+    def replan(self, task, completed, failed_step, failure_reason, obs, visible_objects):
+        t0 = time.perf_counter()
+        user_msg = self._replan_context(task, completed, failed_step, failure_reason, obs, visible_objects)
+        messages = [
+            {"role": "system", "content": SYSTEM_PROMPT},
+            {"role": "user",   "content": user_msg},
+        ]
+        try:
+            raw, in_tok, out_tok = self._chat(messages)
+            steps = parse_steps(raw)
+            ok    = bool(steps)
+        except Exception as e:
+            steps, raw, in_tok, out_tok, ok = [], str(e), 0, 0, False
+
+        metrics = PlanMetrics(
+            method       = self.name,
+            model        = self.model,
+            backend       = self.provider,
+            latency_s    = time.perf_counter() - t0,
+            llm_calls    = 1,
+            input_tokens = in_tok,
+            output_tokens= out_tok,
+            num_steps    = len(steps),
+            parse_ok     = ok,
+        )
+        return steps, metrics
