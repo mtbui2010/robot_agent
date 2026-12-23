@@ -56,7 +56,7 @@ _site_run: _site_terminate
 	    echo "FAILED framework_site: the server exited (is port $(PORT) taken? try PORT=<n>); last log lines:"; tail -n 8 $(RUN_ROOT)/serve.log; rm -f $(PID_FILE); exit 1
 	  fi
 	  # the page must be ours (its title), not whatever else listens on this port
-	  if curl -fsS http://$(HOST):$(PORT)/ 2>/dev/null | grep -q "Robot Framework Guide"; then
+	  if curl -fsSL http://$(HOST):$(PORT)/ 2>/dev/null | grep -q "Robot Framework Guide"; then
 	    echo "RUNNING framework_site: http://$(HOST):$(PORT)/ (pid $$pid, log $(RUN_ROOT)/serve.log)"; exit 0
 	  fi
 	  sleep 1
@@ -77,7 +77,7 @@ _site_status:
 	else echo "framework_site: not running"; exit 1; fi
 
 _site_check:
-	@curl -fsS http://$(HOST):$(PORT)/ 2>/dev/null | grep -q "Robot Framework Guide" && echo "OK framework_site answers on port $(PORT)" || { echo "FAILED framework_site: our page does not answer on port $(PORT)"; exit 1; }
+	@curl -fsSL http://$(HOST):$(PORT)/ 2>/dev/null | grep -q "Robot Framework Guide" && echo "OK framework_site answers on port $(PORT)" || { echo "FAILED framework_site: our page does not answer on port $(PORT)"; exit 1; }
 
 build: ## build the static site into site/
 	$(ZENSICAL) build --strict
