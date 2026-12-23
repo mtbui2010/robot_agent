@@ -78,16 +78,31 @@
 
     <!-- no-diagram: the two parts are the tabs of this section; the diagram of section 1 shows how they are merged -->
 
-    **In one line:** the AI Worker keeps one data file, `site_connections.yaml`; from it the robot's site folder gets a **common** part (the connection list, the same for the real site and the simulator) and a **site** part (the location name).
+    **In one line:** the AI Worker declares its config groups in `configs/tasks.py`; two of them (`ENV`, `MAP`) are **site** groups, the others are **common**. The robot writes the common and site files from these values at its first start; the repository itself holds no `skill_configs.json`.
 
-    | Part | In the file below | Same for every site? |
+    | Kind | Groups in `tasks.py` | Same at every site? |
     |---|---|---|
-    | Site part | `locations:` (real: `sg2_yujin`, sim: `sg2_sim`, BG2 sim: `aiworker_sim`) | no, one per location |
-    | Common part | `connections:` (cameras, state topics, each with `source` and `ref`) | yes |
+    | Common | `ARM_CONFIGS` (named arm poses), `HEAD_CONFIGS`, `LIFT_CONFIGS`, `GRIP_CONFIGS` (named positions), `FIND_CONFIGS` | yes; a site changes single keys |
+    | Site | `ENV` (the named places of the scene), `MAP` | no, one per location |
 
-    Each value carries `source` (`sourced` or `assumed`) and `ref`, the same rule as the robot profile ([The RobotProfile](../../20-robot_body/internals/profile.md)).
+    Each value of the profile and data files carries `source` (`sourced` or `assumed`) and `ref` ([The RobotProfile](../../20-robot_body/internals/profile.md)).
+
+    !!! note "The files the robot writes"
+        In a robot's config folder they are `common/skill_configs.json` and `locations/<site>/skill_configs_override.json`. The **Config** tab shows a golden copy of them kept in the tests (`tests/data/site_seed_golden.json`, the `sg2_sim` entry). Its `HEAD_CONFIGS.pitch.down` is **30**, while `tasks.py` says **35**: the golden file is older than the code, or a test overrides it; the code wins.
 
 === "Real code"
+
+    The common groups (named positions for head, lift and gripper):
+
+    ```python linenums="154" title="aiworker_robot/configs/tasks.py, lines 154-157 (common groups)"
+    --8<-- "aiworker_robot/aiworker_robot/configs/tasks.py:154:157"
+    ```
+
+    A site group (`ENV`, the first named place of the scene):
+
+    ```python linenums="51" title="aiworker_robot/configs/tasks.py, lines 51-57 (site group ENV, first entry)"
+    --8<-- "aiworker_robot/aiworker_robot/configs/tasks.py:51:57"
+    ```
 
     ```python linenums="1" title="aiworker_robot/site.py, lines 1-12 (what the site folder gets)"
     --8<-- "aiworker_robot/aiworker_robot/site.py:1:12"
@@ -95,7 +110,19 @@
 
 === "Config"
 
-    The **site** part: three locations, one name each (read, not run).
+    The **common** file the robot writes (golden copy, `sg2_sim`): the named positions of gripper, head and lift.
+
+    ```json linenums="3634" title="aiworker_robot/tests/data/site_seed_golden.json, lines 3634-3657 (common/skill_configs.json)"
+    --8<-- "aiworker_robot/tests/data/site_seed_golden.json:3634:3657"
+    ```
+
+    The **site** file (golden copy): the start of the site's `ENV` group, the named places.
+
+    ```json linenums="3788" title="aiworker_robot/tests/data/site_seed_golden.json, lines 3788-3808 (locations/sg2_sim/skill_configs_override.json)"
+    --8<-- "aiworker_robot/tests/data/site_seed_golden.json:3788:3808"
+    ```
+
+    The data file that lists the locations and the connections of the AI Worker (read, not run).
 
     ```yaml linenums="13" title="aiworker_robot/configs/site_connections.yaml, lines 13-35 (the locations)"
     --8<-- "aiworker_robot/aiworker_robot/configs/site_connections.yaml:13:35"
