@@ -1,6 +1,6 @@
 # Internals: the port plan and the container format
 
-**Level: Internals.** Read the [overview](../overview.md) first. Each block below has two tabs: **Idea** (what it is and why) and **Real code** (the lines that run today, embedded from the repository).
+**Level: Internals.** Read the [overview](../overview.md) first. Each block below has two tabs: **Idea** (what it is and why) and **Real code** (the lines that run today, embedded from the repository); a third tab, **Config**, shows the real `.yaml` or `.json` file when the block has one.
 
 **In one sentence:** every robot gets one *slot* number from which all its ports and ROS domains follow by formula, and every robot with a container sim declares a few `BOX_*` words that the shared make files and one Dockerfile turn into the container.
 
@@ -191,6 +191,8 @@ Both parts exist so that many robots can run on one machine without two of them 
     ```bash linenums="244" title="robot_body/mk/sh/container.sh, lines 244-262 (step_image)"
     --8<-- "robot_body/mk/sh/container.sh:244:262"
     ```
+
+=== "Config"
 
     ```yaml linenums="1" title="robot_body/docker/compose.yml, lines 1-39 (the one compose)"
     --8<-- "robot_body/docker/compose.yml:1:39"

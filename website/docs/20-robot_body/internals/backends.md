@@ -1,6 +1,6 @@
 # Internals: the backends
 
-**Level: Internals.** Read [Concepts](../concepts.md) and [Profile](profile.md) first. Each block below has two tabs: **Idea** (what it is and why) and **Real code** (the lines that run today, embedded from the repository).
+**Level: Internals.** Read [Concepts](../concepts.md) and [Profile](profile.md) first. Each block below has two tabs: **Idea** (what it is and why) and **Real code** (the lines that run today, embedded from the repository); a third tab, **Config**, shows the real `.yaml` or `.json` file when the block has one.
 
 **In one sentence:** a backend is a small class with a fixed set of calls that moves one kind of world (MuJoCo, Isaac, symbolic, a fake, or the real robot) using only the limits of the `RobotProfile`.
 
@@ -68,17 +68,7 @@
     ??? note "Details: the spelling `issac`"
         Robot repos spell the Isaac mode `issac` in `SIM=` and in `backends:` (`aiworker_robot/robot.yaml`, `backends:` section). The short driver name in `BUILTIN_DRIVERS` and in the ports table is `isaac`; `MODE_OFFSET` accepts both (`ports/slots.py:9`). `make run SIM=isaac` is refused with "(spelled issac in this repo)" (`robot.mk`:57).
 
-    ??? note "Details: a real backend section"
-        From `aiworker_robot/robot.yaml` (read, not run):
-        ```yaml
-        backends:  # environment only; SCENE=<name> picks another file of sim/scenes
-          mujoco:
-            driver: "aiworker_robot.mujoco_driver:build"
-            transport: inproc
-            scene: sim/scenes/workbench_pick_place.xml
-          fake: {driver: fake, transport: inproc}
-        ```
-        The robot repo may name its own `module:factory`; the shared `mujoco` and `fake` names are for robots without their own driver.
+    The robot repo may name its own `module:factory`; the shared `mujoco` and `fake` names are for robots without their own driver. A real `backends:` section is in the **Config** tab.
 
 === "Real code"
 
@@ -108,6 +98,14 @@
 
     ```python linenums="371" title="robot_body/unified/service.py, lines 371-384 (main)"
     --8<-- "robot_body/robot_body/unified/service.py:371:384"
+    ```
+
+=== "Config"
+
+    A real `backends:` section of a robot (read, not run). It holds environment keys only.
+
+    ```yaml linenums="80" title="aiworker_robot/robot.yaml, lines 80-85 (the mujoco backend)"
+    --8<-- "aiworker_robot/robot.yaml:80:85"
     ```
 
 ## 3. Fake: `FakeBackend` (`backend/fake.py:22`)

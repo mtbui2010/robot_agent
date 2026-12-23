@@ -1,6 +1,6 @@
 # Internals: the RobotProfile
 
-**Level: Internals.** Read [Home](../../index.md) first. Each block below has two tabs: **Idea** (what it is and why) and **Real code** (the lines that run today, embedded from the repository).
+**Level: Internals.** Read [Home](../../index.md) first. Each block below has two tabs: **Idea** (what it is and why) and **Real code** (the lines that run today, embedded from the repository); a third tab, **Config**, shows the real `.yaml` or `.json` file when the block has one.
 
 **In one sentence:** a robot is one YAML file of *facts*; the loader merges and builds it, the checker lists every broken rule, and only a clean `RobotProfile` reaches the backends.
 
@@ -24,23 +24,20 @@
     | `source` | Only `sourced` (read from somewhere) or `assumed` (our guess); the tuple `SOURCES` lists them. | `Fact`:17 |
     | `ref` | `sourced`: a `file:line` or URL. `assumed`: the note that says why. | `Fact`:17 |
 
-    ??? note "Details: what a fact looks like in YAML"
-        ```yaml
-        upper:
-          value: 0.0
-          source: sourced
-          ref: aiworker_robot/sim/third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml:41
-        home:
-          value: 0.0
-          source: assumed
-          ref: no keyframe in the MJCF; zero is inside every limit, our neutral guess
-        ```
-        This is the rule "never fabricate numbers" made into a data structure. A bare number with no `source` is refused by the checker (section 4).
+    This is the rule "never fabricate numbers" made into a data structure. A bare number with no `source` is refused by the checker (section 4). Two real facts in YAML are in the **Config** tab.
 
 === "Real code"
 
     ```python linenums="16" title="robot_body/profile/schema.py, lines 16-31"
     --8<-- "robot_body/robot_body/profile/schema.py:16:31"
+    ```
+
+=== "Config"
+
+    An `upper` limit that was read from a file (`sourced`) and a `home` that is a guess (`assumed`).
+
+    ```yaml linenums="13" title="robot_body/tests/fixtures/profiles/aiworker.yaml, lines 13-20"
+    --8<-- "robot_body/tests/fixtures/profiles/aiworker.yaml:13:20"
     ```
 
 ## 2. The shape of the data

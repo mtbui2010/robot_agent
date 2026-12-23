@@ -99,10 +99,24 @@ def check_has_real_code(page: Path) -> list[str]:
     return problems
 
 
+CONFIG_SUFFIXES = (".yaml", ".yml", ".json", ".toml", ".env.example")  # files that belong in a Config tab
+
+
+def check_config_tab(page: Path) -> list[str]:
+    """Every embed in a `=== "Config"` tab is a config file (yaml, json, toml, .env.example), not source code."""
+    problems = []
+    text = page.read_text(encoding="utf-8")
+    for tab in re.finditer(r'^=== "Config"\n(.*?)(?=^=== |^## |\Z)', text, re.S | re.M):
+        for match in EMBED.finditer(tab.group(1)):
+            if not match["path"].endswith(CONFIG_SUFFIXES):
+                problems.append(f"{page}: Config tab embeds {match['path']}, which is not a config file ({', '.join(CONFIG_SUFFIXES)})")
+    return problems
+
+
 def main() -> int:
     docs = Path(sys.argv[1])
     pages = sorted(docs.rglob("*.md"))
-    checks = (check_page, check_idea_covered, check_idea_has_picture, check_has_real_code)
+    checks = (check_page, check_idea_covered, check_idea_has_picture, check_has_real_code, check_config_tab)
     problems = [problem for page in pages for check in checks for problem in check(page)]
     embeds = sum(len(EMBED.findall(page.read_text(encoding="utf-8"))) for page in pages)
     for problem in problems:
