@@ -1,0 +1,4 @@
+df-overview 60-demos/img/df-overview.svg
+df-prompt 60-demos/img/df-prompt.svg
+df-typed 60-demos/img/df-typed.svg
+df-tail 60-demos/img/df-tail.svg

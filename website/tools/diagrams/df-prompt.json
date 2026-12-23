@@ -1,0 +1,18 @@
+{
+  "cols": ["CHAT", "SOCKET", "AGENT", "PLAN", "SKILL CALL"],
+  "nodes": {
+    "chat": [0, 1, "Dashboard chat", "you type", ""],
+    "ws": [1, 1, "WS /ws/agent", "only door", ""],
+    "ua": [2, 1, "UnifiedAgent", "run", ""],
+    "pla": [3, 1, "Planner", "text only", "new"],
+    "img": [3, 2, "RGB image", "not sent here", "stop"],
+    "call": [4, 1, "Mapper", "to_skill, skill", ""]
+  },
+  "edges": [
+    ["chat", "ws", "sentence", ""],
+    ["ws", "ua", "message", ""],
+    ["ua", "pla", "text, names", ""],
+    ["ua", "img", "no image", ""],
+    ["pla", "call", "plan steps", ""]
+  ]
+}

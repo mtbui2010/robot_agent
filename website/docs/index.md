@@ -29,6 +29,16 @@ One robot needs only `robot_agent` and `robot_body`. Add `robot_fleet` for sever
 | Look up a command or port | [Make commands](80-reference/make-commands.md), [Ports](80-reference/ports.md) |
 | Know why it is built this way | [Decisions](90-decisions/index.md) |
 
+## Three ways to control it
+
+| Way | You give | Go to |
+|---|---|---|
+| Prompt | a sentence ("put the cup on the table") | [One command, end to end](60-demos/data-flow.md) (Prompt lane) |
+| Typed command | a skill name and its values | [One command, end to end](60-demos/data-flow.md) (Typed lane), [Control from Python](70-how-to/control-from-python.md) |
+| Dashboard (UI) | clicks and a chat box | [Open the dashboard](10-quick-start/dashboard.md) |
+
+Both lanes meet at one point, the **skill call**; after it, the path to the motors is the same.
+
 ## Three rules to remember
 
 | Rule | In short |

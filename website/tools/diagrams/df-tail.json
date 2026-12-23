@@ -1,0 +1,17 @@
+{
+  "cols": ["SKILL", "RESULT", "JOINTS", "LIMITS", "DRIVER"],
+  "nodes": {
+    "call": [0, 1, "Skill call", "registry execute", ""],
+    "res": [1, 1, "SkillResult", "ok or failed", ""],
+    "jt": [2, 1, "Joint targets", "not traced", "stop"],
+    "lim": [3, 1, "Limit check", "robot_body clip", "new"],
+    "drv": [4, 1, "Driver", "backend or hardware", ""],
+    "ros": [4, 2, "ROS action", "follow_joint_traj", ""]
+  },
+  "edges": [
+    ["call", "res", "executes", ""],
+    ["res", "jt", "pose", ""],
+    ["jt", "lim", "targets", ""],
+    ["lim", "drv", "clipped", ""]
+  ]
+}

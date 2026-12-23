@@ -1,0 +1,20 @@
+{
+  "cols": ["INPUT", "LANE", "SKILL CALL", "BODY", "ROS"],
+  "nodes": {
+    "sen": [0, 0, "A sentence", "WS /ws/agent", ""],
+    "pla": [1, 0, "Planner, mapper", "text to skill", ""],
+    "cli": [0, 2, "CLI, HTTP, UI", "typed command", ""],
+    "typ": [1, 2, "Skill name", "plus values", ""],
+    "call": [2, 1, "Skill call", "registry execute", "new"],
+    "lim": [3, 1, "Limit check", "joints, robot_body", ""],
+    "ros": [4, 1, "ROS call", "driver sends", ""]
+  },
+  "edges": [
+    ["sen", "pla", "prompt lane", ""],
+    ["cli", "typ", "typed lane", ""],
+    ["pla", "call", "skill, params", ""],
+    ["typ", "call", "skill, params", ""],
+    ["call", "lim", "to joints", ""],
+    ["lim", "ros", "clipped", ""]
+  ]
+}

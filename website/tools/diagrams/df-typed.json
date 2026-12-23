@@ -1,0 +1,16 @@
+{
+  "cols": ["DOOR", "ROUTE", "SKILL CALL"],
+  "nodes": {
+    "cli": [0, 0, "CLI", "cli.py", ""],
+    "http": [0, 1, "POST /skill", "api/skills.py", ""],
+    "py": [0, 2, "Python script", "robot_control.py", ""],
+    "ui": [0, 3, "Dashboard button", "runSkill, HTTP", ""],
+    "reg": [2, 1, "Registry execute", "skill call", "new"]
+  },
+  "edges": [
+    ["cli", "reg", "name, values", ""],
+    ["http", "reg", "name, values", ""],
+    ["py", "reg", "name, values", ""],
+    ["ui", "reg", "name, values", ""]
+  ]
+}

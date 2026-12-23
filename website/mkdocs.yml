@@ -58,6 +58,10 @@ nav:
       - Run one robot in simulation: 10-quick-start/one-robot-sim.md
       - Run the simulated fleet: 10-quick-start/fleet-sim.md
       - Open the dashboard: 10-quick-start/dashboard.md
+  - Demos:
+      - "One command, end to end": 60-demos/data-flow.md
+      - One robot (aiworker_robot): 60-demos/aiworker-robot.md
+      - A fleet (fleet_pangyo7f): 60-demos/fleet-pangyo7f.md
   - robot_body:
       - Overview: 20-robot_body/overview.md
       - Concepts: 20-robot_body/concepts.md
@@ -84,9 +88,6 @@ nav:
       - Overview: 50-robotapp/overview.md
       - Internals:
           - API clients: 50-robotapp/internals/api-clients.md
-  - Demos:
-      - One robot (aiworker_robot): 60-demos/aiworker-robot.md
-      - A fleet (fleet_pangyo7f): 60-demos/fleet-pangyo7f.md
   - How-to:
       - Add a robot: 70-how-to/add-a-robot.md
       - Add a skill: 70-how-to/add-a-skill.md
