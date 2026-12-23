@@ -1,0 +1,20 @@
+{
+  "cols": ["1 LOOP", "2 READ", "3 SWITCH", "4 CREATE"],
+  "nodes": {
+    "loop": [0, 0, "Build a loop", "AssistLoop\nbuilds it", ""],
+    "read": [1, 0, "Read each option", "46 specs,\nkeys resolved", ""],
+    "on": [2, 0, "Is it switched on?", "cfg.on", ""],
+    "mk": [3, 0, "Create the option", "ReopenOnMiss\n(cfg, svc)", "new"],
+    "off": [2, 1, "Skip it", "never created,\ncosts nothing", ""],
+    "mir": [1, 1, "Copy keys to cfg", "all 46, on or off", ""],
+    "hk": [3, 1, "File it by hook", "on_step_failed,\nin order", ""]
+  },
+  "edges": [
+    ["loop", "read", "run, env, pack", ""],
+    ["read", "on", "OptionConfig", ""],
+    ["on", "mk", "yes", ""],
+    ["on", "off", "no (default)", ""],
+    ["mk", "hk", "spec.hooks", ""],
+    ["read", "mir", "mirror()", ""]
+  ]
+}

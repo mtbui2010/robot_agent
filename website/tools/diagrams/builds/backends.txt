@@ -1,0 +1,6 @@
+bk-interface 20-robot_body/img/bk-interface.svg
+bk-fake 20-robot_body/img/bk-fake.svg
+bk-symbolic 20-robot_body/img/bk-symbolic.svg
+bk-mujoco 20-robot_body/img/bk-mujoco.svg
+bk-isaac 20-robot_body/img/bk-isaac.svg
+bk-driver 20-robot_body/img/bk-driver.svg

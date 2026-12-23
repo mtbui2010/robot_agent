@@ -1,0 +1,18 @@
+{
+  "cols": ["1 SAY", "2 READ", "3 ROLE", "4 ACT", "5 REPLY"],
+  "nodes": {
+    "say": [0, 0, "Person says stop", "POST /runs/id/\ninject", ""],
+    "intent": [1, 0, "Read the intent", "stop word first,\nLLM last", ""],
+    "role": [2, 0, "Check the role", "owner, member,\nguest", "new"],
+    "act": [3, 0, "Act on the run", "cancel, pause,\nanswer, queue", ""],
+    "reply": [4, 0, "Answer the caller", "action, intent,\nok", ""],
+    "refuse": [3, 1, "Refuse", "403, run_refused", "stop"]
+  },
+  "edges": [
+    ["say", "intent", "text", ""],
+    ["intent", "role", "IntentDecision", ""],
+    ["role", "act", "allowed", ""],
+    ["act", "reply", "InjectResult", ""],
+    ["role", "refuse", "role too low", ""]
+  ]
+}

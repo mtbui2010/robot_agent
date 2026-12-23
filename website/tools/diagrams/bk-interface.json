@@ -1,0 +1,16 @@
+{
+  "cols": ["1 ASK", "2 CHECK", "3 CLIP", "4 APPLY"],
+  "nodes": {
+    "call": [0, 0, "Send a target", "lift_joint: -9.0", ""],
+    "val": [1, 0, "Check the numbers", "name known, finite", ""],
+    "clip": [2, 0, "Clip to profile", "-9.0 becomes -0.5", "new"],
+    "apply": [3, 0, "Backend applies", "each backend's way", ""],
+    "bad": [1, 1, "Refuse it all", "'0.1' is a string", "stop"]
+  },
+  "edges": [
+    ["call", "val", "targets", ""],
+    ["val", "clip", "clean floats", ""],
+    ["clip", "apply", "-0.5", ""],
+    ["val", "bad", "if bad", ""]
+  ]
+}

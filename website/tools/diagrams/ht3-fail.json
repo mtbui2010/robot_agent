@@ -1,0 +1,20 @@
+{
+  "cols": ["1 YOU SEND", "2 THE GUARD", "3 THE ROUTE", "4 THE ANSWER", "5 EXIT CODE"],
+  "nodes": {
+    "send": [0, 0, "Send the call", "urllib or\nwebsocket", ""],
+    "nosrv": [0, 1, "Connection refused", "no agent at\n--robot", "stop"],
+    "guard": [1, 0, "Check the caller", "local network?", ""],
+    "deny": [1, 1, "HTTP 403", "not this network", "stop"],
+    "route": [2, 0, "Run the route", "skill or plan", ""],
+    "ans": [3, 0, "Read the answer", "isdone, ok,\nmissing_skills", "new"],
+    "exit": [4, 0, "Exit 0 or 1", "isdone false\n= exit 1", ""]
+  },
+  "edges": [
+    ["send", "guard", "request", ""],
+    ["guard", "route", "allowed", ""],
+    ["route", "ans", "JSON", ""],
+    ["ans", "exit", "main()", ""],
+    ["send", "nosrv", "no listener", ""],
+    ["guard", "deny", "refused", ""]
+  ]
+}

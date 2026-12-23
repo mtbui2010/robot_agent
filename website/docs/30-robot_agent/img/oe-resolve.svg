@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/oe-resolve.json" width="976" height="110" viewBox="0 0 976 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 RUN</text><text class="hd" x="214" y="20">2 ENVIRONMENT</text><text class="hd" x="418" y="20">3 MANIFEST</text><text class="hd" x="622" y="20">4 DEFAULT</text><text class="hd" x="836" y="20">5 RESULT</text><path class="edge" d="M140,68.0 C177.0,68.0 177.0,68.0 214,68.0" marker-end="url(#arr)"/><rect class="lbg" x="146.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="177.0" y="71.0" text-anchor="middle">not there</text><path class="edge" d="M344,68.0 C381.0,68.0 381.0,68.0 418,68.0" marker-end="url(#arr)"/><rect class="lbg" x="350.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="381.0" y="71.0" text-anchor="middle">not there</text><path class="edge" d="M548,68.0 C585.0,68.0 585.0,68.0 622,68.0" marker-end="url(#arr)"/><rect class="lbg" x="554.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="585.0" y="71.0" text-anchor="middle">not there</text><path class="edge" d="M749,68.0 C792.5,68.0 792.5,68.0 836,68.0" marker-end="url(#arr)"/><rect class="lbg" x="755.4" y="59.0" width="74.2" height="16" rx="3"/><text class="lab" x="792.5" y="71.0" text-anchor="middle">False = off</text><rect class="nb " x="10" y="38.5" width="130" height="59" rx="6"/><text class="t" x="75.0" y="57.5" text-anchor="middle">Sent with the</text><text class="t" x="75.0" y="72.5" text-anchor="middle">run?</text><text class="s" x="75.0" y="87.5" text-anchor="middle">reopen_on_miss=1</text><rect class="nb " x="214" y="31.0" width="130" height="74" rx="6"/><text class="t" x="279.0" y="50.0" text-anchor="middle">Set in the</text><text class="t" x="279.0" y="65.0" text-anchor="middle">shell?</text><text class="s" x="279.0" y="80.0" text-anchor="middle">ROBOT_AGENT_</text><text class="s" x="279.0" y="95.0" text-anchor="middle">REOPEN_ON_MISS</text><rect class="nb " x="418" y="31.0" width="130" height="74" rx="6"/><text class="t" x="483.0" y="50.0" text-anchor="middle">Written in the</text><text class="t" x="483.0" y="65.0" text-anchor="middle">pack?</text><text class="s" x="483.0" y="80.0" text-anchor="middle">planner.options.</text><text class="s" x="483.0" y="95.0" text-anchor="middle">reopen_on_miss</text><rect class="nb " x="622" y="46.0" width="127" height="44" rx="6"/><text class="t" x="685.5" y="65.0" text-anchor="middle">Use the default</text><text class="s" x="685.5" y="80.0" text-anchor="middle">enabled = False</text><rect class="nb new" x="836" y="31.0" width="130" height="74" rx="6"/><text class="t" x="901.0" y="50.0" text-anchor="middle">Option is on or</text><text class="t" x="901.0" y="65.0" text-anchor="middle">off</text><text class="s" x="901.0" y="80.0" text-anchor="middle">first hit wins,</text><text class="s" x="901.0" y="95.0" text-anchor="middle">the rest unread</text></svg>

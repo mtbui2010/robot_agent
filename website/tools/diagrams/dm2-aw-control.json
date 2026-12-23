@@ -1,0 +1,21 @@
+{
+  "cols": ["1 YOU RUN", "2 AIM", "3 CALL", "4 RESULT"],
+  "nodes": {
+    "script": [0, 0, "Run the script", "robot_control.py", ""],
+    "sim": [1, 0, "Aim at the sim", "--robot\n127.0.0.1:8211", "new"],
+    "real": [1, 1, "Aim at the real one", "--robot\n127.0.0.1:8210", "stop"],
+    "read": [2, 0, "Only read", "list skills\n--check a plan", ""],
+    "move": [2, 1, "Move the robot", "--skill or --plan", "stop"],
+    "json": [3, 0, "Get JSON back", "nothing moves", ""],
+    "arm": [3, 1, "Real one needs Arm", "disarmed = refused", "stop"]
+  },
+  "edges": [
+    ["script", "sim", "simulator", ""],
+    ["script", "real", "real robot", ""],
+    ["sim", "read", "no flag", ""],
+    ["real", "read", "read first", ""],
+    ["real", "move", "moves hardware", ""],
+    ["read", "json", "answer", ""],
+    ["move", "arm", "at start", ""]
+  ]
+}

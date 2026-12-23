@@ -1,0 +1,20 @@
+{
+  "cols": ["1 WAKE", "2 READY", "3 CHOOSE", "4 LOCK", "5 START"],
+  "nodes": {
+    "drive": [0, 0, "One pass", "_drive,\nevery 0.2 s", ""],
+    "ready": [1, 0, "Goals ready now", "every goal it\ncomes after is done", ""],
+    "pick": [2, 0, "Choose a robot", "feasible + free,\ntiers, policy", "new"],
+    "lock": [3, 0, "Take the places", "all or nothing", ""],
+    "start": [4, 0, "Give it away", "_start_goal", ""],
+    "wait": [2, 1, "Goal waits", "no free robot, or\na better one is busy", "stop"],
+    "held": [3, 1, "Goal waits", "a place is held", "stop"]
+  },
+  "edges": [
+    ["drive", "ready", "refresh", ""],
+    ["ready", "pick", "plan.order", ""],
+    ["pick", "lock", "a robot", ""],
+    ["lock", "start", "got places", ""],
+    ["pick", "wait", "none", ""],
+    ["lock", "held", "refused", ""]
+  ]
+}

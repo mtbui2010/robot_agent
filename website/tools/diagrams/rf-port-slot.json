@@ -1,0 +1,24 @@
+{
+  "cols": ["1 ROBOT", "2 STEP", "3 ADD", "4 PORTS", "5 USED"],
+  "nodes": {
+    "slot": [0, 0, "Pick the slot", "omni300: slot 3", ""],
+    "step": [1, 0, "Step per slot", "10 x 3 = 30", ""],
+    "clash": [1, 2, "Same slot twice", "refused (check_clash)", "stop"],
+    "off": [2, 1, "Add the offsets", "humble d=0\nissac m=1", ""],
+    "real": [3, 0, "Real API port", "8200 + 30 = 8230", ""],
+    "sim": [3, 1, "Sim API port", "8201+30+1 = 8232", "new"],
+    "scene": [3, 2, "Scene port", "9001+30+0 = 9031", ""],
+    "world": [4, 0, "World file port", "world.yaml: 8232", ""],
+    "brain": [4, 1, "Brain port", "8232 + 100 = 8332", ""]
+  },
+  "edges": [
+    ["slot", "step", "slot 3", ""],
+    ["slot", "clash", "if reused", ""],
+    ["step", "real", "+ 8200", ""],
+    ["step", "off", "30", ""],
+    ["off", "sim", "m = 1", ""],
+    ["off", "scene", "d = 0", ""],
+    ["sim", "world", "same number", ""],
+    ["sim", "brain", "+ 100", ""]
+  ]
+}

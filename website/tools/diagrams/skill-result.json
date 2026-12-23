@@ -1,0 +1,17 @@
+{
+  "cols": ["1 SKILL", "2 CONVERT", "3 GUESS", "4 RESULT", "5 POLICY"],
+  "nodes": {
+    "skill": [0, 0, "Skill returns", "isdone False,\nmsg gripper empty", ""],
+    "conv": [1, 0, "Fit one shape", "dict, bool or text", ""],
+    "cls": [2, 1, "Guess the cause", "read the msg text", ""],
+    "res": [3, 0, "One result", "ok False,\ngrasp_failed", "new"],
+    "rec": [4, 0, "Choose next move", "retry once,\nthen replan", ""]
+  },
+  "edges": [
+    ["skill", "conv", "loose value", ""],
+    ["conv", "cls", "no code yet", ""],
+    ["cls", "res", "grasp_failed", ""],
+    ["conv", "res", "ok flag", ""],
+    ["res", "rec", "the code", ""]
+  ]
+}

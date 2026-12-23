@@ -1,0 +1,5 @@
+skill-result 30-robot_agent/img/skill-result.svg
+ct-result-build 30-robot_agent/img/ct-result-build.svg
+ct-rule-count 30-robot_agent/img/ct-rule-count.svg
+ct-policy-override 30-robot_agent/img/ct-policy-override.svg
+ct-loop-order 30-robot_agent/img/ct-loop-order.svg

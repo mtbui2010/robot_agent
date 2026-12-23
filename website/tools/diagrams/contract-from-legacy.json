@@ -1,0 +1,19 @@
+{
+  "cols": ["1 RETURN", "2 SHAPE", "3 FLAG", "4 CODE", "5 RESULT"],
+  "nodes": {
+    "raw": [0, 0, "Skill returns", "isdone False,\nmsg gripper empty", ""],
+    "shape": [1, 0, "Look at the type", "dict, bool, text", ""],
+    "flag": [2, 0, "Read the flag", "isdone False\n= not ok", ""],
+    "code": [3, 0, "Find the cause", "dict code, else\nmsg patterns", "new"],
+    "res": [4, 1, "One SkillResult", "ok False,\ngrasp_failed", ""],
+    "plain": [2, 1, "Text or nothing", "counted as success", ""]
+  },
+  "edges": [
+    ["raw", "shape", "returns", ""],
+    ["shape", "flag", "a dict", ""],
+    ["flag", "code", "if not ok", ""],
+    ["code", "res", "FailureCode", ""],
+    ["shape", "plain", "text or None", ""],
+    ["plain", "res", "ok True", ""]
+  ]
+}

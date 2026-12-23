@@ -1,0 +1,19 @@
+{
+  "cols": ["1 GUARD", "2 ANNOUNCE", "3 RUN", "4 RESULT", "5 STOP?"],
+  "nodes": {
+    "guard": [0, 1, "Guard the step", "AssistLoop only", ""],
+    "start": [1, 1, "Announce step", "step_start", ""],
+    "stale": [2, 0, "Camera is stale", "Find not run", "stop"],
+    "run": [2, 1, "Run the skill", "run_skill", "new"],
+    "res": [3, 1, "One SkillResult", "ok, msg, code", ""],
+    "stop": [4, 1, "Stop asked?", "end run, no replan", "stop"]
+  },
+  "edges": [
+    ["guard", "start", "step allowed", ""],
+    ["start", "run", "skill, params", ""],
+    ["start", "stale", "before a Find", ""],
+    ["stale", "res", "failed result", ""],
+    ["run", "res", "any answer", ""],
+    ["res", "stop", "if stop asked", ""]
+  ]
+}

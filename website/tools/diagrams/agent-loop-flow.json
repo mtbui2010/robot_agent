@@ -1,0 +1,20 @@
+{
+  "cols": ["PERCEIVE", "PLAN", "MAP", "ACT", "VERIFY"],
+  "nodes": {
+    "per": [0, 1, "Look at the world", "observe + belief", ""],
+    "pla": [1, 1, "Ask for a plan", "generate_plan", ""],
+    "map": [2, 1, "Pick the skill", "MoveTo -> move", ""],
+    "act": [3, 1, "Run the skill", "run_skill", ""],
+    "ver": [4, 1, "Check the result", "verdict", "new"],
+    "rep": [4, 2, "Ask for a fix", "replan, then Map", ""],
+    "done": [4, 0, "Send done event", "success or failed", ""]
+  },
+  "edges": [
+    ["per", "pla", "obs, world", ""],
+    ["pla", "map", "steps", ""],
+    ["map", "act", "skill, params", ""],
+    ["act", "ver", "SkillResult", ""],
+    ["ver", "rep", "step failed", ""],
+    ["ver", "done", "plan ended", ""]
+  ]
+}

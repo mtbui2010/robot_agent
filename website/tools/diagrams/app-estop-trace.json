@@ -1,0 +1,20 @@
+{
+  "cols": ["CLICK", "BUTTON", "TARGET", "CLIENT", "BACKEND"],
+  "nodes": {
+    "click": [0, 0, "Press E-STOP", "red button", ""],
+    "ctrl":  [1, 0, "Send at once", "EstopControl.tsx", ""],
+    "src":   [2, 0, "Pick the target", "lib/estop.ts", "new"],
+    "cli":   [3, 0, "Build the request", "api.ts jsonCall", ""],
+    "be":    [4, 0, "Latch the stop", "POST /robot/estop", ""],
+    "fcli":  [3, 1, "Fleet request", "fleet.ts estopAll", ""],
+    "fbe":   [4, 1, "Stop every robot", "POST /fleet/estop", ""]
+  },
+  "edges": [
+    ["click", "ctrl", "onClick", ""],
+    ["ctrl", "src", "press()", ""],
+    ["src", "cli", "one robot", ""],
+    ["cli", "be", "POST", ""],
+    ["src", "fcli", "a fleet", ""],
+    ["fcli", "fbe", "POST", ""]
+  ]
+}

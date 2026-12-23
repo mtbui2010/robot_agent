@@ -1,0 +1,18 @@
+{
+  "cols": ["1 SCREEN", "2 MANAGER", "3 BRAINS", "4 WORLD", "5 MAP"],
+  "nodes": {
+    "dash": [0, 0, "Show the fleet", "robotapp :3007", ""],
+    "mgr": [1, 0, "Send the goals", "robot_fleet :8100", "new"],
+    "brains": [2, 0, "Plan each robot", "robot_agent\n8332..8372", ""],
+    "world": [3, 0, "Move all five", "robot_body\n8232..8272", ""],
+    "map": [4, 0, "Give walls, places", "pangyo_7f_world", ""],
+    "real": [1, 1, "Refuse real fleet", "needs CONFIRM_REAL=1", "stop"]
+  },
+  "edges": [
+    ["dash", "mgr", "FLEET=1", ""],
+    ["mgr", "brains", "goals", ""],
+    ["brains", "world", "commands", ""],
+    ["world", "map", "walls, places", ""],
+    ["mgr", "real", "no SIM", ""]
+  ]
+}

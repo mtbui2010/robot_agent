@@ -1,0 +1,18 @@
+{
+  "cols": ["1 PICK", "2 CALL", "3 ASK", "4 SEND"],
+  "nodes": {
+    "pick":  [0, 0, "Pick a robot", "drop-down saves\nthe active name", ""],
+    "call":  [1, 0, "A method runs", "api.cancelRun()", ""],
+    "ask":   [2, 0, "Read the saved list", "getAgentUrl\nat each call", "new"],
+    "send":  [3, 0, "Send to that URL", "robot URL +\n/agent/cancel", ""],
+    "host":  [2, 1, "No list: same host", "page host,\nport 8001", ""],
+    "at":    [3, 1, "Fleet view: pass URL", "cancelRunAt(url)\nskips the list", ""]
+  },
+  "edges": [
+    ["pick", "call", "next call", ""],
+    ["call", "ask", "no URL given", ""],
+    ["ask", "send", "active robot", ""],
+    ["ask", "host", "list is empty", ""],
+    ["at", "send", "given URL", ""]
+  ]
+}

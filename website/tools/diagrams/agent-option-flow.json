@@ -1,0 +1,20 @@
+{
+  "cols": ["AUTHOR", "REGISTRY", "DISPATCH", "RUN"],
+  "nodes": {
+    "spec": [0, 0, "Declare the option", "SPEC + register", ""],
+    "lst": [0, 1, "List the module", "options/__init__", ""],
+    "dis": [1, 0, "Load by name", "Registry.discover", ""],
+    "key": [1, 1, "Read the keys", "run > env > pack", ""],
+    "bld": [2, 0, "Build if switched on", "Dispatcher", "new"],
+    "call": [3, 0, "Loop calls the hook", "decide_flow", ""],
+    "ans": [3, 1, "Option answers", "NEXT or None", ""]
+  },
+  "edges": [
+    ["spec", "lst", "one line", ""],
+    ["lst", "dis", "importlib", ""],
+    ["dis", "key", "specs()", ""],
+    ["key", "bld", "cfg.on", ""],
+    ["bld", "call", "by hook", ""],
+    ["call", "ans", "run, step", ""]
+  ]
+}

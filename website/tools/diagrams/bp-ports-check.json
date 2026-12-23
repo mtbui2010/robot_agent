@@ -1,0 +1,16 @@
+{
+  "cols": ["1 INPUT", "2 SLOTS", "3 FORMULA", "4 RESULT"],
+  "nodes": {
+    "in": [0, 0, "Take the pairs", "a=1, b=1", ""],
+    "clash": [1, 0, "Group by slot", "slot 1: a, b", ""],
+    "formula": [2, 0, "Test the formula", "all ports unique", "new"],
+    "bad": [3, 0, "Print CLASH", "exit code 1", "stop"],
+    "good": [3, 1, "Print nothing", "exit code 0", ""]
+  },
+  "edges": [
+    ["in", "clash", "name=slot", ""],
+    ["clash", "formula", "slot problems", ""],
+    ["formula", "bad", "any problem", ""],
+    ["formula", "good", "none", ""]
+  ]
+}

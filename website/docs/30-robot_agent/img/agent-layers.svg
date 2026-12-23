@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/agent-layers.json" width="484" height="198" viewBox="0 0 484 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">ABOVE</text><text class="hd" x="186" y="20">ENGINE</text><text class="hd" x="362" y="20">BELOW</text><path class="edge" d="M124,68.0 C155.0,68.0 155.0,112.0 186,112.0" marker-end="url(#arr)"/><rect class="lbg" x="130.3" y="81.0" width="49.4" height="16" rx="3"/><text class="lab" x="155.0" y="93.0" text-anchor="middle">imports</text><path class="edge" d="M124,156.0 C155.0,156.0 155.0,112.0 186,112.0" marker-end="url(#arr)"/><rect class="lbg" x="130.3" y="125.0" width="49.4" height="16" rx="3"/><text class="lab" x="155.0" y="137.0" text-anchor="middle">imports</text><path class="edge" d="M300,112.0 C331.0,112.0 331.0,68.0 362,68.0" marker-end="url(#arr)"/><rect class="lbg" x="306.3" y="81.0" width="49.4" height="16" rx="3"/><text class="lab" x="331.0" y="93.0" text-anchor="middle">imports</text><path class="edge dash" d="M300,112.0 C331.0,112.0 331.0,156.0 362,156.0" marker-end="url(#arr)"/><rect class="lbg" x="312.5" y="125.0" width="37.0" height="16" rx="3"/><text class="lab" x="331.0" y="137.0" text-anchor="middle">reads</text><rect class="nb " x="10" y="46.0" width="114" height="44" rx="6"/><text class="t" x="67.0" y="65.0" text-anchor="middle">interact, api</text><text class="s" x="67.0" y="80.0" text-anchor="middle">above the engine</text><rect class="nb " x="10" y="134.0" width="114" height="44" rx="6"/><text class="t" x="67.0" y="153.0" text-anchor="middle">options</text><text class="s" x="67.0" y="168.0" text-anchor="middle">registered</text><rect class="nb new" x="186" y="90.0" width="114" height="44" rx="6"/><text class="t" x="243.0" y="109.0" text-anchor="middle">engine (core)</text><text class="s" x="243.0" y="124.0" text-anchor="middle">planning, safety</text><rect class="nb " x="362" y="46.0" width="112" height="44" rx="6"/><text class="t" x="418.0" y="65.0" text-anchor="middle">contract</text><text class="s" x="418.0" y="80.0" text-anchor="middle">types, bus</text><rect class="nb " x="362" y="134.0" width="112" height="44" rx="6"/><text class="t" x="418.0" y="153.0" text-anchor="middle">robot profile</text><text class="s" x="418.0" y="168.0" text-anchor="middle">data, not code</text></svg>

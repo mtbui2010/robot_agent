@@ -1,0 +1,3 @@
+demo-aiworker-modes 60-demos/img/demo-aiworker-modes.svg
+demo-fleet-overview 60-demos/img/demo-fleet-overview.svg
+dm-fleet-goal 60-demos/img/dm-fleet-goal.svg

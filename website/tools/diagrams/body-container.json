@@ -1,0 +1,98 @@
+{
+ "cols": [
+  "1 DECLARE",
+  "2 IMAGE",
+  "3 CONTAINER",
+  "4 VENV",
+  "5 RUN"
+ ],
+ "nodes": {
+  "decl": [
+   0,
+   0,
+   "Robot declares",
+   "BOX_APT, BOX_PIP",
+   ""
+  ],
+  "img": [
+   1,
+   0,
+   "Build one image",
+   "docker/Dockerfile",
+   ""
+  ],
+  "ctr": [
+   2,
+   0,
+   "Make container",
+   "compose.yml",
+   "new"
+  ],
+  "venv": [
+   3,
+   0,
+   "Fill the venv",
+   "only if list changed",
+   ""
+  ],
+  "run": [
+   4,
+   0,
+   "Run the sim",
+   "docker exec",
+   ""
+  ],
+  "own": [
+   0,
+   1,
+   "Own Dockerfile",
+   "check-robot fails",
+   "stop"
+  ],
+  "old": [
+   2,
+   1,
+   "Other config",
+   "refused: RECREATE=1",
+   "stop"
+  ]
+ },
+ "edges": [
+  [
+   "decl",
+   "img",
+   "BOX_APT",
+   ""
+  ],
+  [
+   "img",
+   "ctr",
+   "label hash",
+   ""
+  ],
+  [
+   "ctr",
+   "venv",
+   "volumes",
+   ""
+  ],
+  [
+   "venv",
+   "run",
+   "same venv",
+   ""
+  ],
+  [
+   "decl",
+   "own",
+   "if added",
+   ""
+  ],
+  [
+   "ctr",
+   "old",
+   "label differs",
+   ""
+  ]
+ ]
+}

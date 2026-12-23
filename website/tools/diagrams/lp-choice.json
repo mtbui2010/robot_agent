@@ -1,0 +1,21 @@
+{
+  "cols": ["1 REQUEST", "2 CHOOSE", "3 LOOP", "4 PLANNER", "5 RUN"],
+  "nodes": {
+    "req": [0, 1, "Task arrives", "planner = assist", ""],
+    "ch": [1, 1, "Pick the loop", "loop_choice", "new"],
+    "as": [2, 0, "Guarded loop", "AssistLoop", ""],
+    "pl": [2, 1, "Plain loop", "ClosedLoop", ""],
+    "old": [2, 2, "Older open path", "no planner named", ""],
+    "bk": [3, 0.5, "Backend plans", "SAGE or\nllm_direct", ""],
+    "run": [4, 0.5, "Run the steps", "apple to table", ""]
+  },
+  "edges": [
+    ["req", "ch", "planner name", ""],
+    ["ch", "as", "assist", ""],
+    ["ch", "pl", "sage_plain", ""],
+    ["ch", "old", "none named", ""],
+    ["as", "bk", "plans with", ""],
+    ["pl", "bk", "plans with", ""],
+    ["bk", "run", "steps", ""]
+  ]
+}

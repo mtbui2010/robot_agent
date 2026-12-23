@@ -1,0 +1,19 @@
+{
+  "cols": ["YOU", "PAGE", "CLIENT", "SERVICE"],
+  "nodes": {
+    "you":   [0, 0, "Open the page", "browser tab", ""],
+    "page":  [1, 0, "Show the screens", "Next.js :3007", "new"],
+    "api":   [2, 0, "Talk to one robot", "lib/api.ts", ""],
+    "fleet": [2, 1, "Talk to the fleet", "lib/fleet.ts", ""],
+    "agent": [3, 0, "One robot", "robot_agent :8001", ""],
+    "mgr":   [3, 1, "Fleet manager", "robot_fleet :8100", ""]
+  },
+  "edges": [
+    ["you", "page", "browse", ""],
+    ["page", "api", "robot calls", ""],
+    ["page", "fleet", "fleet calls", ""],
+    ["api", "agent", "HTTP + WS", ""],
+    ["fleet", "mgr", "HTTP + WS", ""],
+    ["mgr", "agent", "HTTP + WS", ""]
+  ]
+}

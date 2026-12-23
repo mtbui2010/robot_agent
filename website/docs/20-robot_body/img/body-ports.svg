@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/body-ports.json" width="486" height="374" viewBox="0 0 486 374" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 READ</text><text class="hd" x="178" y="20">2 ADD</text><text class="hd" x="349" y="20">3 RESULT</text><path class="edge" d="M122,68.0 C150.0,68.0 150.0,68.0 178,68.0" marker-end="url(#arr)"/><rect class="lbg" x="128.4" y="59.0" width="43.2" height="16" rx="3"/><text class="lab" x="150.0" y="71.0" text-anchor="middle">slot 1</text><path class="edge" d="M305,68.0 C327.0,68.0 327.0,68.0 349,68.0" marker-end="url(#arr)"/><path class="edge" d="M305,68.0 C327.0,68.0 327.0,156.0 349,156.0" marker-end="url(#arr)"/><path class="edge" d="M305,68.0 C327.0,68.0 327.0,244.0 349,244.0" marker-end="url(#arr)"/><path class="edge" d="M305,68.0 C327.0,68.0 327.0,332.0 349,332.0" marker-end="url(#arr)"/><path class="edge" d="M66.0,90.0 L66.0,134.0" marker-end="url(#arr)"/><rect class="lbg" x="45.3" y="103.0" width="49.4" height="16" rx="3"/><text class="lab" x="70.0" y="115.0" text-anchor="middle">slot 10</text><rect class="nb " x="10" y="46.0" width="112" height="44" rx="6"/><text class="t" x="66.0" y="65.0" text-anchor="middle">Read the slot</text><text class="s" x="66.0" y="80.0" text-anchor="middle">ports.slot: 1</text><rect class="nb new" x="178" y="46.0" width="127" height="44" rx="6"/><text class="t" x="241.5" y="65.0" text-anchor="middle">Add the offsets</text><text class="s" x="241.5" y="80.0" text-anchor="middle">jazzy +1, issac +1</text><rect class="nb " x="349" y="46.0" width="127" height="44" rx="6"/><text class="t" x="412.5" y="65.0" text-anchor="middle">Real robot port</text><text class="s" x="412.5" y="80.0" text-anchor="middle">8200+10s = 8210</text><rect class="nb " x="349" y="134.0" width="127" height="44" rx="6"/><text class="t" x="412.5" y="153.0" text-anchor="middle">Sim API port</text><text class="s" x="412.5" y="168.0" text-anchor="middle">8201+10s+m=8212</text><rect class="nb " x="349" y="222.0" width="127" height="44" rx="6"/><text class="t" x="412.5" y="241.0" text-anchor="middle">Scene port</text><text class="s" x="412.5" y="256.0" text-anchor="middle">9001+10s+d=9012</text><rect class="nb " x="349" y="310.0" width="127" height="44" rx="6"/><text class="t" x="412.5" y="329.0" text-anchor="middle">ROS domain</text><text class="s" x="412.5" y="344.0" text-anchor="middle">31+20s+d = 52</text><rect class="nb stop" x="10" y="134.0" width="112" height="44" rx="6"/><text class="t" x="66.0" y="153.0" text-anchor="middle">Refuse a slot</text><text class="s" x="66.0" y="168.0" text-anchor="middle">above 9: error</text></svg>

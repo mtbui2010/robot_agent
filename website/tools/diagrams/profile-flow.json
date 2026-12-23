@@ -1,0 +1,16 @@
+{
+  "cols": ["1 READ", "2 BUILD", "3 CHECK", "4 KEEP", "5 USE"],
+  "nodes": {
+    "yaml": [0, 0, "Read the file", "aiworker.yaml", ""],
+    "load": [1, 0, "Merge and build", "19 joints", ""],
+    "check": [2, 0, "Check all rules", "list every fault", "stop"],
+    "prof": [3, 0, "Frozen profile", "no edits later", "new"],
+    "back": [4, 0, "Clip commands", "to the limits", ""]
+  },
+  "edges": [
+    ["yaml", "load", "facts", ""],
+    ["load", "check", "profile", ""],
+    ["check", "prof", "no reasons", ""],
+    ["prof", "back", "limits", ""]
+  ]
+}

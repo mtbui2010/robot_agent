@@ -1,0 +1,18 @@
+{
+  "cols": ["1 YOU TYPE", "2 MODE + ROUTE"],
+  "nodes": {
+    "you": [0, 1, "Run the script", "python examples/\nrobot_control.py", "new"],
+    "r1": [1, 0, "Read the skills", "no option\nGET /skills", ""],
+    "r2": [1, 1, "Judge a plan", "--check\nPOST /plan/check", ""],
+    "r3": [1, 2, "Run one skill", "--skill NAME k=v\nPOST /skill/NAME", "stop"],
+    "r4": [1, 3, "Run a plan", "--plan\nWS /ws/agent", "stop"],
+    "r5": [1, 4, "Stop the run", "--cancel\nPOST /agent/cancel", ""]
+  },
+  "edges": [
+    ["you", "r1", "", ""],
+    ["you", "r2", "", ""],
+    ["you", "r3", "", ""],
+    ["you", "r4", "", ""],
+    ["you", "r5", "", ""]
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "cols": ["SEND", "CHECK", "RESULT"],
+  "nodes": {
+    "tgt": [0, 0.5, "Ask lift_joint", "target -9.0", ""],
+    "api": [1, 0, "Compare to limit", "Robot API", "new"],
+    "be": [1, 1, "Clip to limit", "a backend", ""],
+    "rej": [2, 0, "Refuse the move", "nothing is sent", "stop"],
+    "clip": [2, 1, "Move to -0.5", "the lower limit", ""]
+  },
+  "edges": [
+    ["tgt", "api", "via Robot API", ""],
+    ["tgt", "be", "straight", ""],
+    ["api", "rej", "over limit", ""],
+    ["be", "clip", "over limit", ""]
+  ]
+}

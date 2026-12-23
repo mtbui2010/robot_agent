@@ -1,0 +1,18 @@
+{
+  "cols": ["1 TARGET", "2 FIND", "3 CLIP", "4 WRITE", "5 STEP"],
+  "nodes": {
+    "t": [0, 0, "Joint target", "name: number", ""],
+    "find": [1, 0, "Find the motor", "joint to actuator", ""],
+    "clip": [2, 0, "Clip two ways", "profile, motor", "new"],
+    "write": [3, 0, "Set the motor", "held from now on", ""],
+    "step": [4, 0, "Run whole ticks", "0.0105 s: 5 ticks", ""],
+    "bad": [1, 1, "Refuse", "no motor for joint", "stop"]
+  },
+  "edges": [
+    ["t", "find", "clean targets", ""],
+    ["find", "clip", "motor index", ""],
+    ["clip", "write", "tighter limit", ""],
+    ["write", "step", "step(dt)", ""],
+    ["find", "bad", "if no motor", ""]
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "cols": ["1 CLIENT", "2 GUARD", "3 DECIDE", "4 RUN", "5 WORK"],
+  "nodes": {
+    "client": [0, 0, "Send first message", "goals, client_ref,\nbusy refuse", ""],
+    "guard": [1, 0, "Check the caller", "OriginGuard", ""],
+    "decide": [2, 0, "Start or refuse", "run_start.decide", "new"],
+    "run": [3, 0, "Open one Run", "RunManager.start", ""],
+    "work": [4, 0, "Plan and act", "UnifiedAgent.run", ""],
+    "refuse": [2, 1, "Refuse and close", "busy, estopped,\nstale, duplicate", "stop"],
+    "events": [4, 1, "Stream events", "run_id on each", ""]
+  },
+  "edges": [
+    ["client", "guard", "WS /ws/agent", ""],
+    ["guard", "decide", "allowed", ""],
+    ["decide", "run", "kind start", ""],
+    ["run", "work", "generator", ""],
+    ["decide", "refuse", "else", ""],
+    ["work", "events", "run.publish", ""]
+  ]
+}

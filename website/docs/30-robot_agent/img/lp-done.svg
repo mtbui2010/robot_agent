@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/lp-done.json" width="770" height="286" viewBox="0 0 770 286" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 END</text><text class="hd" x="227" y="20">2 CHECK</text><text class="hd" x="444" y="20">3 DECIDE</text><text class="hd" x="633" y="20">4 SEND</text><path class="edge" d="M122,156.0 C174.5,156.0 174.5,156.0 227,156.0" marker-end="url(#arr)"/><rect class="lbg" x="128.1" y="147.0" width="92.8" height="16" rx="3"/><text class="lab" x="174.5" y="159.0" text-anchor="middle">Checking goals</text><path class="edge" d="M357,156.0 C400.5,156.0 400.5,68.0 444,68.0" marker-end="url(#arr)"/><rect class="lbg" x="366.5" y="103.0" width="68.0" height="16" rx="3"/><text class="lab" x="400.5" y="115.0" text-anchor="middle">goals true</text><path class="edge" d="M357,156.0 C400.5,156.0 400.5,244.0 444,244.0" marker-end="url(#arr)"/><rect class="lbg" x="363.4" y="191.0" width="74.2" height="16" rx="3"/><text class="lab" x="400.5" y="203.0" text-anchor="middle">goals false</text><path class="edge" d="M571,68.0 C602.0,68.0 602.0,156.0 633,156.0" marker-end="url(#arr)"/><rect class="lbg" x="577.3" y="103.0" width="49.4" height="16" rx="3"/><text class="lab" x="602.0" y="115.0" text-anchor="middle">success</text><path class="edge" d="M571,244.0 C602.0,244.0 602.0,156.0 633,156.0" marker-end="url(#arr)"/><rect class="lbg" x="580.4" y="191.0" width="43.2" height="16" rx="3"/><text class="lab" x="602.0" y="203.0" text-anchor="middle">failed</text><rect class="nb " x="10" y="126.5" width="112" height="59" rx="6"/><text class="t" x="66.0" y="145.5" text-anchor="middle">Last step ran</text><text class="s" x="66.0" y="160.5" text-anchor="middle">Place dining</text><text class="s" x="66.0" y="175.5" text-anchor="middle">table@kitchen</text><rect class="nb new" x="227" y="119.0" width="130" height="74" rx="6"/><text class="t" x="292.0" y="138.0" text-anchor="middle">Do the goals</text><text class="t" x="292.0" y="153.0" text-anchor="middle">hold?</text><text class="s" x="292.0" y="168.0" text-anchor="middle">AssistLoop</text><text class="s" x="292.0" y="183.0" text-anchor="middle">_final_check</text><rect class="nb " x="444" y="46.0" width="127" height="44" rx="6"/><text class="t" x="507.5" y="65.0" text-anchor="middle">Status: success</text><text class="s" x="507.5" y="80.0" text-anchor="middle">goal_check ok</text><rect class="nb stop" x="444" y="222.0" width="127" height="44" rx="6"/><text class="t" x="507.5" y="241.0" text-anchor="middle">Status: failed</text><text class="s" x="507.5" y="256.0" text-anchor="middle">reason in msg</text><rect class="nb " x="633" y="134.0" width="127" height="44" rx="6"/><text class="t" x="696.5" y="153.0" text-anchor="middle">Send done event</text><text class="s" x="696.5" y="168.0" text-anchor="middle">status + msg</text></svg>

@@ -1,0 +1,21 @@
+{
+  "cols": ["WRITE", "LABEL", "CHECK", "USE"],
+  "nodes": {
+    "num": [0, 1, "Write a number", "lower: -0.5", ""],
+    "src": [1, 0, "Label: sourced", "ffw_bg2.xml:41", ""],
+    "gue": [1, 1, "Label: assumed", "home: 0.0", ""],
+    "bare": [1, 2, "No label", "refused", "stop"],
+    "chk": [2, 0.5, "Check the label", "profile check", "new"],
+    "sim": [3, 0, "Run in a sim", "both labels ok", ""],
+    "real": [3, 1, "Run real robot", "sourced only", "stop"]
+  },
+  "edges": [
+    ["num", "src", "measured", ""],
+    ["num", "gue", "a guess", ""],
+    ["num", "bare", "no label", ""],
+    ["src", "chk", "with a ref", ""],
+    ["gue", "chk", "with a reason", ""],
+    ["chk", "sim", "clean", ""],
+    ["chk", "real", "clean", ""]
+  ]
+}

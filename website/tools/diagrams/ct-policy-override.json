@@ -1,0 +1,18 @@
+{
+  "cols": ["1 ROBOT", "2 COPY", "3 REPLACE", "4 ASK", "5 ANSWER"],
+  "nodes": {
+    "adapter": [0, 0, "Robot's changes", "camera rule:\nwait 5 times", ""],
+    "copy": [1, 0, "Copy the default", "all 15 rules", ""],
+    "swap": [2, 0, "Replace one rule", "2 tries become\n5 tries", "new"],
+    "ask": [3, 0, "Ask what now", "code and the\nfailure count", ""],
+    "ans": [4, 0, "Get the answer", "1st to 5th: wait\n6th: stop", ""],
+    "bad": [2, 1, "Refuse a typo", "unknown name:\nValueError", "stop"]
+  },
+  "edges": [
+    ["adapter", "copy", "overrides", ""],
+    ["copy", "swap", "rule as dict", ""],
+    ["swap", "ask", "the policy", ""],
+    ["ask", "ans", "decide(code,n)", ""],
+    ["copy", "bad", "bad code name", ""]
+  ]
+}

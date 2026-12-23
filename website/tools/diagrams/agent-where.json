@@ -1,0 +1,14 @@
+{
+  "cols": ["CALLERS", "BRAIN", "BODY"],
+  "nodes": {
+    "app": [0, 0, "Dashboard", "robotapp", ""],
+    "fleet": [0, 1, "Fleet manager", "robot_fleet", ""],
+    "brain": [1, 0.5, "Plan and run", "robot_agent", "new"],
+    "body": [2, 0.5, "Move the robot", "robot_body or real arm", ""]
+  },
+  "edges": [
+    ["app", "brain", "a goal", ""],
+    ["fleet", "brain", "a goal", ""],
+    ["brain", "body", "commands", ""]
+  ]
+}

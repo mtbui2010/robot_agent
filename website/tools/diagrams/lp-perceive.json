@@ -1,0 +1,19 @@
+{
+  "cols": ["1 ASK", "2 ROBOT", "3 BELIEF", "4 RICHER TEXT", "5 PLANNER"],
+  "nodes": {
+    "ask": [0, 0, "Look around", "observe", ""],
+    "ad": [1, 0, "Adapter answers", "text + visible", ""],
+    "bad": [1, 1, "Look fails", "empty text, [ ]", "stop"],
+    "bel": [2, 0, "Add own belief", "Robot state: ...", "new"],
+    "rich": [3, 1, "Richer text", "places, goals", ""],
+    "pl": [4, 0, "Hand to planner", "obs, visible", ""]
+  },
+  "edges": [
+    ["ask", "ad", "node", ""],
+    ["ad", "bad", "on error", ""],
+    ["ad", "bel", "text, visible", ""],
+    ["bel", "pl", "obs + state", ""],
+    ["bel", "rich", "AssistLoop", ""],
+    ["rich", "pl", "obs", ""]
+  ]
+}

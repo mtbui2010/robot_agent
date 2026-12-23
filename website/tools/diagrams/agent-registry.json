@@ -1,0 +1,14 @@
+{
+  "cols": ["ENGINE", "REGISTRY", "OPTIONS"],
+  "nodes": {
+    "eng": [0, 0, "Engine", "core/ folder", ""],
+    "reg": [1, 0, "Find by name", "registry.py", "new"],
+    "opt": [2, 0, "Option files", "options/ folder", ""],
+    "imp": [0, 1, "Direct import", "refused by the lint", "stop"]
+  },
+  "edges": [
+    ["eng", "reg", "asks", ""],
+    ["reg", "opt", "loads by name", ""],
+    ["eng", "imp", "never", ""]
+  ]
+}

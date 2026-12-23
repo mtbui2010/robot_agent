@@ -1,0 +1,20 @@
+{
+  "cols": ["1 NAME", "2 DRY RUN", "3 WRITE", "4 FIX", "5 RUN"],
+  "nodes": {
+    "name": [0, 0, "Pick a name", "demo", ""],
+    "dry": [1, 0, "See the command", "make -n\nnew-robot", ""],
+    "gen": [2, 0, "Write the repo", "demo_robot/\nnothing committed", "new"],
+    "fix": [3, 0, "Replace guesses", "profile/demo.yaml", ""],
+    "run": [4, 0, "Test and run", "make test\nmake run", ""],
+    "ref": [2, 1, "Refused", "writes nothing", "stop"],
+    "real": [4, 1, "Real hardware", "VENDOR_STUDY first", "stop"]
+  },
+  "edges": [
+    ["name", "dry", "a name", ""],
+    ["dry", "gen", "same line", ""],
+    ["gen", "fix", "assumed values", ""],
+    ["fix", "run", "profile ok", ""],
+    ["gen", "ref", "bad name, slot", ""],
+    ["run", "real", "only if real", ""]
+  ]
+}

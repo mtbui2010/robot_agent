@@ -1,0 +1,4 @@
+ht-add-robot 70-how-to/img/ht-add-robot.svg
+ht-add-skill 70-how-to/img/ht-add-skill.svg
+ht-debug 70-how-to/img/ht-debug.svg
+ht-control-python 70-how-to/img/ht-control-python.svg

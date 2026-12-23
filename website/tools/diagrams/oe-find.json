@@ -1,0 +1,16 @@
+{
+  "cols": ["1 ASK", "2 BUILT-IN", "3 PLUG-INS", "4 ORDER"],
+  "nodes": {
+    "ask": [0, 0, "Ask for the list", "specs() is called\nthe first time", ""],
+    "bi": [1, 0, "Import built-ins", "package name\nas a string", ""],
+    "ep": [2, 0, "Load plug-ins", "group robot_agent.\noptions", ""],
+    "bad": [2, 1, "Skip a broken one", "log a warning,\nrobot goes on", "stop"],
+    "srt": [3, 0, "Sort by order", "reopen_on_miss\nis 90", "new"]
+  },
+  "edges": [
+    ["ask", "bi", "discover()", ""],
+    ["bi", "ep", "all registered", ""],
+    ["ep", "srt", "specs", ""],
+    ["ep", "bad", "if it fails", ""]
+  ]
+}

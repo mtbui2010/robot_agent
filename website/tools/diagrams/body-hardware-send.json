@@ -1,0 +1,111 @@
+{
+ "cols": [
+  "1 ASK",
+  "2 GATE",
+  "3 CHECK",
+  "4 CLIP",
+  "5 SEND"
+ ],
+ "nodes": {
+  "ask": [
+   0,
+   0,
+   "Target arrives",
+   "9.0 for one joint",
+   ""
+  ],
+  "gate": [
+   1,
+   0,
+   "Armed and awake?",
+   "estop, watchdog",
+   ""
+  ],
+  "val": [
+   2,
+   0,
+   "Check the number",
+   "known name, finite",
+   ""
+  ],
+  "clip": [
+   3,
+   0,
+   "Limit the step",
+   "0.2 + 1.0 * 0.5",
+   "new"
+  ],
+  "send": [
+   4,
+   0,
+   "Send to robot",
+   "0.7 leaves",
+   ""
+  ],
+  "ref1": [
+   1,
+   1,
+   "Refuse",
+   "disarmed or estop",
+   "stop"
+  ],
+  "ref2": [
+   2,
+   1,
+   "Refuse",
+   "bad name or nan",
+   "stop"
+  ],
+  "ref3": [
+   3,
+   1,
+   "Refuse",
+   "no state read",
+   "stop"
+  ]
+ },
+ "edges": [
+  [
+   "ask",
+   "gate",
+   "9.0",
+   ""
+  ],
+  [
+   "gate",
+   "val",
+   "armed",
+   ""
+  ],
+  [
+   "val",
+   "clip",
+   "clean",
+   ""
+  ],
+  [
+   "clip",
+   "send",
+   "0.7",
+   ""
+  ],
+  [
+   "gate",
+   "ref1",
+   "if not",
+   ""
+  ],
+  [
+   "val",
+   "ref2",
+   "if bad",
+   ""
+  ],
+  [
+   "clip",
+   "ref3",
+   "if unknown",
+   ""
+  ]
+ ]
+}

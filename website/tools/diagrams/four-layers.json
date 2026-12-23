@@ -1,0 +1,16 @@
+{
+  "cols": ["DASHBOARD", "FLEET", "BRAIN", "BODY", "ROBOT"],
+  "nodes": {
+    "app": [0, 0, "robotapp", "dashboard", ""],
+    "fleet": [1, 0, "robot_fleet", "who and when", ""],
+    "agent": [2, 0, "robot_agent", "how: plan, run", "new"],
+    "body": [3, 0, "robot_body", "limits, backends", "stop"],
+    "robot": [4, 0, "Robot", "real or sim", ""]
+  },
+  "edges": [
+    ["app", "fleet", "OpenAPI", ""],
+    ["fleet", "agent", "HTTP + WS", ""],
+    ["agent", "body", "commands", ""],
+    ["body", "robot", "clipped", ""]
+  ]
+}

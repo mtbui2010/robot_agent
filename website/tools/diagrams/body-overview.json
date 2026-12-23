@@ -1,0 +1,111 @@
+{
+ "cols": [
+  "BRAIN",
+  "BODY RULES",
+  "BACKEND",
+  "WORLD",
+  "PLACE"
+ ],
+ "nodes": {
+  "agent": [
+   0,
+   0,
+   "Brain sends goal",
+   "robot_agent",
+   ""
+  ],
+  "svc": [
+   1,
+   0,
+   "Reject over limit",
+   "unified service",
+   "new"
+  ],
+  "prof": [
+   1,
+   1,
+   "Read the facts",
+   "ffw_bg2.yaml",
+   ""
+  ],
+  "be": [
+   2,
+   0,
+   "Pick a backend",
+   "SIM=mujoco",
+   ""
+  ],
+  "ports": [
+   2,
+   1,
+   "Give the ports",
+   "slot 1: 8211",
+   ""
+  ],
+  "sim": [
+   3,
+   0,
+   "Simulate",
+   "MuJoCo or Isaac",
+   ""
+  ],
+  "real": [
+   3,
+   1,
+   "Drive the robot",
+   "starts disarmed",
+   "stop"
+  ],
+  "box": [
+   4,
+   0,
+   "Run in a box",
+   "one Docker image",
+   ""
+  ]
+ },
+ "edges": [
+  [
+   "agent",
+   "svc",
+   "command",
+   ""
+  ],
+  [
+   "prof",
+   "svc",
+   "limits",
+   ""
+  ],
+  [
+   "svc",
+   "be",
+   "checked",
+   ""
+  ],
+  [
+   "prof",
+   "ports",
+   "slot",
+   ""
+  ],
+  [
+   "be",
+   "sim",
+   "SIM=mujoco",
+   ""
+  ],
+  [
+   "be",
+   "real",
+   "no SIM",
+   ""
+  ],
+  [
+   "sim",
+   "box",
+   "runs in",
+   ""
+  ]
+ ]
+}

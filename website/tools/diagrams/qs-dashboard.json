@@ -1,0 +1,14 @@
+{
+  "cols": ["DEV SERVER", "BROWSER", "BACKEND"],
+  "nodes": {
+    "dev": [0, 0, "Serve the page", "make run\nnext dev :3007", "new"],
+    "browser": [1, 0, "You open it", "localhost:3007", ""],
+    "fleet": [2, 0, "Fleet manager", "robot_fleet\n:8100", ""],
+    "agent": [2, 1, "One robot", "robot_agent\nURL you type", ""]
+  },
+  "edges": [
+    ["dev", "browser", "page + code", ""],
+    ["browser", "fleet", "fleet URL", ""],
+    ["browser", "agent", "robot URL", ""]
+  ]
+}

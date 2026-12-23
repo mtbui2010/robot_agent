@@ -1,0 +1,20 @@
+{
+  "cols": ["1 READ", "2 PARENT", "3 MERGE", "4 BUILD", "5 CHECK"],
+  "nodes": {
+    "yaml": [0, 0, "Variant file", "gocart250.yaml", ""],
+    "resolve": [1, 0, "Load the parent", "robot.yaml first", ""],
+    "merge": [2, 0, "Child overrides", "2 values replaced", ""],
+    "build": [3, 0, "Value + source", "0.609, assumed", ""],
+    "check": [4, 0, "Check all rules", "report every fault", "new"],
+    "cycle": [1, 1, "Loop: refused", "A extends B,\nB extends A", "stop"],
+    "flag": [3, 1, "Flag as text", "\"false\" is refused", "stop"]
+  },
+  "edges": [
+    ["yaml", "resolve", "extends", ""],
+    ["resolve", "merge", "base values", ""],
+    ["merge", "build", "2 replaced", ""],
+    ["build", "check", "profile", ""],
+    ["resolve", "cycle", "if looped", ""],
+    ["build", "flag", "if not bool", ""]
+  ]
+}

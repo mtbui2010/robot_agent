@@ -1,0 +1,4 @@
+ht2-robot-steps 70-how-to/img/ht2-robot-steps.svg
+ht2-robot-refusals 70-how-to/img/ht2-robot-refusals.svg
+ht2-skill-run 70-how-to/img/ht2-skill-run.svg
+ht2-skill-errors 70-how-to/img/ht2-skill-errors.svg

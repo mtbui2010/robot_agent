@@ -1,0 +1,16 @@
+{
+  "cols": ["ABOVE", "ENGINE", "BELOW"],
+  "nodes": {
+    "api": [0, 0, "interact, api", "above the engine", ""],
+    "opt": [0, 1, "options", "registered", ""],
+    "eng": [1, 0.5, "engine (core)", "planning, safety", "new"],
+    "con": [2, 0, "contract", "types, bus", ""],
+    "prof": [2, 1, "robot profile", "data, not code", ""]
+  },
+  "edges": [
+    ["api", "eng", "imports", ""],
+    ["opt", "eng", "imports", ""],
+    ["eng", "con", "imports", ""],
+    ["eng", "prof", "reads", "dash"]
+  ]
+}

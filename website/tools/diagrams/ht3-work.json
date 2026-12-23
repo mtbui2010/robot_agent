@@ -1,0 +1,20 @@
+{
+  "cols": ["1 SCRIPT SENDS", "2 SERVER DECIDES", "3 THE RUN", "4 SCRIPT READS", "5 EXIT"],
+  "nodes": {
+    "send": [0, 0, "Send the plan", "prompt, direct:true\nbusy:refuse", ""],
+    "decide": [1, 0, "Start or refuse", "run_start.decide", "new"],
+    "busy": [1, 1, "Refuse: busy", "another run is\nactive", "stop"],
+    "run": [2, 0, "Run each step", "no planner", ""],
+    "gone": [2, 1, "Cancel the run", "socket closed", "stop"],
+    "read": [3, 0, "Read the events", "one JSON per\nmessage", ""],
+    "exit": [4, 0, "Return 0 or 1", "done success", ""]
+  },
+  "edges": [
+    ["send", "decide", "first message", ""],
+    ["decide", "run", "no run active", ""],
+    ["decide", "busy", "run is active", ""],
+    ["run", "read", "events", ""],
+    ["run", "gone", "Ctrl-C", ""],
+    ["read", "exit", "done", ""]
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "cols": ["1 READ", "2 LABEL", "3 FIELDS", "4 RESULT"],
+  "nodes": {
+    "read": [0, 0, "Read the text", "yaml.safe_load", ""],
+    "lab": [1, 0, "Is it labelled?", "source or\nassumed: true", ""],
+    "bld": [2, 0, "Check each field", "pydantic types\nand the rules", ""],
+    "ok": [3, 0, "Checked config", "FleetConfig", "new"],
+    "empty": [1, 1, "Empty file", "no robots,\nassumed", ""],
+    "nol": [2, 1, "Refuse the file", "robots: [] has\nno source", "stop"],
+    "err": [3, 1, "One error text", "field: message,\njoined by ;", "stop"]
+  },
+  "edges": [
+    ["read", "lab", "a mapping", ""],
+    ["read", "empty", "nothing in it", ""],
+    ["lab", "bld", "labelled", ""],
+    ["lab", "nol", "no label", ""],
+    ["bld", "ok", "all fields ok", ""],
+    ["bld", "err", "a field is bad", ""]
+  ]
+}

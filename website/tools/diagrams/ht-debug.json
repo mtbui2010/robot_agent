@@ -1,0 +1,18 @@
+{
+  "cols": ["1 LAST LINE", "2 STATUS", "3 LOG", "4 LOOK UP", "5 FIX"],
+  "nodes": {
+    "last": [0, 0, "Read last line", "FAILED aiworker\nmujoco", ""],
+    "status": [1, 0, "Ask make status", "pid + http check", ""],
+    "log": [2, 0, "Open the log", "last-run-mujoco\n.log", ""],
+    "look": [3, 0, "Find the message", "port 37063 is held", "new"],
+    "fix": [4, 0, "Fix, run again", "make terminate\n37063", ""],
+    "other": [4, 1, "Not your process", "leave it alone", "stop"]
+  },
+  "edges": [
+    ["last", "status", "which run", ""],
+    ["status", "log", "log path", ""],
+    ["log", "look", "first error", ""],
+    ["look", "fix", "cause", ""],
+    ["look", "other", "owner unknown", ""]
+  ]
+}

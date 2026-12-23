@@ -1,0 +1,21 @@
+{
+  "cols": ["1 READ", "2 DECIDE", "3 LIMITS", "4 RUN", "5 END"],
+  "nodes": {
+    "read":   [0, 0, "Read the message", "prompt: Bring\nthe apple ...", ""],
+    "decide": [1, 0, "Start or refuse", "run_start.decide", "new"],
+    "limits": [2, 0, "Check the request", "run_refusal", ""],
+    "run":    [3, 0, "Stream events", "ua.run, run_id\non each event", ""],
+    "end":    [4, 0, "End the run", "finally: finish", ""],
+    "answer": [1, 1, "Answer and close", "refused: busy,\nstale, bad_ref", "stop"],
+    "watch":  [3, 1, "Watch the client", "cancel if the\nsocket closes", ""]
+  },
+  "edges": [
+    ["read", "decide", "first JSON", ""],
+    ["decide", "limits", "kind start", ""],
+    ["limits", "run", "allowed", ""],
+    ["run", "end", "done event", ""],
+    ["decide", "answer", "else", ""],
+    ["limits", "watch", "start a task", ""],
+    ["watch", "run", "request_cancel", ""]
+  ]
+}

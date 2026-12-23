@@ -1,0 +1,2 @@
+agent-where 30-robot_agent/img/agent-where.svg
+agent-registry 30-robot_agent/img/agent-registry.svg

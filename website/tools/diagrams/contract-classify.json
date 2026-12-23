@@ -1,0 +1,21 @@
+{
+  "cols": ["1 TEXT", "2 WALK", "3 MATCH", "4 RESULT", "5 USE"],
+  "nodes": {
+    "text": [0, 0, "Failure text", "gripper is empty\nafter closing", ""],
+    "walk": [1, 0, "Try each pattern", "_RULES, top down", ""],
+    "hit": [2, 0, "First fit wins", "7th row: grasp", ""],
+    "res": [3, 0, "FailureCode", "grasp_failed", "new"],
+    "use": [4, 0, "Recovery table", "retry, then replan", ""],
+    "none": [2, 1, "Nothing fits", "or no text", "stop"],
+    "unk": [3, 1, "unknown", "observe, replan", ""]
+  },
+  "edges": [
+    ["text", "walk", "classify", ""],
+    ["walk", "hit", "a match", ""],
+    ["hit", "res", "its code", ""],
+    ["res", "use", "rule_for", ""],
+    ["walk", "none", "no match", ""],
+    ["none", "unk", "UNKNOWN", ""],
+    ["unk", "use", "rule_for", ""]
+  ]
+}

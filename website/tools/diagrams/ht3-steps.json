@@ -1,0 +1,16 @@
+{
+  "cols": ["1 START", "2 LIST", "3 CHECK", "4 RUN", "5 STOP"],
+  "nodes": {
+    "s1": [0, 0, "Start a sim", "RUNNING ... API\nhttp://127.0.0.1", ""],
+    "s2": [1, 0, "List the skills", "no option\nGET /skills", ""],
+    "s3": [2, 0, "Check the plan", "--check\nmoves nothing", "new"],
+    "s4": [3, 0, "Run it", "--skill or --plan\nTHE ROBOT MOVES", "stop"],
+    "s5": [4, 0, "Cancel", "--cancel from a\nsecond terminal", ""]
+  },
+  "edges": [
+    ["s1", "s2", "port", ""],
+    ["s2", "s3", "skill names", ""],
+    ["s3", "s4", "ok: true", ""],
+    ["s4", "s5", "if needed", ""]
+  ]
+}

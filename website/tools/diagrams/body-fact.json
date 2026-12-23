@@ -1,0 +1,117 @@
+{
+ "cols": [
+  "1 WRITE",
+  "2 ORIGIN",
+  "3 PROOF",
+  "4 CHECK",
+  "5 USE"
+ ],
+ "nodes": {
+  "val": [
+   0,
+   0,
+   "Write the number",
+   "upper: 0.0",
+   ""
+  ],
+  "src": [
+   1,
+   0,
+   "Say where from",
+   "source: sourced",
+   ""
+  ],
+  "ref": [
+   2,
+   0,
+   "Give the proof",
+   "ffw_bg2.xml:41",
+   ""
+  ],
+  "chk": [
+   3,
+   0,
+   "Check the origin",
+   "proof is not empty",
+   "new"
+  ],
+  "use": [
+   4,
+   0,
+   "Backends use it",
+   "clip to 0.0",
+   ""
+  ],
+  "guess": [
+   1,
+   1,
+   "Mark a guess",
+   "home: assumed",
+   ""
+  ],
+  "note": [
+   2,
+   1,
+   "Write the reason",
+   "zero is neutral",
+   ""
+  ],
+  "bare": [
+   1,
+   2,
+   "Bare number",
+   "refused: no source",
+   "stop"
+  ]
+ },
+ "edges": [
+  [
+   "val",
+   "src",
+   "of a limit",
+   ""
+  ],
+  [
+   "src",
+   "ref",
+   "sourced",
+   ""
+  ],
+  [
+   "ref",
+   "chk",
+   "profile",
+   ""
+  ],
+  [
+   "chk",
+   "use",
+   "if clean",
+   ""
+  ],
+  [
+   "val",
+   "guess",
+   "of a home",
+   ""
+  ],
+  [
+   "guess",
+   "note",
+   "assumed",
+   ""
+  ],
+  [
+   "note",
+   "chk",
+   "profile",
+   ""
+  ],
+  [
+   "val",
+   "bare",
+   "no source",
+   ""
+  ]
+ ]
+}

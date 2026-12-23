@@ -1,0 +1,16 @@
+{
+  "cols": ["SCREEN", "CLIENT", "BACKEND"],
+  "nodes": {
+    "ui": [0, 0, "Show a screen", "frontend", ""],
+    "client": [1, 0, "Call by one file", "api.ts, fleet.ts", "new"],
+    "back": [2, 0, "Answer", "agent, fleet", ""],
+    "fetch": [0, 1, "Call by hand", "fetch() in a page", "stop"],
+    "bundle": [1, 1, "Bundle robot data", "2 files allowed", "stop"]
+  },
+  "edges": [
+    ["ui", "client", "a request", ""],
+    ["client", "back", "OpenAPI", ""],
+    ["fetch", "client", "lint fails", ""],
+    ["bundle", "back", "ask instead", ""]
+  ]
+}

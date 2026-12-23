@@ -1,0 +1,24 @@
+{
+  "cols": ["1 MANAGER", "2 FIVE ROBOTS", "3 WORLD"],
+  "nodes": {
+    "mgr": [0, 2, "Fleet manager", "port 8100", "new"],
+    "omni300": [1, 0, "omni300", "brain 8332\nservice 8232", ""],
+    "g180": [1, 1, "gocart180", "brain 8342\nservice 8242", ""],
+    "g250": [1, 2, "gocart250", "brain 8352\nservice 8252", ""],
+    "g1000": [1, 3, "gocart1000", "brain 8362\nservice 8262", ""],
+    "g1500": [1, 4, "gocart1500", "brain 8372\nservice 8272", ""],
+    "world": [2, 2, "five_robots_7f", "world.yaml", ""]
+  },
+  "edges": [
+    ["mgr", "omni300", "url", ""],
+    ["mgr", "g180", "url", ""],
+    ["mgr", "g250", "url", ""],
+    ["mgr", "g1000", "url", ""],
+    ["mgr", "g1500", "url", ""],
+    ["omni300", "world", "service", ""],
+    ["g180", "world", "service", ""],
+    ["g250", "world", "service", ""],
+    ["g1000", "world", "service", ""],
+    ["g1500", "world", "service", ""]
+  ]
+}

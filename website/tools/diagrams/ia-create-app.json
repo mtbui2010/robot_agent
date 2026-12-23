@@ -1,0 +1,18 @@
+{
+  "cols": ["1 NAME", "2 BOOT", "3 GUARD", "4 MOUNT", "5 ANSWER"],
+  "nodes": {
+    "name":  [0, 0, "Name the robot", "create_app(\n'aiworker_robot')", ""],
+    "boot":  [1, 0, "Boot the state", "devices load in\na thread", ""],
+    "guard": [2, 0, "Put a guard first", "dashboards.install", "new"],
+    "mount": [3, 0, "Mount 24 routers", "no URL prefix", ""],
+    "root":  [4, 0, "Answer GET /", "status ok,\nrobot_pkg", ""],
+    "bare":  [0, 1, "No bare uvicorn", "not supported:\ncall the factory", "stop"]
+  },
+  "edges": [
+    ["name", "boot", "robot_pkg", ""],
+    ["boot", "guard", "agent_state", ""],
+    ["guard", "mount", "CORS is open", ""],
+    ["mount", "root", "the app", ""],
+    ["bare", "name", "use factory", ""]
+  ]
+}

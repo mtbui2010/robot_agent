@@ -1,0 +1,6 @@
+dm2-aw-dryrun 60-demos/img/dm2-aw-dryrun.svg
+dm2-aw-control 60-demos/img/dm2-aw-control.svg
+dm2-aw-where 60-demos/img/dm2-aw-where.svg
+dm2-fl-start 60-demos/img/dm2-fl-start.svg
+dm2-fl-control 60-demos/img/dm2-fl-control.svg
+dm2-fl-ties 60-demos/img/dm2-fl-ties.svg

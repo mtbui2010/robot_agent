@@ -1,0 +1,20 @@
+{
+  "cols": ["1 READ", "2 BUILD", "3 PARTS", "4 USE"],
+  "nodes": {
+    "file": [0, 0, "Read the file", "aiworker.yaml", ""],
+    "build": [1, 0, "Build the profile", "frozen: no edits", "new"],
+    "joints": [2, 0, "19 joints in order", "lift_joint first", ""],
+    "cams": [2, 1, "1 camera", "head", ""],
+    "ports": [2, 2, "Ports and topics", "slot 1, a Fact", ""],
+    "use": [3, 0, "Backend reads", "joint 0 = lift_joint", ""],
+    "edit": [1, 1, "Edit after load", "refused: frozen", "stop"]
+  },
+  "edges": [
+    ["file", "build", "plain data", ""],
+    ["build", "joints", "joints", ""],
+    ["build", "cams", "", ""],
+    ["build", "ports", "", ""],
+    ["joints", "use", "same order", ""],
+    ["build", "edit", "if changed", ""]
+  ]
+}

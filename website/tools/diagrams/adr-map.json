@@ -1,0 +1,20 @@
+{
+  "cols": ["SCREEN", "FLEET", "BRAIN", "BODY", "ROBOT"],
+  "nodes": {
+    "app": [0, 0, "Dashboard", "ADR-0005", ""],
+    "fleet": [1, 0, "Fleet manager", "ADR-0004", ""],
+    "agent": [2, 0, "Brain", "ADR-0002", ""],
+    "body": [3, 0, "Body", "ADR-0001, 0008", "new"],
+    "robot": [4, 0, "Real robot", "ADR-0007", ""],
+    "facts": [2, 1, "Labelled facts", "ADR-0003", ""],
+    "kit": [3, 1, "Same make commands", "ADR-0006", ""]
+  },
+  "edges": [
+    ["app", "fleet", "OpenAPI", ""],
+    ["fleet", "agent", "HTTP + WS", ""],
+    ["agent", "body", "commands", ""],
+    ["body", "robot", "moves", ""],
+    ["facts", "body", "labels data", ""],
+    ["kit", "body", "make wiring", ""]
+  ]
+}

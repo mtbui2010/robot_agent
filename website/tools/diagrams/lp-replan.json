@@ -1,0 +1,20 @@
+{
+  "cols": ["1 FAIL", "2 POLICY", "3 LOOK", "4 ASK", "5 SPLICE"],
+  "nodes": {
+    "fail": [0, 1, "Find apple fails", "apple not found", ""],
+    "pol": [1, 1, "Can a retry help?", "FailureCode rule", "new"],
+    "stop": [1, 2, "Stop the run", "e-stop, skill bug", "stop"],
+    "look": [2, 1, "Look again", "observe", ""],
+    "ask": [3, 1, "Ask for new steps", "planner.replan", ""],
+    "budget": [3, 2, "Budget used up", "max_replans", "stop"],
+    "back": [4, 1, "Back to Map", "done + new steps", "stop"]
+  },
+  "edges": [
+    ["fail", "pol", "FailureCode", ""],
+    ["pol", "stop", "no retry", ""],
+    ["pol", "look", "retry can help", ""],
+    ["look", "ask", "fresh obs", ""],
+    ["ask", "back", "new suffix", ""],
+    ["look", "budget", "no budget", ""]
+  ]
+}

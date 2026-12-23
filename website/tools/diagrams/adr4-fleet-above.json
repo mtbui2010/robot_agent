@@ -1,0 +1,14 @@
+{
+  "cols": ["CALLER", "FLEET", "ROBOT"],
+  "nodes": {
+    "app": [0, 0, "Submit a goal", "Fleet tab", ""],
+    "fleet": [1, 0, "Pick who and when", "rules, no LLM", "new"],
+    "robot": [2, 0, "Plan and run", "robot_agent", ""],
+    "stop": [1, 1, "Import the engine", "lint_arch refuses", "stop"]
+  },
+  "edges": [
+    ["app", "fleet", "a request", ""],
+    ["fleet", "robot", "HTTP + WS", ""],
+    ["fleet", "stop", "never", ""]
+  ]
+}

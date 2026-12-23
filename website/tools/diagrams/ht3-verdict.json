@@ -1,0 +1,20 @@
+{
+  "cols": ["1 YOU TYPE", "2 WRAP", "3 RUN", "4 CHECK", "5 SAY"],
+  "nodes": {
+    "type": [0, 0, "Run the robot", "make run\nSIM=mujoco", ""],
+    "wrap": [1, 0, "Wrap the run", "run_verdict.mk\nwrites the log", ""],
+    "run": [2, 0, "Start the sim", "the inner make", ""],
+    "busy": [2, 1, "Refuse a busy port", "port 37063\nis held", "stop"],
+    "check": [3, 0, "Check the API", "GET /skills\nanswers", ""],
+    "ok": [4, 0, "Print RUNNING", "API http://...", "new"],
+    "bad": [4, 1, "Print FAILED", "reason + log path", "stop"]
+  },
+  "edges": [
+    ["type", "wrap", "goal run", ""],
+    ["wrap", "run", "same make", ""],
+    ["run", "check", "started", ""],
+    ["check", "ok", "answers", ""],
+    ["run", "busy", "guard says no", ""],
+    ["busy", "bad", "exit 1", ""]
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "cols": ["COMMAND", "LIMIT CHECK", "RESULT"],
+  "nodes": {
+    "cmd": [0, 0, "Send a target", "joint past a limit", ""],
+    "chk": [1, 0, "Check the limit", "unified/checks.py", "new"],
+    "clip": [2, 0, "Clip each step", "hardware backend", ""],
+    "rej": [2, 1, "Reject, send nothing", "unreachable", "stop"],
+    "none": [1, 1, "Refuse: no limit", "never guess", "stop"]
+  },
+  "edges": [
+    ["cmd", "chk", "a target", ""],
+    ["chk", "clip", "inside limit", ""],
+    ["chk", "rej", "over limit", ""],
+    ["chk", "none", "no limit", ""]
+  ]
+}

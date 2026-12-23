@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/bk-fake.json" width="707" height="198" viewBox="0 0 707 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 ASK</text><text class="hd" x="217" y="20">2 HOLD</text><text class="hd" x="416" y="20">3 STEP</text><text class="hd" x="597" y="20">4 READ</text><path class="edge" d="M124,68.0 C170.5,68.0 170.5,68.0 217,68.0" marker-end="url(#arr)"/><rect class="lbg" x="155.1" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="170.5" y="71.0" text-anchor="middle">-9.0</text><path class="edge" d="M329,68.0 C372.5,68.0 372.5,68.0 416,68.0" marker-end="url(#arr)"/><rect class="lbg" x="357.1" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="372.5" y="71.0" text-anchor="middle">step</text><path class="edge" d="M535,68.0 C566.0,68.0 566.0,68.0 597,68.0" marker-end="url(#arr)"/><rect class="lbg" x="541.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="566.0" y="71.0" text-anchor="middle">applied</text><path class="edge" d="M329,68.0 C372.5,68.0 372.5,156.0 416,156.0" marker-end="url(#arr)"/><rect class="lbg" x="335.4" y="103.0" width="74.2" height="16" rx="3"/><text class="lab" x="372.5" y="115.0" text-anchor="middle">joint_state</text><path class="edge" d="M124,68.0 C170.5,68.0 170.5,156.0 217,156.0" marker-end="url(#arr)"/><rect class="lbg" x="130.3" y="103.0" width="80.4" height="16" rx="3"/><text class="lab" x="170.5" y="115.0" text-anchor="middle">unknown name</text><rect class="nb " x="10" y="46.0" width="114" height="44" rx="6"/><text class="t" x="67.0" y="65.0" text-anchor="middle">Set a target</text><text class="s" x="67.0" y="80.0" text-anchor="middle">lift_joint: -9.0</text><rect class="nb " x="217" y="46.0" width="112" height="44" rx="6"/><text class="t" x="273.0" y="65.0" text-anchor="middle">Clip and wait</text><text class="s" x="273.0" y="80.0" text-anchor="middle">pending: -0.5</text><rect class="nb " x="416" y="46.0" width="119" height="44" rx="6"/><text class="t" x="475.5" y="65.0" text-anchor="middle">Step 0.1 s</text><text class="s" x="475.5" y="80.0" text-anchor="middle">returns 0.1</text><rect class="nb new" x="597" y="46.0" width="100" height="44" rx="6"/><text class="t" x="647.0" y="65.0" text-anchor="middle">Joint jumps</text><text class="s" x="647.0" y="80.0" text-anchor="middle">state: -0.5</text><rect class="nb " x="416" y="134.0" width="119" height="44" rx="6"/><text class="t" x="475.5" y="153.0" text-anchor="middle">Read too early</text><text class="s" x="475.5" y="168.0" text-anchor="middle">state: still 0.0</text><rect class="nb stop" x="217" y="134.0" width="112" height="44" rx="6"/><text class="t" x="273.0" y="153.0" text-anchor="middle">Refuse</text><text class="s" x="273.0" y="168.0" text-anchor="middle">no_such_joint</text></svg>

@@ -1,0 +1,22 @@
+{
+  "cols": ["1 READ", "2 LABEL", "3 FIELDS", "4 CROSS", "5 RESULT"],
+  "nodes": {
+    "read": [0, 0, "Read the YAML", "fleet_pangyo7f/\nfleet.yaml", ""],
+    "label": [1, 0, "Has a label?", "source: make fleet,\nanswers ...", ""],
+    "fields": [2, 0, "Check each field", "5 robots, ids ok", ""],
+    "cross": [3, 0, "Check across keys", "exclusive in places", ""],
+    "res": [4, 0, "Checked config", "5 robots,\napproval: auto", "new"],
+    "nolab": [1, 1, "Refuse: no label", "no source and\nno assumed", "stop"],
+    "badid": [2, 1, "Refuse: bad id", "id A-1 not in\n[a-z0-9_]+", "stop"],
+    "auto": [3, 1, "Refuse: auto + real", "auto with a\nreal robot", "stop"]
+  },
+  "edges": [
+    ["read", "label", "dict", ""],
+    ["label", "fields", "labelled", ""],
+    ["fields", "cross", "pydantic ok", ""],
+    ["cross", "res", "all rules ok", ""],
+    ["label", "nolab", "none", ""],
+    ["fields", "badid", "bad value", ""],
+    ["cross", "auto", "real: true", ""]
+  ]
+}

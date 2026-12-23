@@ -1,0 +1,16 @@
+{
+  "cols": ["1 BACKEND", "2 WIRE", "3 TYPE", "4 SCREEN"],
+  "nodes": {
+    "model": [0, 0, "Backend answer", "EstopResult,\n9 fields", ""],
+    "wire":  [1, 0, "Send as JSON", "POST /robot/estop\nHTTP 200", ""],
+    "hand":  [2, 0, "Copy by hand", "types.ts,\n5 fields (subset)", "new"],
+    "use":   [3, 0, "Screen reads it", "lib/estop.ts:\nok, code, msg", ""],
+    "gen":   [2, 1, "Generate the types", "not made today:\nno openapi.d.ts", "stop"]
+  },
+  "edges": [
+    ["model", "wire", "pydantic", ""],
+    ["wire", "hand", "typed by hand", ""],
+    ["hand", "use", "EstopResult", ""],
+    ["gen", "hand", "would replace", ""]
+  ]
+}

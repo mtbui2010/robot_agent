@@ -1,0 +1,19 @@
+{
+  "cols": ["1 TRIES", "2 RETRY", "3 ASK", "4 REPLAN", "5 END"],
+  "nodes": {
+    "fail": [0, 0, "Pick fails again", "tried = 1, 2, 3", ""],
+    "retry": [1, 0, "Try in place", "while tried <= 1", ""],
+    "ask": [2, 0, "Ask the person", "once, if allowed", "new"],
+    "replan": [3, 0, "Plan again", "if then = replan", ""],
+    "stop": [4, 0, "Stop the run", "nothing left", "stop"],
+    "ok": [2, 1, "Step done", "retry or help worked", ""]
+  },
+  "edges": [
+    ["fail", "retry", "step_rung", ""],
+    ["retry", "ok", "it worked", ""],
+    ["retry", "ask", "tried > 1", ""],
+    ["ask", "replan", "asked, no help", ""],
+    ["replan", "stop", "budget used", ""],
+    ["ask", "ok", "helped", ""]
+  ]
+}

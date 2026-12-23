@@ -1,0 +1,16 @@
+{
+  "cols": ["1 RUN", "2 ENVIRONMENT", "3 MANIFEST", "4 DEFAULT", "5 RESULT"],
+  "nodes": {
+    "run": [0, 0, "Sent with the run?", "reopen_on_miss=1", ""],
+    "env": [1, 0, "Set in the shell?", "ROBOT_AGENT_\nREOPEN_ON_MISS", ""],
+    "man": [2, 0, "Written in the pack?", "planner.options.\nreopen_on_miss", ""],
+    "def": [3, 0, "Use the default", "enabled = False", ""],
+    "res": [4, 0, "Option is on or off", "first hit wins,\nthe rest unread", "new"]
+  },
+  "edges": [
+    ["run", "env", "not there", ""],
+    ["env", "man", "not there", ""],
+    ["man", "def", "not there", ""],
+    ["def", "res", "False = off", ""]
+  ]
+}

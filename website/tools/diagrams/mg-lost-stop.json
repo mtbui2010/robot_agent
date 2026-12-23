@@ -1,0 +1,17 @@
+{
+  "cols": ["1 TRIGGER", "2 ASK", "3 SETTLE"],
+  "nodes": {
+    "probe": [0, 0, "Ask busy robots", "every 5 s:\nGET /runs", ""],
+    "late": [1, 0, "Silent 10 s?", "policy.liveness_s", ""],
+    "lose": [2, 0, "Fail the goal", "code lost,\nlocks kept", "stop"],
+    "stop": [0, 1, "Person presses Stop", "POST /fleet/stop", ""],
+    "all": [1, 1, "Cancel every robot", "at once,\n5 s each", ""],
+    "done": [2, 1, "Cancel the goals", "plans STOPPED", "new"]
+  },
+  "edges": [
+    ["probe", "late", "answer or not", ""],
+    ["late", "lose", "no answer", ""],
+    ["stop", "all", "POST cancel", ""],
+    ["all", "done", "answers", ""]
+  ]
+}

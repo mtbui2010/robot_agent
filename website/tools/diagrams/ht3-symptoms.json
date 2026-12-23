@@ -1,0 +1,20 @@
+{
+  "cols": ["1 YOU SEE", "2 WHICH GROUP", "3 WHAT TO DO"],
+  "nodes": {
+    "msg": [0, 0, "Read the message", "a line from a log\nor an answer", ""],
+    "a": [1, 0, "A. The start fails", "FAILED ... port\n37063 is held", ""],
+    "b": [1, 1, "B. No motion", "disarmed: call\narm() first", "stop"],
+    "c": [1, 2, "C. A skill failed", "bad parameters\nfor x", ""],
+    "fa": [2, 0, "Open the log", "the one the line\nnames", ""],
+    "fb": [2, 1, "Arm on purpose", "a person, never\nmake run", "stop"],
+    "fc": [2, 2, "Read the code", "FailureCode\ndecides the retry", "new"]
+  },
+  "edges": [
+    ["msg", "a", "no RUNNING", ""],
+    ["msg", "b", "move refused", ""],
+    ["msg", "c", "step failed", ""],
+    ["a", "fa", "first error", ""],
+    ["b", "fb", "estop or arm", ""],
+    ["c", "fc", "code: field", ""]
+  ]
+}

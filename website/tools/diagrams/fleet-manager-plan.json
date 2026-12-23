@@ -1,0 +1,20 @@
+{
+  "cols": ["1 SUBMIT", "2 ASK", "3 BUILD", "4 CHECK", "5 WAIT"],
+  "nodes": {
+    "sub": [0, 0, "Store the request", "submit: plan p1", ""],
+    "ask": [1, 0, "Ask one idle robot", "_ask_robot", ""],
+    "next": [1, 1, "Try the next robot", "if refused or\nfailed", ""],
+    "build": [2, 0, "Order the goals", "build_plan:\ng1, g2, g3", ""],
+    "feas": [3, 0, "Who can do each?", "feasible_robots", ""],
+    "ref": [3, 1, "Refuse the plan", "no robot for\na goal", "stop"],
+    "wait": [4, 0, "Wait for yes", "awaiting_approval", "new"]
+  },
+  "edges": [
+    ["sub", "ask", "background", ""],
+    ["ask", "build", "goals", ""],
+    ["ask", "next", "refused", ""],
+    ["build", "feas", "plan", ""],
+    ["feas", "wait", "all have one", ""],
+    ["feas", "ref", "one has none", ""]
+  ]
+}

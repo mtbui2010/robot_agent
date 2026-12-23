@@ -1,0 +1,9 @@
+lp-choice 30-robot_agent/img/lp-choice.svg
+lp-skeleton 30-robot_agent/img/lp-skeleton.svg
+lp-perceive 30-robot_agent/img/lp-perceive.svg
+lp-plan 30-robot_agent/img/lp-plan.svg
+lp-map 30-robot_agent/img/lp-map.svg
+lp-act 30-robot_agent/img/lp-act.svg
+lp-verify 30-robot_agent/img/lp-verify.svg
+lp-replan 30-robot_agent/img/lp-replan.svg
+lp-done 30-robot_agent/img/lp-done.svg

@@ -1,0 +1,9 @@
+adr-map 90-decisions/img/adr-map.svg
+adr1-body-brain 90-decisions/img/adr1-body-brain.svg
+adr2-contract 90-decisions/img/adr2-contract.svg
+adr3-facts 90-decisions/img/adr3-facts.svg
+adr4-fleet-above 90-decisions/img/adr4-fleet-above.svg
+adr5-openapi 90-decisions/img/adr5-openapi.svg
+adr6-makekit 90-decisions/img/adr6-makekit.svg
+adr7-disarmed 90-decisions/img/adr7-disarmed.svg
+adr8-last-defence 90-decisions/img/adr8-last-defence.svg

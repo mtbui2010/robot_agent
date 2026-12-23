@@ -1,0 +1,22 @@
+{
+  "cols": ["1 YOUR SCRIPT", "2 ENTRY", "3 CALL", "4 EFFECT"],
+  "nodes": {
+    "script": [0, 0, "Run a Python script", "urllib, no login\nfrom this PC", ""],
+    "brain": [1, 0, "Talk to one robot", "brain :8342\n(gocart180)", ""],
+    "mgr": [1, 1, "Talk to the manager", "port 8100", "new"],
+    "skill": [2, 0, "Send a plan", "ws /ws/agent\n--plan", "stop"],
+    "start": [2, 1, "Start a preset", "POST /fleet/presets\n/default/start", "stop"],
+    "check": [2, 2, "Check only", "POST /fleet/\npresets/check", ""],
+    "moves": [3, 0, "One robot moves", "a sim robot", ""],
+    "moves5": [3, 1, "Five robots move", "after Next, or auto", "stop"]
+  },
+  "edges": [
+    ["script", "brain", "one robot", ""],
+    ["script", "mgr", "the fleet", ""],
+    ["brain", "skill", "plan text", ""],
+    ["mgr", "start", "operator", ""],
+    ["mgr", "check", "preset text", ""],
+    ["skill", "moves", "events", ""],
+    ["start", "moves5", "run", ""]
+  ]
+}

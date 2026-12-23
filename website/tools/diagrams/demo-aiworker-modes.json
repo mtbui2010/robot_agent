@@ -1,0 +1,22 @@
+{
+  "cols": ["1 YOU TYPE", "2 SERVERS START", "3 WHAT MOVES"],
+  "nodes": {
+    "real": [0, 0, "Start the real one", "make run\n(no SIM)", "stop"],
+    "mujoco": [0, 1, "Start MuJoCo sim", "make run SIM=mujoco\nor make sim", ""],
+    "issac": [0, 2, "Start Isaac sim", "make run SIM=issac\n(spelled issac)", ""],
+    "api_real": [1, 0, "Open API 8210", "service 9010\nstarts DISARMED", "stop"],
+    "api_mujoco": [1, 1, "Open API 8211", "scene 9011 humble\n9012 jazzy", "new"],
+    "api_issac": [1, 2, "Open API 8212", "scene 9011 humble\n9012 jazzy", ""],
+    "body_real": [2, 0, "Real FFW-SG2", "moves hardware", "stop"],
+    "body_mujoco": [2, 1, "MuJoCo world", "in a container", ""],
+    "body_issac": [2, 2, "Isaac world", "needs a free GPU", ""]
+  },
+  "edges": [
+    ["real", "api_real", "no SIM", ""],
+    ["mujoco", "api_mujoco", "SIM=mujoco", ""],
+    ["issac", "api_issac", "SIM=issac", ""],
+    ["api_real", "body_real", "ROS 2 / Zenoh", ""],
+    ["api_mujoco", "body_mujoco", "HTTP", ""],
+    ["api_issac", "body_issac", "HTTP", ""]
+  ]
+}

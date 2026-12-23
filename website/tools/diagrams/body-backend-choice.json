@@ -1,0 +1,98 @@
+{
+ "cols": [
+  "1 TYPE",
+  "2 MAKE",
+  "3 START",
+  "4 DECLARE",
+  "5 BUILD"
+ ],
+ "nodes": {
+  "cmd": [
+   0,
+   0,
+   "Type the command",
+   "make run SIM=mujoco",
+   ""
+  ],
+  "mode": [
+   1,
+   0,
+   "Check the mode",
+   "SIM in SIM_MODES",
+   ""
+  ],
+  "bad": [
+   1,
+   1,
+   "Unknown mode",
+   "error lists valid",
+   "stop"
+  ],
+  "svc": [
+   2,
+   0,
+   "Start the service",
+   "--backend mujoco",
+   ""
+  ],
+  "sec": [
+   3,
+   0,
+   "Find the section",
+   "backends: mujoco",
+   ""
+  ],
+  "extra": [
+   3,
+   1,
+   "Stray key",
+   "robot fact: load error",
+   "stop"
+  ],
+  "drv": [
+   4,
+   0,
+   "Build the driver",
+   "load_driver",
+   "new"
+  ]
+ },
+ "edges": [
+  [
+   "cmd",
+   "mode",
+   "SIM=mujoco",
+   ""
+  ],
+  [
+   "mode",
+   "svc",
+   "valid",
+   ""
+  ],
+  [
+   "mode",
+   "bad",
+   "SIM=foo",
+   ""
+  ],
+  [
+   "svc",
+   "sec",
+   "robot.yaml",
+   ""
+  ],
+  [
+   "sec",
+   "drv",
+   "driver: name",
+   ""
+  ],
+  [
+   "sec",
+   "extra",
+   "wrong key",
+   ""
+  ]
+ ]
+}

@@ -1,0 +1,17 @@
+{
+  "cols": ["1 YOU RUN", "2 SENT AS", "3 RESULT"],
+  "nodes": {
+    "you": [0, 0, "Run the script", "robot_control.py", ""],
+    "http": [1, 0, "Call the API", "HTTP, port 8210", "new"],
+    "ws": [1, 1, "Follow the plan", "WebSocket", ""],
+    "read": [2, 0, "Only read", "nothing moves", ""],
+    "move": [2, 1, "The robot moves", "skill or plan", "stop"]
+  },
+  "edges": [
+    ["you", "http", "skills, check", ""],
+    ["you", "ws", "--plan", ""],
+    ["http", "read", "answer", ""],
+    ["http", "move", "--skill", ""],
+    ["ws", "move", "each step", ""]
+  ]
+}

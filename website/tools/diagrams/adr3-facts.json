@@ -1,0 +1,16 @@
+{
+  "cols": ["WRITE", "CHECK", "USE"],
+  "nodes": {
+    "write": [0, 0, "Label each value", "finger angle: assumed", ""],
+    "check": [1, 0, "Check the label", "source and ref", "new"],
+    "ok": [2, 0, "Use the value", "sourced: file:line", ""],
+    "real": [2, 1, "Refuse on real link", "assumed limit", "stop"],
+    "bare": [1, 1, "Reject the fact", "no source or ref", "stop"]
+  },
+  "edges": [
+    ["write", "check", "a Fact", ""],
+    ["check", "ok", "sourced", ""],
+    ["check", "real", "assumed", ""],
+    ["check", "bare", "no label", ""]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "cols": ["1 WRITE", "2 LOAD", "3 CHECK", "4 KEEP"],
+  "nodes": {
+    "file": [0, 0, "Write the option", "reopen_on_miss.py\nSPEC + class", ""],
+    "imp": [1, 0, "Import the file", "one line in\n__init__.py", ""],
+    "chk": [2, 0, "Check the spec", "name, keys, hooks", ""],
+    "keep": [3, 0, "Add to the list", "46 options\nin REGISTRY", "new"],
+    "skip": [1, 1, "Never loaded", "no line = not\nin the list", "stop"],
+    "bad": [2, 1, "Refuse it", "twice, key clash,\nmissing hook", "stop"]
+  },
+  "edges": [
+    ["file", "imp", "register(...)", ""],
+    ["file", "skip", "no import line", ""],
+    ["imp", "chk", "SPEC, class", ""],
+    ["chk", "keep", "all rules ok", ""],
+    ["chk", "bad", "a rule breaks", ""]
+  ]
+}

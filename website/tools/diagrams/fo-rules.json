@@ -1,0 +1,18 @@
+{
+  "cols": ["1 READY", "2 FITS", "3 FREE", "4 CHOOSE", "5 START"],
+  "nodes": {
+    "rdy": [0, 0, "Wait for g1", "g2 is ready\nwhen g1 is done", ""],
+    "fit": [1, 0, "Keep robots that fit", "can do the goal,\nknows the places", ""],
+    "free": [2, 0, "Keep idle robots", "not busy, not lost", ""],
+    "pick": [3, 0, "Pick one robot", "default:\nfirst idle", "new"],
+    "go": [4, 0, "Start the goal", "never moved\nto another robot", ""],
+    "wait": [2, 1, "Wait a turn", "all robots busy", "stop"]
+  },
+  "edges": [
+    ["rdy", "fit", "ready goal", ""],
+    ["fit", "free", "fitting robots", ""],
+    ["free", "pick", "idle robots", ""],
+    ["pick", "go", "one robot", ""],
+    ["free", "wait", "none free", ""]
+  ]
+}

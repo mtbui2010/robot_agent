@@ -1,0 +1,17 @@
+{
+  "cols": ["1 YOU TYPE", "2 THE TESTS", "3 PYTHON", "4 RESULT"],
+  "nodes": {
+    "run": [0, 0, "Run the robot", "make run", ""],
+    "test": [1, 0, "Test the make line", "one goal, no -n,\nRUN_VERDICT not 0", ""],
+    "py": [2, 0, "Look for python3", "command -v", ""],
+    "tool": [3, 0, "Verdict tool runs", "RUNNING or FAILED\nline at the end", "new"],
+    "plain": [2, 1, "Plain make", "no verdict line,\nno log file", "stop"]
+  },
+  "edges": [
+    ["run", "test", "goal", ""],
+    ["test", "py", "all pass", ""],
+    ["py", "tool", "found", ""],
+    ["test", "plain", "a test fails", ""],
+    ["py", "plain", "none", ""]
+  ]
+}

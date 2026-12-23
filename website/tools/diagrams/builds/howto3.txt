@@ -1,0 +1,9 @@
+ht3-verdict 70-how-to/img/ht3-verdict.svg
+ht3-status 70-how-to/img/ht3-status.svg
+ht3-logs 70-how-to/img/ht3-logs.svg
+ht3-symptoms 70-how-to/img/ht3-symptoms.svg
+ht3-noverdict 70-how-to/img/ht3-noverdict.svg
+ht3-mode 70-how-to/img/ht3-mode.svg
+ht3-steps 70-how-to/img/ht3-steps.svg
+ht3-work 70-how-to/img/ht3-work.svg
+ht3-fail 70-how-to/img/ht3-fail.svg

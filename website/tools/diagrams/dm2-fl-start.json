@@ -1,0 +1,18 @@
+{
+  "cols": ["1 YOU TYPE", "2 CLEAR", "3 START", "4 CHECK"],
+  "nodes": {
+    "type": [0, 0, "Pick a mode", "make run\nSIM=mujoco", ""],
+    "clear": [1, 0, "Stop the other world", "Isaac world\nstops first", ""],
+    "world": [2, 0, "Start world, brains", "one world\nfive brains", ""],
+    "mgr": [2, 1, "Start the manager", "port 8100", "new"],
+    "status": [3, 0, "Ask who is up", "make status", ""],
+    "refuse": [1, 1, "Refuse the real fleet", "no SIM and no\nCONFIRM_REAL=1", "stop"]
+  },
+  "edges": [
+    ["type", "clear", "SIM=mujoco", ""],
+    ["clear", "world", "ports free", ""],
+    ["world", "mgr", "brains up", ""],
+    ["mgr", "status", "GET robots", ""],
+    ["type", "refuse", "no SIM", ""]
+  ]
+}

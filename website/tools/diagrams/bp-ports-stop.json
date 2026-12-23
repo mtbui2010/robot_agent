@@ -1,0 +1,20 @@
+{
+  "cols": ["1 FIND", "2 ASK", "3 STOP", "4 CONTAINER", "5 START"],
+  "nodes": {
+    "find": [0, 0, "Find the holder", "port 8212", ""],
+    "ask": [1, 0, "Is it ours?", "marker + token", "new"],
+    "stop": [2, 0, "Send a stop", "SIGTERM", ""],
+    "ensure": [3, 0, "Check container", "must be running", ""],
+    "start": [4, 0, "Start the sim", "new token", ""],
+    "foreign": [1, 1, "Leave it alone", "refused: no marker", "stop"],
+    "hidden": [0, 1, "Cannot read it", "unknown owner", "stop"]
+  },
+  "edges": [
+    ["find", "ask", "pid, argv, env", ""],
+    ["ask", "stop", "both match", ""],
+    ["stop", "ensure", "port free", ""],
+    ["ensure", "start", "running", ""],
+    ["ask", "foreign", "no match", ""],
+    ["find", "hidden", "owner hidden", ""]
+  ]
+}

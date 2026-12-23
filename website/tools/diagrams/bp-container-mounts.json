@@ -1,0 +1,18 @@
+{
+  "cols": ["1 FIND", "2 MOUNT", "3 CODE", "4 RUN"],
+  "nodes": {
+    "git": [0, 0, "Find main checkout", "git common dir", ""],
+    "mount": [1, 0, "Mount two folders", "/workdir + repo", "new"],
+    "code": [2, 0, "Choose the code", "PYTHONPATH per run", ""],
+    "exec": [3, 0, "Run in container", "docker exec -w", ""],
+    "out": [3, 1, "Write output once", "main sim/out", ""],
+    "bad": [1, 1, "Folder outside", "refused, 1 line", "stop"]
+  },
+  "edges": [
+    ["git", "mount", "main repo", ""],
+    ["mount", "code", "same mounts", ""],
+    ["code", "exec", "-e PYTHONPATH", ""],
+    ["exec", "out", "SIM_OUT", ""],
+    ["mount", "bad", "if outside", ""]
+  ]
+}

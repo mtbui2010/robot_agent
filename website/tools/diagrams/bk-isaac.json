@@ -1,0 +1,20 @@
+{
+  "cols": ["1 START", "2 READ", "3 PLAN", "4 BUILD", "5 CHECK"],
+  "nodes": {
+    "start": [0, 0, "Start the app", "first load only", ""],
+    "read": [1, 0, "Read limits", "URDF pan +-1.0", ""],
+    "plan": [2, 0, "Plan the start", "home pose, gains", ""],
+    "build": [3, 0, "Build the world", "robot from URDF", ""],
+    "check": [4, 0, "Find all joints", "profile vs robot", "new"],
+    "note": [2, 1, "Log the gap", "pan 1.5 vs 1.0", ""],
+    "bad": [4, 1, "Refuse", "names the missing", "stop"]
+  },
+  "edges": [
+    ["start", "read", "runtime", ""],
+    ["read", "plan", "URDF limits", ""],
+    ["plan", "build", "home, gains", ""],
+    ["build", "check", "articulation", ""],
+    ["plan", "note", "if they differ", ""],
+    ["check", "bad", "if missing", ""]
+  ]
+}

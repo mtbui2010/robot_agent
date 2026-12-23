@@ -1,0 +1,6 @@
+profile-flow 20-robot_body/img/profile-flow.svg
+bp-profile-shape 20-robot_body/img/bp-profile-shape.svg
+bp-profile-check 20-robot_body/img/bp-profile-check.svg
+bp-ports-check 20-robot_body/img/bp-ports-check.svg
+bp-ports-stop 20-robot_body/img/bp-ports-stop.svg
+bp-container-mounts 20-robot_body/img/bp-container-mounts.svg

@@ -1,0 +1,3 @@
+rf-make-goals 80-reference/img/rf-make-goals.svg
+rf-port-slot 80-reference/img/rf-port-slot.svg
+rf-fail-recovery 80-reference/img/rf-fail-recovery.svg

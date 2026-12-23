@@ -1,0 +1,18 @@
+{
+  "cols": ["1 OPEN", "2 EVENTS", "3 CONTROL", "4 END", "5 KEEP"],
+  "nodes": {
+    "open":    [0, 0, "Open one run", "RunManager.start", "new"],
+    "busy":    [0, 1, "Say busy", "second call gets\nthe same run", "stop"],
+    "publish": [1, 0, "Stamp each event", "run_id added,\nlast 1000 kept", ""],
+    "control": [2, 0, "Pause or cancel", "a flag, read at\nthe next step", ""],
+    "finish":  [3, 0, "End the run", "done or failed", ""],
+    "history": [4, 0, "Keep a short list", "last 50 runs\nfor GET /runs", ""]
+  },
+  "edges": [
+    ["open", "publish", "run_state", ""],
+    ["publish", "control", "events", ""],
+    ["control", "finish", "step boundary", ""],
+    ["finish", "history", "state done", ""],
+    ["open", "busy", "if active", ""]
+  ]
+}

@@ -1,0 +1,20 @@
+{
+  "cols": ["1 ASK", "2 UNDERSTAND", "3 PLAN", "4 APPROVE", "5 RUN"],
+  "nodes": {
+    "ask": [0, 0, "Person asks", "one text,\n3 sentences", ""],
+    "und": [1, 0, "One robot reads it", "robot a returns\n3 goals", ""],
+    "plan": [2, 0, "Draw the order", "g2 after g1:\nsame red mug", ""],
+    "refuse": [2, 1, "Refuse the plan", "no robot can do\na goal", "stop"],
+    "appr": [3, 0, "Person says yes", "approval: required", "new"],
+    "ra": [4, 0, "Robot a: g1, g2", "77 s, then 24 s", ""],
+    "rb": [4, 1, "Robot b: g3", "39 s, at the\nsame time", ""]
+  },
+  "edges": [
+    ["ask", "und", "text", ""],
+    ["und", "plan", "3 goals", ""],
+    ["plan", "appr", "plan ready", ""],
+    ["plan", "refuse", "if none fits", ""],
+    ["appr", "ra", "g1, g2", ""],
+    ["appr", "rb", "g3", ""]
+  ]
+}

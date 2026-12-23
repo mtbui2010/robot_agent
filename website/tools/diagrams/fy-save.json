@@ -1,0 +1,20 @@
+{
+  "cols": ["1 EDIT", "2 LABEL", "3 DUMP", "4 TEMP FILE", "5 SWAP"],
+  "nodes": {
+    "edit": [0, 0, "Edited config", "a robot added\nat runtime", ""],
+    "lab": [1, 0, "Is it labelled?", "source or\nassumed", ""],
+    "dump": [2, 0, "Turn into text", "labels first,\nschema order", ""],
+    "tmp": [3, 0, "Write a temp file", "same folder,\nfsync", ""],
+    "swap": [4, 0, "Rename over it", "fleet.yaml is\nnever half-written", "new"],
+    "no": [1, 1, "Write nothing", "ConfigError", "stop"],
+    "crash": [4, 1, "Keep the old file", "temp file removed", "stop"]
+  },
+  "edges": [
+    ["edit", "lab", "FleetConfig", ""],
+    ["lab", "dump", "labelled", ""],
+    ["lab", "no", "no label", ""],
+    ["dump", "tmp", "YAML text", ""],
+    ["tmp", "swap", "complete", ""],
+    ["tmp", "crash", "write fails", ""]
+  ]
+}

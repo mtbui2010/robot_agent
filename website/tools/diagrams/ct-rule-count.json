@@ -1,0 +1,16 @@
+{
+  "cols": ["1 FAILED", "2 COMPARE", "3 ANSWER", "4 END"],
+  "nodes": {
+    "fail": [0, 0, "Step fails again", "absent, the 4th\ntime on this step", ""],
+    "test": [1, 0, "Compare the count", "4 <= max(3, 1)\nis false", "new"],
+    "first": [2, 0, "Still in the quota", "1st to 3rd failure:\ncontinue_search", ""],
+    "then": [2, 1, "Use the next answer", "4th failure on:\nask_help", ""],
+    "stop": [3, 1, "No next answer", "then empty:\nstop", "stop"]
+  },
+  "edges": [
+    ["fail", "test", "attempts = 4", ""],
+    ["test", "first", "count <= tries", ""],
+    ["test", "then", "count > tries", ""],
+    ["then", "stop", "if then None", ""]
+  ]
+}

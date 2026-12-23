@@ -1,0 +1,19 @@
+{
+  "cols": ["1 API", "2 DRIVER", "3 CHECK", "4 HARDWARE", "5 ANSWER"],
+  "nodes": {
+    "api": [0, 0, "Emergency stop", "Robot API asks", ""],
+    "stop": [1, 0, "Stop all motion", "driver.stop()", ""],
+    "kind": [2, 0, "Real robot too?", "HardwareControls?", ""],
+    "estop": [3, 0, "Robot's stop", "driver.estop()", "new"],
+    "skip": [3, 1, "Nothing more", "a sim has no arm()", ""],
+    "judge": [4, 0, "Wait, then say", "API judges success", ""]
+  },
+  "edges": [
+    ["api", "stop", "stop request", ""],
+    ["stop", "kind", "stopped", ""],
+    ["kind", "estop", "yes", ""],
+    ["kind", "skip", "no (sim)", ""],
+    ["estop", "judge", "done", ""],
+    ["skip", "judge", "done", ""]
+  ]
+}

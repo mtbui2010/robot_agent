@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/dm-fleet-goal.json" width="772" height="198" viewBox="0 0 772 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 YOU</text><text class="hd" x="202" y="20">2 MANAGER</text><text class="hd" x="406" y="20">3 BRAIN</text><text class="hd" x="635" y="20">4 WORLD</text><path class="edge" d="M140,68.0 C171.0,68.0 171.0,68.0 202,68.0" marker-end="url(#arr)"/><rect class="lbg" x="146.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="171.0" y="71.0" text-anchor="middle">5 plans</text><path class="edge" d="M332,68.0 C369.0,68.0 369.0,68.0 406,68.0" marker-end="url(#arr)"/><rect class="lbg" x="338.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="369.0" y="71.0" text-anchor="middle">plan text</text><path class="edge" d="M536,68.0 C585.5,68.0 585.5,68.0 635,68.0" marker-end="url(#arr)"/><rect class="lbg" x="542.2" y="59.0" width="86.60000000000001" height="16" rx="3"/><text class="lab" x="585.5" y="71.0" text-anchor="middle">move commands</text><path class="edge" d="M471.0,97.5 L471.0,119.0" marker-end="url(#arr)"/><rect class="lbg" x="428.6" y="99.25" width="92.8" height="16" rx="3"/><text class="lab" x="475.0" y="111.25" text-anchor="middle">unmapped place</text><rect class="nb " x="10" y="38.5" width="130" height="59" rx="6"/><text class="t" x="75.0" y="57.5" text-anchor="middle">Press Quick</text><text class="t" x="75.0" y="72.5" text-anchor="middle">task</text><text class="s" x="75.0" y="87.5" text-anchor="middle">preset default</text><rect class="nb new" x="202" y="31.0" width="130" height="74" rx="6"/><text class="t" x="267.0" y="50.0" text-anchor="middle">Split into</text><text class="t" x="267.0" y="65.0" text-anchor="middle">steps</text><text class="s" x="267.0" y="80.0" text-anchor="middle">gocart180: goto</text><text class="s" x="267.0" y="95.0" text-anchor="middle">door_front_02</text><rect class="nb " x="406" y="38.5" width="130" height="59" rx="6"/><text class="t" x="471.0" y="57.5" text-anchor="middle">Run the step</text><text class="s" x="471.0" y="72.5" text-anchor="middle">brain :8342</text><text class="s" x="471.0" y="87.5" text-anchor="middle">ws /ws/agent</text><rect class="nb " x="635" y="38.5" width="127" height="59" rx="6"/><text class="t" x="698.5" y="57.5" text-anchor="middle">Drive the robot</text><text class="s" x="698.5" y="72.5" text-anchor="middle">service :8242</text><text class="s" x="698.5" y="87.5" text-anchor="middle">one shared world</text><rect class="nb stop" x="406" y="119.0" width="130" height="74" rx="6"/><text class="t" x="471.0" y="138.0" text-anchor="middle">End as absent</text><text class="s" x="471.0" y="153.0" text-anchor="middle">place not mapped</text><text class="s" x="471.0" y="168.0" text-anchor="middle">(hall_01,</text><text class="s" x="471.0" y="183.0" text-anchor="middle">gocart1500)</text></svg>

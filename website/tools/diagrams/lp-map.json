@@ -1,0 +1,19 @@
+{
+  "cols": ["1 STEP", "2 ROUTE", "3 RESULT"],
+  "nodes": {
+    "step": [0, 1, "One plan step", "MoveTo dining\ntable@kitchen", ""],
+    "bind": [1, 1, "Ask the robot", "adapter.bind", "new"],
+    "tab": [1, 0, "Else use tables", "SKILL_MAP", ""],
+    "noop": [2, 0, "Do nothing", "no-op action", ""],
+    "call": [2, 1, "Skill + inputs", "skill = move", ""],
+    "none": [2, 2, "No skill", "Unmappable", "stop"]
+  },
+  "edges": [
+    ["step", "bind", "with adapter", ""],
+    ["step", "tab", "no adapter", ""],
+    ["bind", "call", "skill, params", ""],
+    ["bind", "none", "Unbindable", ""],
+    ["tab", "noop", "no-op", ""],
+    ["tab", "call", "found", ""]
+  ]
+}

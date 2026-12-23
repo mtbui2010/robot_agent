@@ -1,0 +1,15 @@
+{
+  "cols": ["REPO", "MAKEKIT", "RESULT"],
+  "nodes": {
+    "repo": [0, 0, "Declare hooks", "REPO_RUN, PREFLIGHT", ""],
+    "kit": [1, 0, "Wire the goals", "core.mk", "new"],
+    "out": [2, 0, "Same 9 commands", "help ... ci", ""],
+    "fall": [1, 1, "Use the fallback", "makekit too old", "stop"]
+  },
+  "edges": [
+    ["repo", "kit", "variables", ""],
+    ["kit", "out", "9 goals", ""],
+    ["repo", "fall", "if missing", ""],
+    ["fall", "out", "help, test, ci", ""]
+  ]
+}

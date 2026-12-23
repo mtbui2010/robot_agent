@@ -1,0 +1,16 @@
+{
+  "cols": ["1 LOOP", "2 DISPATCH", "3 OPTION", "4 RESULT"],
+  "nodes": {
+    "fail": [0, 0, "A step failed", "Find mug,\ncode ABSENT", ""],
+    "call": [1, 0, "Ask the options", "decide_flow\n(on_step_failed)", ""],
+    "opt": [2, 0, "reopen_on_miss", "guards, then\ninserts the fix", ""],
+    "nxt": [3, 0, "Step runs again", "answer NEXT,\nchain stops", "new"],
+    "none": [3, 1, "No answer", "None: next option,\nelse the default", ""]
+  },
+  "edges": [
+    ["fail", "call", "run,step,code", ""],
+    ["call", "opt", "in order", ""],
+    ["opt", "nxt", "NEXT", ""],
+    ["opt", "none", "None", ""]
+  ]
+}

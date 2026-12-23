@@ -1,0 +1,24 @@
+{
+  "cols": ["1 YOU TYPE", "2 THE STATUS GOAL", "3 THE ANSWER"],
+  "nodes": {
+    "you": [0, 0, "Ask the state", "make status", ""],
+    "fleet": [1, 0, "Ask the manager", "fleet.mk status:", ""],
+    "app": [1, 1, "Ask the dev server", "robotapp status:", ""],
+    "aiw": [1, 2, "Ask the container", "real.mk REAL_STATUS", ""],
+    "body": [1, 3, "Hook not set", "core.mk hook", "stop"],
+    "a1": [2, 0, "running, port 8100", "or not running", "new"],
+    "a2": [2, 1, "pid + HTTP code", "port 3007", ""],
+    "a3": [2, 2, "state in the box", "container aiworker_jazzy", ""],
+    "a4": [2, 3, "Print the refusal", "exit 1", "stop"]
+  },
+  "edges": [
+    ["you", "fleet", "fleet_pangyo7f", ""],
+    ["you", "app", "robotapp", ""],
+    ["you", "aiw", "aiworker_robot", ""],
+    ["you", "body", "robot_body", ""],
+    ["fleet", "a1", "HTTP GET", ""],
+    ["app", "a2", "pid + curl", ""],
+    ["aiw", "a3", "docker exec", ""],
+    ["body", "a4", "no REPO_STATUS", ""]
+  ]
+}

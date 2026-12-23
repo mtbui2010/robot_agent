@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/profile-flow.json" width="864" height="110" viewBox="0 0 864 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 READ</text><text class="hd" x="171" y="20">2 BUILD</text><text class="hd" x="360" y="20">3 CHECK</text><text class="hd" x="567" y="20">4 KEEP</text><text class="hd" x="742" y="20">5 USE</text><path class="edge" d="M122,68.0 C146.5,68.0 146.5,68.0 171,68.0" marker-end="url(#arr)"/><rect class="lbg" x="128.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="146.5" y="71.0" text-anchor="middle">facts</text><path class="edge" d="M298,68.0 C329.0,68.0 329.0,68.0 360,68.0" marker-end="url(#arr)"/><rect class="lbg" x="304.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="329.0" y="71.0" text-anchor="middle">profile</text><path class="edge" d="M487,68.0 C527.0,68.0 527.0,68.0 567,68.0" marker-end="url(#arr)"/><rect class="lbg" x="493.0" y="59.0" width="68.0" height="16" rx="3"/><text class="lab" x="527.0" y="71.0" text-anchor="middle">no reasons</text><path class="edge" d="M686,68.0 C714.0,68.0 714.0,68.0 742,68.0" marker-end="url(#arr)"/><rect class="lbg" x="692.4" y="59.0" width="43.2" height="16" rx="3"/><text class="lab" x="714.0" y="71.0" text-anchor="middle">limits</text><rect class="nb " x="10" y="46.0" width="112" height="44" rx="6"/><text class="t" x="66.0" y="65.0" text-anchor="middle">Read the file</text><text class="s" x="66.0" y="80.0" text-anchor="middle">aiworker.yaml</text><rect class="nb " x="171" y="46.0" width="127" height="44" rx="6"/><text class="t" x="234.5" y="65.0" text-anchor="middle">Merge and build</text><text class="s" x="234.5" y="80.0" text-anchor="middle">19 joints</text><rect class="nb stop" x="360" y="46.0" width="127" height="44" rx="6"/><text class="t" x="423.5" y="65.0" text-anchor="middle">Check all rules</text><text class="s" x="423.5" y="80.0" text-anchor="middle">list every fault</text><rect class="nb new" x="567" y="46.0" width="119" height="44" rx="6"/><text class="t" x="626.5" y="65.0" text-anchor="middle">Frozen profile</text><text class="s" x="626.5" y="80.0" text-anchor="middle">no edits later</text><rect class="nb " x="742" y="46.0" width="112" height="44" rx="6"/><text class="t" x="798.0" y="65.0" text-anchor="middle">Clip commands</text><text class="s" x="798.0" y="80.0" text-anchor="middle">to the limits</text></svg>

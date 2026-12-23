@@ -1,0 +1,20 @@
+{
+  "cols": ["1 FAILED", "2 CAUSE", "3 ALLOWED", "4 RULE", "5 ACTION"],
+  "nodes": {
+    "fail": [0, 0, "A step fails", "Pick cup:\ngripper is empty", ""],
+    "code": [1, 0, "Name the cause", "grasp_failed", ""],
+    "gate": [2, 0, "May it be retried", "retry_allowed\nis True", ""],
+    "end": [2, 1, "End the run", "estop, software:\nnot retried", "stop"],
+    "rule": [3, 0, "Count and ask rule", "1st failure:\nretry", "new"],
+    "ladder": [4, 0, "Run the step ladder", "Pick: try again\nin place", ""],
+    "health": [4, 1, "Check robot health", "wait_health,\nhealth_check", ""]
+  },
+  "edges": [
+    ["fail", "code", "reason text", ""],
+    ["code", "gate", "grasp_failed", ""],
+    ["gate", "end", "not allowed", ""],
+    ["gate", "rule", "allowed", ""],
+    ["rule", "ladder", "retry, ask...", ""],
+    ["rule", "health", "if a wait rule", ""]
+  ]
+}

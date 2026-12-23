@@ -1,0 +1,20 @@
+{
+  "cols": ["1 FAILED", "2 CAUSE", "3 RULE", "4 COUNT", "5 ACTION"],
+  "nodes": {
+    "step": [0, 0, "A step fails", "Pick cup:\ngripper is empty", ""],
+    "code": [1, 0, "Name the cause", "grasp_failed", ""],
+    "rule": [2, 0, "Look up the rule", "retry 1, then\nreplan", "new"],
+    "count": [3, 0, "Count the tries", "1st failure,\n2nd failure", ""],
+    "act1": [4, 0, "Try again", "retry in place", ""],
+    "act2": [4, 1, "Plan again", "replan", ""],
+    "never": [2, 1, "Never retry", "estop, software", "stop"]
+  },
+  "edges": [
+    ["step", "code", "classify", ""],
+    ["code", "rule", "rule_for", ""],
+    ["rule", "count", "next_after", ""],
+    ["count", "act1", "1st", ""],
+    ["count", "act2", "2nd or more", ""],
+    ["code", "never", "retry_allowed", ""]
+  ]
+}

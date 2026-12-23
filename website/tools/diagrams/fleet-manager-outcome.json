@@ -1,0 +1,23 @@
+{
+  "cols": ["1 GIVEN", "2 RUNNING", "3 ENDS", "4 AFTER", "5 PLAN"],
+  "nodes": {
+    "rel": [0, 0, "Give to a robot", "state RELEASED", ""],
+    "run": [1, 0, "Robot reports", "RUNNING after\nthe first event", ""],
+    "back": [1, 1, "Back to the queue", "robot said busy:\nREADY again", "stop"],
+    "done": [2, 0, "Goal succeeded", "DONE", ""],
+    "fail": [2, 1, "Goal failed", "FAILED: robot's\ncode or lost", "stop"],
+    "deps": [3, 0, "Free the next goals", "dependents\nbecome READY", ""],
+    "canc": [3, 1, "Cancel the next goals", "CANCELED; all\nwith stop_all", ""],
+    "plan": [4, 0, "Update the plan", "DONE or FAILED", "new"]
+  },
+  "edges": [
+    ["rel", "run", "first event", ""],
+    ["rel", "back", "refused", ""],
+    ["run", "done", "success", ""],
+    ["run", "fail", "failed", ""],
+    ["done", "deps", "refresh", ""],
+    ["fail", "canc", "on_outcome", ""],
+    ["deps", "plan", "all done?", ""],
+    ["canc", "plan", "none left", ""]
+  ]
+}

@@ -1,0 +1,4 @@
+fo-overview 40-robot_fleet/img/fo-overview.svg
+fo-task-flow 40-robot_fleet/img/fo-task-flow.svg
+fo-spoke 40-robot_fleet/img/fo-spoke.svg
+fo-rules 40-robot_fleet/img/fo-rules.svg

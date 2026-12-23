@@ -1,0 +1,18 @@
+{
+  "cols": ["1 TAKE", "2 JOINTS", "3 THE REST", "4 LIST", "5 RESULT"],
+  "nodes": {
+    "file": [0, 0, "Take the profile", "home_outside.yaml", ""],
+    "joint": [1, 0, "Check each joint", "home 2.0, max 1.0", ""],
+    "rest": [2, 0, "Check the rest", "poses, cameras", ""],
+    "list": [3, 0, "Collect reasons", "1 reason so far", "new"],
+    "ok": [4, 0, "Empty: accept", "profile is used", ""],
+    "fail": [4, 1, "Not empty: refuse", "exit code 1", "stop"]
+  },
+  "edges": [
+    ["file", "joint", "profile", ""],
+    ["joint", "rest", "reasons", ""],
+    ["rest", "list", "reasons", ""],
+    ["list", "ok", "if 0 reasons", ""],
+    ["list", "fail", "if 1 or more", ""]
+  ]
+}

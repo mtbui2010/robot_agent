@@ -1,0 +1,96 @@
+{
+ "cols": [
+  "1 READ",
+  "2 ADD",
+  "3 RESULT"
+ ],
+ "nodes": {
+  "slot": [
+   0,
+   0,
+   "Read the slot",
+   "ports.slot: 1",
+   ""
+  ],
+  "off": [
+   1,
+   0,
+   "Add the offsets",
+   "jazzy +1, issac +1",
+   "new"
+  ],
+  "real": [
+   2,
+   0,
+   "Real robot port",
+   "8200+10s = 8210",
+   ""
+  ],
+  "api": [
+   2,
+   1,
+   "Sim API port",
+   "8201+10s+m=8212",
+   ""
+  ],
+  "scene": [
+   2,
+   2,
+   "Scene port",
+   "9001+10s+d=9012",
+   ""
+  ],
+  "ros": [
+   2,
+   3,
+   "ROS domain",
+   "31+20s+d = 52",
+   ""
+  ],
+  "bad": [
+   0,
+   1,
+   "Refuse a slot",
+   "above 9: error",
+   "stop"
+  ]
+ },
+ "edges": [
+  [
+   "slot",
+   "off",
+   "slot 1",
+   ""
+  ],
+  [
+   "off",
+   "real",
+   "",
+   ""
+  ],
+  [
+   "off",
+   "api",
+   "",
+   ""
+  ],
+  [
+   "off",
+   "scene",
+   "",
+   ""
+  ],
+  [
+   "off",
+   "ros",
+   "",
+   ""
+  ],
+  [
+   "slot",
+   "bad",
+   "slot 10",
+   ""
+  ]
+ ]
+}

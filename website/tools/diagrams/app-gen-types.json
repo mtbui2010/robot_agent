@@ -1,0 +1,18 @@
+{
+  "cols": ["SOURCE", "DUMP", "SCHEMA", "USE"],
+  "nodes": {
+    "routers": [0, 0, "Gather the routes", "robot_agent/api", ""],
+    "dump":    [1, 0, "Dump the schema", "dump_openapi.py", ""],
+    "json":    [2, 0, "Save one file", "openapi.json,\n83 paths", "new"],
+    "dts":     [3, 0, "Make TS types", "not made today", "stop"],
+    "apits":   [2, 1, "List client URLs", "getAgentUrl paths\nin lib/api.ts", ""],
+    "lint":    [3, 1, "Match each URL", "lint.mjs", ""]
+  },
+  "edges": [
+    ["routers", "dump", "import", ""],
+    ["dump", "json", "writes", ""],
+    ["json", "dts", "optional", ""],
+    ["json", "lint", "known paths", ""],
+    ["apits", "lint", "used paths", ""]
+  ]
+}

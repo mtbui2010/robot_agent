@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/lp-skeleton.json" width="867" height="198" viewBox="0 0 867 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 OPEN</text><text class="hd" x="186" y="20">2 START</text><text class="hd" x="386" y="20">3 PLAN</text><text class="hd" x="548" y="20">4 EXECUTE</text><text class="hd" x="753" y="20">5 FINISH</text><path class="edge" d="M130,68.0 C158.0,68.0 158.0,68.0 186,68.0" marker-end="url(#arr)"/><rect class="lbg" x="136.4" y="59.0" width="43.2" height="16" rx="3"/><text class="lab" x="158.0" y="71.0" text-anchor="middle">run_id</text><path class="edge" d="M306,68.0 C346.0,68.0 346.0,68.0 386,68.0" marker-end="url(#arr)"/><rect class="lbg" x="312.0" y="59.0" width="68.0" height="16" rx="3"/><text class="lab" x="346.0" y="71.0" text-anchor="middle">task_start</text><path class="edge" d="M486,68.0 C517.0,68.0 517.0,68.0 548,68.0" marker-end="url(#arr)"/><rect class="lbg" x="492.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="517.0" y="71.0" text-anchor="middle">5 steps</text><path class="edge" d="M660,68.0 C706.5,68.0 706.5,68.0 753,68.0" marker-end="url(#arr)"/><rect class="lbg" x="666.3" y="59.0" width="80.4" height="16" rx="3"/><text class="lab" x="706.5" y="71.0" text-anchor="middle">last step ok</text><path class="edge" d="M660,68.0 C706.5,68.0 706.5,156.0 753,156.0" marker-end="url(#arr)"/><rect class="lbg" x="675.6" y="103.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="706.5" y="115.0" text-anchor="middle">exception</text><rect class="nb " x="10" y="46.0" width="120" height="44" rx="6"/><text class="t" x="70.0" y="65.0" text-anchor="middle">Open the run</text><text class="s" x="70.0" y="80.0" text-anchor="middle">run_id + log file</text><rect class="nb " x="186" y="46.0" width="120" height="44" rx="6"/><text class="t" x="246.0" y="65.0" text-anchor="middle">Say task_start</text><text class="s" x="246.0" y="80.0" text-anchor="middle">belief reconciled</text><rect class="nb " x="386" y="46.0" width="100" height="44" rx="6"/><text class="t" x="436.0" y="65.0" text-anchor="middle">Plan stage</text><text class="s" x="436.0" y="80.0" text-anchor="middle">_cl_plan</text><rect class="nb new" x="548" y="46.0" width="112" height="44" rx="6"/><text class="t" x="604.0" y="65.0" text-anchor="middle">Execute stage</text><text class="s" x="604.0" y="80.0" text-anchor="middle">_cl_execute</text><rect class="nb " x="753" y="46.0" width="104" height="44" rx="6"/><text class="t" x="805.0" y="65.0" text-anchor="middle">Finish stage</text><text class="s" x="805.0" y="80.0" text-anchor="middle">_cl_finish</text><rect class="nb stop" x="753" y="134.0" width="104" height="44" rx="6"/><text class="t" x="805.0" y="153.0" text-anchor="middle">Crash event</text><text class="s" x="805.0" y="168.0" text-anchor="middle">_crashed</text></svg>

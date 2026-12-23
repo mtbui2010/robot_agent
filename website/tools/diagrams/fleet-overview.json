@@ -1,0 +1,16 @@
+{
+  "cols": ["1 PERSON", "2 MANAGER", "3 ROBOTS"],
+  "nodes": {
+    "dash": [0, 0, "Person + page", "robotapp or curl", ""],
+    "mgr": [1, 0, "Fleet manager", "robot_fleet :8100", "new"],
+    "yaml": [1, 1, "Read fleet.yaml", "2 robots, policy", ""],
+    "r1": [2, 0, "Robot 1", "kcare_mujoco_\nhumble :8201", ""],
+    "r2": [2, 1, "Robot 2", "aiworker_mujoco_\nhumble :8211", ""]
+  },
+  "edges": [
+    ["dash", "mgr", "REST + WS", ""],
+    ["yaml", "mgr", "robots, rules", ""],
+    ["mgr", "r1", "HTTP + WS", ""],
+    ["mgr", "r2", "HTTP + WS", ""]
+  ]
+}

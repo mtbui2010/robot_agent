@@ -1,0 +1,18 @@
+{
+  "cols": ["1 WRITE", "2 CALL", "3 SCAN", "4 RESULT"],
+  "nodes": {
+    "comp":   [0, 0, "Panel needs data", "e.g. the robot\nmanifest", ""],
+    "method": [1, 0, "Use an api method", "lib/api.ts or\nlib/fleet.ts", ""],
+    "scan":   [2, 0, "Scan every file", "make lint walks\napp, components, lib", "new"],
+    "pass":   [3, 0, "Build goes on", "only 2 files\ncall fetch", ""],
+    "direct": [1, 1, "Call fetch itself", "inside a component", ""],
+    "fail":   [3, 1, "Fail the build", "fetch( outside\nthe 2 files", "stop"]
+  },
+  "edges": [
+    ["comp", "method", "needs a call", ""],
+    ["method", "scan", "sources", ""],
+    ["scan", "pass", "all clean", ""],
+    ["comp", "direct", "shortcut", ""],
+    ["direct", "fail", "found by lint", ""]
+  ]
+}

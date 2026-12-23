@@ -1,0 +1,12 @@
+oe-register 30-robot_agent/img/oe-register.svg
+oe-find 30-robot_agent/img/oe-find.svg
+oe-resolve 30-robot_agent/img/oe-resolve.svg
+oe-build 30-robot_agent/img/oe-build.svg
+oe-call 30-robot_agent/img/oe-call.svg
+oe-example 30-robot_agent/img/oe-example.svg
+fy-load 40-robot_fleet/img/fy-load.svg
+fy-save 40-robot_fleet/img/fy-save.svg
+fleet-yaml-load 40-robot_fleet/img/fleet-yaml-load.svg
+mg-lost-stop 40-robot_fleet/img/mg-lost-stop.svg
+fleet-manager-outcome 40-robot_fleet/img/fleet-manager-outcome.svg
+fleet-manager-wiring 40-robot_fleet/img/fleet-manager-wiring.svg

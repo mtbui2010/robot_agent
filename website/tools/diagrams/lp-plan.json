@@ -1,0 +1,21 @@
+{
+  "cols": ["1 ASK", "2 STEPS", "3 CHECK", "4 FIX", "5 RESULT"],
+  "nodes": {
+    "ask": [0, 0, "Ask the planner", "generate_plan", ""],
+    "st": [1, 0, "Get the steps", "5 in the demo", ""],
+    "err": [1, 1, "Planner errors", "done: failed", "stop"],
+    "chk": [2, 0, "Check the steps", "can a skill run\neach one?", "new"],
+    "only": [2, 1, "Plan only", "done: planned", ""],
+    "fix": [3, 1, "Ask for one fix", "else done: failed", "stop"],
+    "ok": [4, 0, "Plan is ready", "go to Map", ""]
+  },
+  "edges": [
+    ["ask", "st", "task, obs", ""],
+    ["st", "err", "if it raises", ""],
+    ["st", "only", "plan_only", ""],
+    ["st", "chk", "5 steps", ""],
+    ["chk", "fix", "a bad step", ""],
+    ["chk", "ok", "all bind", ""],
+    ["fix", "ok", "new plan", ""]
+  ]
+}

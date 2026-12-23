@@ -1,0 +1,16 @@
+{
+  "cols": ["1 YOU", "2 MANAGER", "3 BRAIN", "4 WORLD"],
+  "nodes": {
+    "quick": [0, 0, "Press Quick task", "preset default", ""],
+    "split": [1, 0, "Split into steps", "gocart180: goto\ndoor_front_02", "new"],
+    "brain": [2, 0, "Run the step", "brain :8342\nws /ws/agent", ""],
+    "world": [3, 0, "Drive the robot", "service :8242\none shared world", ""],
+    "absent": [2, 1, "End as absent", "place not mapped\n(hall_01, gocart1500)", "stop"]
+  },
+  "edges": [
+    ["quick", "split", "5 plans", ""],
+    ["split", "brain", "plan text", ""],
+    ["brain", "world", "move commands", ""],
+    ["brain", "absent", "unmapped place", ""]
+  ]
+}

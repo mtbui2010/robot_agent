@@ -1,0 +1,18 @@
+{
+  "cols": ["BRAIN", "CHECK", "MOVE", "WORLD"],
+  "nodes": {
+    "ask": [0, 0, "Ask for a move", "lift_joint: -9.0", ""],
+    "chk": [1, 0, "Check the limits", "over limit: reject", "new"],
+    "prof": [1, 1, "Read the facts", "aiworker.yaml", ""],
+    "be": [2, 0, "Clip and move", "a backend", ""],
+    "sim": [3, 0, "Simulate", "MuJoCo or Isaac", ""],
+    "real": [3, 1, "Drive the robot", "starts disarmed", "stop"]
+  },
+  "edges": [
+    ["ask", "chk", "a move", ""],
+    ["prof", "chk", "limits", ""],
+    ["chk", "be", "checked move", ""],
+    ["be", "sim", "SIM=mujoco", ""],
+    ["be", "real", "no SIM", ""]
+  ]
+}

@@ -1,0 +1,21 @@
+{
+  "cols": ["1 WHO WRITES", "2 THE FILE"],
+  "nodes": {
+    "tool": [0, 0, "Copy make output", "verdict tool", ""],
+    "agent": [0, 2, "Log the agent", "logging_config.py", ""],
+    "fleet": [0, 3, "Log the manager", "fleet.mk SERVE", ""],
+    "dev": [0, 4, "Log the dev server", "dev_server.sh", ""],
+    "f1": [1, 0, "last-run log", "<mode>.log in run/", "new"],
+    "f5": [1, 1, "server log", "named in RUNNING", ""],
+    "f2": [1, 2, "robot_pkg log", "5 files of 10 MB", ""],
+    "f3": [1, 3, "fleet log", "fleet-8100.log", ""],
+    "f4": [1, 4, "dev server log", "dev-3007.log", ""]
+  },
+  "edges": [
+    ["tool", "f1", "every line", ""],
+    ["tool", "f5", "log path", ""],
+    ["agent", "f2", "rotating", ""],
+    ["fleet", "f3", "make run", ""],
+    ["dev", "f4", "make run", ""]
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "cols": ["ROBOT REPO", "BRAIN", "BODY"],
+  "nodes": {
+    "brain": [1, 0, "Send a command", "robot_agent", ""],
+    "repo": [0, 0.5, "Wire both", "aiworker_robot", ""],
+    "body": [2, 0, "Check and move", "robot_body", "new"],
+    "stop": [2, 1, "Import the brain", "test_lint fails", "stop"]
+  },
+  "edges": [
+    ["repo", "brain", "skills, config", ""],
+    ["brain", "body", "a command", ""],
+    ["body", "stop", "never", ""]
+  ]
+}

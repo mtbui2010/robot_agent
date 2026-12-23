@@ -1,0 +1,18 @@
+{
+  "cols": ["1 OPEN", "2 START", "3 PLAN", "4 EXECUTE", "5 FINISH"],
+  "nodes": {
+    "open": [0, 0, "Open the run", "run_id + log file", ""],
+    "start": [1, 0, "Say task_start", "belief reconciled", ""],
+    "plan": [2, 0, "Plan stage", "_cl_plan", ""],
+    "exe": [3, 0, "Execute stage", "_cl_execute", "new"],
+    "fin": [4, 0, "Finish stage", "_cl_finish", ""],
+    "crash": [4, 1, "Crash event", "_crashed", "stop"]
+  },
+  "edges": [
+    ["open", "start", "run_id", ""],
+    ["start", "plan", "task_start", ""],
+    ["plan", "exe", "5 steps", ""],
+    ["exe", "fin", "last step ok", ""],
+    ["exe", "crash", "exception", ""]
+  ]
+}

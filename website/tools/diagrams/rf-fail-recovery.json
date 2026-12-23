@@ -1,0 +1,23 @@
+{
+  "cols": ["1 FAILURE", "2 CODE", "3 RULE", "4 ACTION", "5 THEN"],
+  "nodes": {
+    "msg": [0, 0, "Skill says why", "'object not found'", ""],
+    "absent": [1, 0, "Name the code", "absent", ""],
+    "rule": [2, 0, "Look up the rule", "continue_search x3", "new"],
+    "try": [3, 0, "Failures 1 to 3", "continue_search", ""],
+    "ask": [4, 0, "Failure 4", "ask_help", ""],
+    "e": [0, 1, "Button pressed", "'emergency stop'", ""],
+    "estop": [1, 1, "Name the code", "estop", ""],
+    "never": [2, 1, "No retry allowed", "retry_allowed=no", "stop"],
+    "stop": [3, 1, "Stop, say why", "stop, every time", "stop"]
+  },
+  "edges": [
+    ["msg", "absent", "text match", ""],
+    ["absent", "rule", "default table", ""],
+    ["rule", "try", "attempt <= 3", ""],
+    ["try", "ask", "attempt 4", ""],
+    ["e", "estop", "text match", ""],
+    ["estop", "never", "rule", ""],
+    ["never", "stop", "attempts 1-4", ""]
+  ]
+}

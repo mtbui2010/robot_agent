@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/adr5-openapi.json" width="537" height="198" viewBox="0 0 537 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">SCREEN</text><text class="hd" x="210" y="20">CLIENT</text><text class="hd" x="427" y="20">BACKEND</text><path class="edge" d="M130,68.0 C170.0,68.0 170.0,68.0 210,68.0" marker-end="url(#arr)"/><rect class="lbg" x="139.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="170.0" y="71.0" text-anchor="middle">a request</text><path class="edge" d="M340,68.0 C383.5,68.0 383.5,68.0 427,68.0" marker-end="url(#arr)"/><rect class="lbg" x="358.8" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="383.5" y="71.0" text-anchor="middle">OpenAPI</text><path class="edge" d="M130,156.0 C170.0,156.0 170.0,68.0 210,68.0" marker-end="url(#arr)"/><rect class="lbg" x="136.0" y="103.0" width="68.0" height="16" rx="3"/><text class="lab" x="170.0" y="115.0" text-anchor="middle">lint fails</text><path class="edge" d="M340,156.0 C383.5,156.0 383.5,68.0 427,68.0" marker-end="url(#arr)"/><rect class="lbg" x="346.4" y="103.0" width="74.2" height="16" rx="3"/><text class="lab" x="383.5" y="115.0" text-anchor="middle">ask instead</text><rect class="nb " x="10" y="46.0" width="120" height="44" rx="6"/><text class="t" x="70.0" y="65.0" text-anchor="middle">Show a screen</text><text class="s" x="70.0" y="80.0" text-anchor="middle">frontend</text><rect class="nb new" x="210" y="38.5" width="130" height="59" rx="6"/><text class="t" x="275.0" y="57.5" text-anchor="middle">Call by one</text><text class="t" x="275.0" y="72.5" text-anchor="middle">file</text><text class="s" x="275.0" y="87.5" text-anchor="middle">api.ts, fleet.ts</text><rect class="nb " x="427" y="46.0" width="100" height="44" rx="6"/><text class="t" x="477.0" y="65.0" text-anchor="middle">Answer</text><text class="s" x="477.0" y="80.0" text-anchor="middle">agent, fleet</text><rect class="nb stop" x="10" y="134.0" width="120" height="44" rx="6"/><text class="t" x="70.0" y="153.0" text-anchor="middle">Call by hand</text><text class="s" x="70.0" y="168.0" text-anchor="middle">fetch() in a page</text><rect class="nb stop" x="210" y="126.5" width="130" height="59" rx="6"/><text class="t" x="275.0" y="145.5" text-anchor="middle">Bundle robot</text><text class="t" x="275.0" y="160.5" text-anchor="middle">data</text><text class="s" x="275.0" y="175.5" text-anchor="middle">2 files allowed</text></svg>

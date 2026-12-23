@@ -1,0 +1,16 @@
+{
+  "cols": ["1 ASK", "2 WORLD", "3 CLOCK", "4 STATE"],
+  "nodes": {
+    "ask": [0, 0, "Run a skill", "move, table", ""],
+    "world": [1, 0, "World does it", "door to table", ""],
+    "clock": [2, 0, "Add its duration", "sim_time 0 to 2.0", "new"],
+    "state": [3, 0, "Read the world", "robot at: table", ""],
+    "unk": [1, 1, "Unknown skill", "ok=False, no raise", "stop"]
+  },
+  "edges": [
+    ["ask", "world", "skill + args", ""],
+    ["world", "clock", "duration 2.0", ""],
+    ["clock", "state", "snapshot", ""],
+    ["ask", "unk", "no_such_skill", ""]
+  ]
+}

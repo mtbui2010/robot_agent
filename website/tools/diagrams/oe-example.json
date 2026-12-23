@@ -1,0 +1,19 @@
+{
+  "cols": ["1 MISS", "2 GUARD", "3 GUARD", "4 GUARD", "5 ACT"],
+  "nodes": {
+    "miss": [0, 0, "Find mug missed", "code ABSENT", ""],
+    "g1": [1, 0, "Right after Open?", "last step: Open\nfridge, arrived", ""],
+    "g2": [2, 0, "Fix declared?", "pack data\n[Close, Open]", ""],
+    "g3": [3, 0, "First time here?", "run.opt\nremembers it", ""],
+    "act": [4, 0, "Insert the fix", "Close, Open, then\nFind again", "new"],
+    "none": [2, 1, "Do nothing", "return None:\na plain miss", "stop"]
+  },
+  "edges": [
+    ["miss", "g1", "step, code", ""],
+    ["g1", "g2", "yes", ""],
+    ["g2", "g3", "yes", ""],
+    ["g3", "act", "yes: NEXT", ""],
+    ["g1", "none", "no", ""],
+    ["g2", "none", "none", ""]
+  ]
+}

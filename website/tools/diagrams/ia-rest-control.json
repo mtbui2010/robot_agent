@@ -1,0 +1,20 @@
+{
+  "cols": ["1 PAGE", "2 GUARD", "3 MANAGER", "4 STATUS", "5 ANSWER"],
+  "nodes": {
+    "page":    [0, 0, "Page sends cancel", "POST /runs/ID/\ncancel", ""],
+    "guard":   [1, 0, "Check the page", "OriginGuard:\ncancel is open", "new"],
+    "manager": [2, 0, "Ask the manager", "_control, then\nRunManager.cancel", ""],
+    "status":  [3, 0, "Read the result", "_result_or_raise", ""],
+    "ok":      [4, 0, "Answer 200", "action cancelled", ""],
+    "blocked": [1, 1, "Block the page", "403, route not\nrun (e.g. resume)", "stop"],
+    "refused": [3, 1, "Refuse the call", "404 unknown, 409\nended, 403 role", "stop"]
+  },
+  "edges": [
+    ["page", "guard", "POST", ""],
+    ["guard", "manager", "allowed", ""],
+    ["manager", "status", "InjectResult", ""],
+    ["status", "ok", "ok is true", ""],
+    ["guard", "blocked", "untrusted page", ""],
+    ["status", "refused", "action refused", ""]
+  ]
+}

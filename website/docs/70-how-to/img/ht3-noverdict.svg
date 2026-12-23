@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/ht3-noverdict.json" width="708" height="198" viewBox="0 0 708 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 YOU TYPE</text><text class="hd" x="166" y="20">2 THE TESTS</text><text class="hd" x="389" y="20">3 PYTHON</text><text class="hd" x="568" y="20">4 RESULT</text><path class="edge" d="M122,68.0 C144.0,68.0 144.0,68.0 166,68.0" marker-end="url(#arr)"/><rect class="lbg" x="128.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="144.0" y="71.0" text-anchor="middle">goal</text><path class="edge" d="M296,68.0 C342.5,68.0 342.5,68.0 389,68.0" marker-end="url(#arr)"/><rect class="lbg" x="314.7" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="342.5" y="71.0" text-anchor="middle">all pass</text><path class="edge" d="M519,68.0 C543.5,68.0 543.5,68.0 568,68.0" marker-end="url(#arr)"/><rect class="lbg" x="525.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="543.5" y="71.0" text-anchor="middle">found</text><path class="edge" d="M296,68.0 C342.5,68.0 342.5,156.0 389,156.0" marker-end="url(#arr)"/><rect class="lbg" x="302.3" y="103.0" width="80.4" height="16" rx="3"/><text class="lab" x="342.5" y="115.0" text-anchor="middle">a test fails</text><path class="edge" d="M454.0,97.5 L454.0,126.5" marker-end="url(#arr)"/><rect class="lbg" x="442.6" y="103.0" width="30.8" height="16" rx="3"/><text class="lab" x="458.0" y="115.0" text-anchor="middle">none</text><rect class="nb " x="10" y="46.0" width="112" height="44" rx="6"/><text class="t" x="66.0" y="65.0" text-anchor="middle">Run the robot</text><text class="s" x="66.0" y="80.0" text-anchor="middle">make run</text><rect class="nb " x="166" y="31.0" width="130" height="74" rx="6"/><text class="t" x="231.0" y="50.0" text-anchor="middle">Test the make</text><text class="t" x="231.0" y="65.0" text-anchor="middle">line</text><text class="s" x="231.0" y="80.0" text-anchor="middle">one goal, no -n,</text><text class="s" x="231.0" y="95.0" text-anchor="middle">RUN_VERDICT not 0</text><rect class="nb " x="389" y="38.5" width="130" height="59" rx="6"/><text class="t" x="454.0" y="57.5" text-anchor="middle">Look for</text><text class="t" x="454.0" y="72.5" text-anchor="middle">python3</text><text class="s" x="454.0" y="87.5" text-anchor="middle">command -v</text><rect class="nb new" x="568" y="31.0" width="130" height="74" rx="6"/><text class="t" x="633.0" y="50.0" text-anchor="middle">Verdict tool</text><text class="t" x="633.0" y="65.0" text-anchor="middle">runs</text><text class="s" x="633.0" y="80.0" text-anchor="middle">RUNNING or FAILED</text><text class="s" x="633.0" y="95.0" text-anchor="middle">line at the end</text><rect class="nb stop" x="389" y="126.5" width="130" height="59" rx="6"/><text class="t" x="454.0" y="145.5" text-anchor="middle">Plain make</text><text class="s" x="454.0" y="160.5" text-anchor="middle">no verdict line,</text><text class="s" x="454.0" y="175.5" text-anchor="middle">no log file</text></svg>

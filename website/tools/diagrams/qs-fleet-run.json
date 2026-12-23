@@ -1,0 +1,16 @@
+{
+  "cols": ["1 CLEAR", "2 WORLD", "3 BRAINS", "4 MANAGER", "5 DASHBOARD"],
+  "nodes": {
+    "clear": [0, 0, "Stop Isaac world", "isaac-world-clear\nonly one world", ""],
+    "world": [1, 0, "Start the world", "MuJoCo on the host\n8232..8272", ""],
+    "brains": [2, 0, "Start 5 brains", "box sim_humble\n8332..8372", ""],
+    "mgr": [3, 0, "Start manager", "fleet.yaml\nport 8100", "new"],
+    "dash": [4, 0, "Open dashboard", "robotapp (separate)\nport 3007", ""]
+  },
+  "edges": [
+    ["clear", "world", "then", ""],
+    ["world", "brains", "services up", ""],
+    ["brains", "mgr", "5 robots ready", ""],
+    ["mgr", "dash", "reads robots", ""]
+  ]
+}

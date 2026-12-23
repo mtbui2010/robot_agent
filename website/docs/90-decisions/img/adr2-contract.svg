@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/adr2-contract.json" width="548" height="198" viewBox="0 0 548 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">USERS</text><text class="hd" x="202" y="20">CONTRACT</text><text class="hd" x="408" y="20">KNOWN BREAK</text><path class="edge" d="M140,68.0 C171.0,68.0 171.0,112.0 202,112.0" marker-end="url(#arr)"/><rect class="lbg" x="146.3" y="81.0" width="49.4" height="16" rx="3"/><text class="lab" x="171.0" y="93.0" text-anchor="middle">imports</text><path class="edge" d="M140,156.0 C171.0,156.0 171.0,112.0 202,112.0" marker-end="url(#arr)"/><rect class="lbg" x="146.3" y="125.0" width="49.4" height="16" rx="3"/><text class="lab" x="171.0" y="137.0" text-anchor="middle">imports</text><path class="edge" d="M321,112.0 C364.5,112.0 364.5,112.0 408,112.0" marker-end="url(#arr)"/><rect class="lbg" x="327.4" y="103.0" width="74.2" height="16" rx="3"/><text class="lab" x="364.5" y="115.0" text-anchor="middle">in baseline</text><rect class="nb " x="10" y="38.5" width="130" height="59" rx="6"/><text class="t" x="75.0" y="57.5" text-anchor="middle">Load the</text><text class="t" x="75.0" y="72.5" text-anchor="middle">adapter</text><text class="s" x="75.0" y="87.5" text-anchor="middle">core, by name</text><rect class="nb " x="10" y="134.0" width="130" height="44" rx="6"/><text class="t" x="75.0" y="153.0" text-anchor="middle">Fill the types</text><text class="s" x="75.0" y="168.0" text-anchor="middle">robot package</text><rect class="nb new" x="202" y="90.0" width="119" height="44" rx="6"/><text class="t" x="261.5" y="109.0" text-anchor="middle">Import nothing</text><text class="s" x="261.5" y="124.0" text-anchor="middle">stdlib + pyyaml</text><rect class="nb stop" x="408" y="82.5" width="130" height="59" rx="6"/><text class="t" x="473.0" y="101.5" text-anchor="middle">Import the</text><text class="t" x="473.0" y="116.5" text-anchor="middle">engine</text><text class="s" x="473.0" y="131.5" text-anchor="middle">2 lazy imports</text></svg>

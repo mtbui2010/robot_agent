@@ -1,0 +1,17 @@
+{
+  "cols": ["1 END", "2 CHECK", "3 DECIDE", "4 SEND"],
+  "nodes": {
+    "last": [0, 1, "Last step ran", "Place dining\ntable@kitchen", ""],
+    "chk": [1, 1, "Do the goals hold?", "AssistLoop\n_final_check", "new"],
+    "suc": [2, 0, "Status: success", "goal_check ok", ""],
+    "fai": [2, 2, "Status: failed", "reason in msg", "stop"],
+    "ev": [3, 1, "Send done event", "status + msg", ""]
+  },
+  "edges": [
+    ["last", "chk", "Checking goals", ""],
+    ["chk", "suc", "goals true", ""],
+    ["chk", "fai", "goals false", ""],
+    ["suc", "ev", "success", ""],
+    ["fai", "ev", "failed", ""]
+  ]
+}

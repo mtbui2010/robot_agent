@@ -1,0 +1,16 @@
+{
+  "cols": ["1 YOU TYPE", "2 MAKE PRINTS", "3 YOU READ", "4 RESULT"],
+  "nodes": {
+    "type": [0, 0, "Ask for a dry run", "make -n run\nSIM=issac DOCKER=echo", ""],
+    "guard": [1, 0, "Print the port check", "a for p in loop", ""],
+    "ports": [2, 0, "Read two ports", "9012 scene\n8212 API", "new"],
+    "none": [3, 0, "Nothing starts", "docker is echo", ""],
+    "busy": [2, 1, "Stop on a busy port", "the run says FAILED", "stop"]
+  },
+  "edges": [
+    ["type", "guard", "dry run", ""],
+    ["guard", "ports", "port list", ""],
+    ["ports", "none", "no server", ""],
+    ["guard", "busy", "port held", ""]
+  ]
+}

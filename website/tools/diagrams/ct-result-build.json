@@ -1,0 +1,19 @@
+{
+  "cols": ["1 BUILD", "2 FLAG", "3 CODE", "4 GUESS", "5 FINAL"],
+  "nodes": {
+    "raw": [0, 0, "Build a result", "ok False, no code,\nmsg gripper empty", ""],
+    "flag": [1, 0, "Make ok a bool", "any value becomes\nTrue or False", ""],
+    "parse": [2, 0, "Read the code", "a name becomes\na FailureCode", ""],
+    "guess": [3, 0, "Fill a missing code", "failed, no code:\nread the msg", "new"],
+    "fin": [4, 0, "Finished record", "ok False,\ngrasp_failed", ""],
+    "clear": [3, 1, "Drop the code", "ok True: code\nis None", ""]
+  },
+  "edges": [
+    ["raw", "flag", "ok, code, msg", ""],
+    ["flag", "parse", "ok is a bool", ""],
+    ["parse", "guess", "ok False", ""],
+    ["guess", "fin", "grasp_failed", ""],
+    ["parse", "clear", "ok True", ""],
+    ["clear", "fin", "code None", ""]
+  ]
+}

@@ -1,0 +1,24 @@
+{
+  "cols": ["1 NAME", "2 FOLDER", "3 TWIN", "4 SLOT", "5 WRITE"],
+  "nodes": {
+    "n": [0, 0, "Check the name", "check_name", ""],
+    "f": [1, 0, "Check the folder", "_check_target", ""],
+    "r": [2, 0, "Look for a twin", "robot_with_name", ""],
+    "s": [3, 0, "Pick the slot", "_pick_slot", ""],
+    "w": [4, 0, "Write the repo", "only now", "new"],
+    "nx": [0, 1, "Refuse the name", "demo_robot", "stop"],
+    "fx": [1, 1, "Refuse the path", "exists, no parent", "stop"],
+    "rx": [2, 1, "Refuse a twin", "already exists", "stop"],
+    "sx": [3, 1, "Refuse the slot", "taken, not 0..9", "stop"]
+  },
+  "edges": [
+    ["n", "f", "name ok", ""],
+    ["f", "r", "path ok", ""],
+    ["r", "s", "no twin", ""],
+    ["s", "w", "slot free", ""],
+    ["n", "nx", "bad name", ""],
+    ["f", "fx", "bad path", ""],
+    ["r", "rx", "twin found", ""],
+    ["s", "sx", "bad slot", ""]
+  ]
+}

@@ -1,0 +1,14 @@
+{
+  "cols": ["USERS", "CONTRACT", "KNOWN BREAK"],
+  "nodes": {
+    "engine": [0, 0, "Load the adapter", "core, by name", ""],
+    "robot": [0, 1, "Fill the types", "robot package", ""],
+    "contract": [1, 0.5, "Import nothing", "stdlib + pyyaml", "new"],
+    "stop": [2, 0.5, "Import the engine", "2 lazy imports", "stop"]
+  },
+  "edges": [
+    ["engine", "contract", "imports", ""],
+    ["robot", "contract", "imports", ""],
+    ["contract", "stop", "in baseline", ""]
+  ]
+}

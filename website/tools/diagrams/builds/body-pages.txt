@@ -1,0 +1,3 @@
+bo-where 20-robot_body/img/bo-where.svg
+bo-clip 20-robot_body/img/bo-clip.svg
+bo-source 20-robot_body/img/bo-source.svg

@@ -1,0 +1,18 @@
+{
+  "cols": ["1 WRITE", "2 RETURN", "3 TABLE", "4 MANIFEST", "5 CHECK"],
+  "nodes": {
+    "fn": [0, 0, "Write function", "lift_state(node)", ""],
+    "ret": [1, 0, "Return a dict", "isdone + msg", ""],
+    "tab": [2, 0, "Add a table line", "skills_config.py", "new"],
+    "man": [3, 0, "Tell the planner", "manifest.yaml", ""],
+    "chk": [4, 0, "Check and test", "check_manifest", ""],
+    "stale": [2, 1, "skills.json saved", "new line not read", "stop"]
+  },
+  "edges": [
+    ["fn", "ret", "dict out", ""],
+    ["ret", "tab", "name, module", ""],
+    ["tab", "man", "params, errors", ""],
+    ["man", "chk", "0 errors", ""],
+    ["tab", "stale", "on restart", ""]
+  ]
+}

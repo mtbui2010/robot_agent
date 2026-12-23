@@ -1,0 +1,18 @@
+{
+  "cols": ["1 NAME", "2 LOOK", "3 SLOT", "4 FILL", "5 WRITE"],
+  "nodes": {
+    "name": [0, 0, "Check the name", "demo", ""],
+    "scan": [1, 0, "Read the folders", "beside robot_body", ""],
+    "slot": [2, 0, "Pick a slot", "lowest free: 5", ""],
+    "fill": [3, 0, "Fill the templates", "40 files in memory", ""],
+    "write": [4, 0, "Write the repo", "demo_robot/\ngit init, no commit", "new"],
+    "fix": [4, 1, "You fix the guesses", "profile/demo.yaml", ""]
+  },
+  "edges": [
+    ["name", "scan", "demo", ""],
+    ["scan", "slot", "slots 0-4 used", ""],
+    ["slot", "fill", "SLOT=5", ""],
+    ["fill", "write", "40 files", ""],
+    ["write", "fix", "assumed", ""]
+  ]
+}

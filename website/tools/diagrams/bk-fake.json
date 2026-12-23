@@ -1,0 +1,18 @@
+{
+  "cols": ["1 ASK", "2 HOLD", "3 STEP", "4 READ"],
+  "nodes": {
+    "call": [0, 0, "Set a target", "lift_joint: -9.0", ""],
+    "hold": [1, 0, "Clip and wait", "pending: -0.5", ""],
+    "step": [2, 0, "Step 0.1 s", "returns 0.1", ""],
+    "after": [3, 0, "Joint jumps", "state: -0.5", "new"],
+    "early": [2, 1, "Read too early", "state: still 0.0", ""],
+    "bad": [1, 1, "Refuse", "no_such_joint", "stop"]
+  },
+  "edges": [
+    ["call", "hold", "-9.0", ""],
+    ["hold", "step", "step", ""],
+    ["step", "after", "applied", ""],
+    ["hold", "early", "joint_state", ""],
+    ["call", "bad", "unknown name", ""]
+  ]
+}

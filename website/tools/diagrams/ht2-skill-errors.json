@@ -1,0 +1,22 @@
+{
+  "cols": ["1 FIND", "2 IMPORT", "3 CALL", "4 CHECK"],
+  "nodes": {
+    "find": [0, 0, "Find the name", "the registry", ""],
+    "imp": [1, 0, "Find the function", "GET /skills/status", ""],
+    "run": [2, 0, "Bind and call", "@skill wrapper", ""],
+    "chk": [3, 0, "Compare the code", "manifest errors:", ""],
+    "e1": [0, 1, "Not registered", "name not in table", "stop"],
+    "e2": [1, 1, "No function", "wrong tuple name", "stop"],
+    "e3": [2, 1, "A software code", "bad args or a bug", "stop"],
+    "e4": [3, 1, "Code not listed", "warn, or strict", "stop"]
+  },
+  "edges": [
+    ["find", "imp", "name found", ""],
+    ["imp", "run", "func found", ""],
+    ["run", "chk", "isdone, code", ""],
+    ["find", "e1", "no entry", ""],
+    ["imp", "e2", "no attribute", ""],
+    ["run", "e3", "bind or raise", ""],
+    ["chk", "e4", "not in errors:", ""]
+  ]
+}

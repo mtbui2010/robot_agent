@@ -1,0 +1,16 @@
+{
+  "cols": ["1 YOU DESCRIBE", "2 GENERATE", "3 WRITE", "4 SERVE"],
+  "nodes": {
+    "robot": [0, 0, "Describe a robot", "site/robots/\nomni300.yaml", ""],
+    "gen": [1, 0, "Generate the files", "make fleet\nslot 3 from ports", "new"],
+    "fleet": [2, 0, "Write the fleet file", "fleet.yaml\nurl :8332", ""],
+    "mk": [2, 1, "Write the ports file", "site/robots.mk", ""],
+    "serve": [3, 0, "Serve the fleet", "robot_fleet serve\nport 8100", ""]
+  },
+  "edges": [
+    ["robot", "gen", "slot, pose", ""],
+    ["gen", "fleet", "id, url, real", ""],
+    ["gen", "mk", "Make variables", ""],
+    ["fleet", "serve", "--config", ""]
+  ]
+}

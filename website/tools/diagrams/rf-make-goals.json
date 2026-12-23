@@ -1,0 +1,21 @@
+{
+  "cols": ["1 SHARED", "2 REPOS", "3 HOOKS", "4 RESULT"],
+  "nodes": {
+    "kit": [0, 0.5, "Give nine goals", "makekit core.mk", "new"],
+    "body": [1, 0, "robot_body", "includes core.mk", ""],
+    "aiw": [1, 1, "aiworker_robot", "via robot.mk", ""],
+    "own": [1, 2, "Own rules", "agent, fleet, app:\nno core.mk", ""],
+    "set": [2, 0, "Run the hook", "REPO_RUN is set", ""],
+    "unset": [2, 1, "Hook missing", "REPO_STATUS unset", "stop"],
+    "ran": [3, 0, "make run works", "starts RUN_CMD", ""],
+    "msg": [3, 1, "Refuse the goal", "exit 1 and a\nmessage", "stop"]
+  },
+  "edges": [
+    ["kit", "body", "9 goals", ""],
+    ["kit", "aiw", "9 goals", ""],
+    ["body", "set", "make run", ""],
+    ["body", "unset", "make status", ""],
+    ["set", "ran", "hook output", ""],
+    ["unset", "msg", "no guess", ""]
+  ]
+}

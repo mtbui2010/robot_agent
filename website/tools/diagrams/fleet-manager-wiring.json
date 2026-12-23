@@ -1,0 +1,16 @@
+{
+  "cols": ["1 COMMAND", "2 READ", "3 BUILD", "4 SERVE"],
+  "nodes": {
+    "cmd": [0, 0, "Start the manager", "python -m\nrobot_fleet serve", ""],
+    "cfg": [1, 0, "Read fleet.yaml", "config.load", ""],
+    "parts": [2, 1, "Make the parts", "Registry, Scheduler,\nLockTable, EventHub", ""],
+    "orch": [2, 0, "Own all the state", "the Orchestrator", "new"],
+    "api": [3, 0, "Open the API", "create_app :8100", ""]
+  },
+  "edges": [
+    ["cmd", "cfg", "--config", ""],
+    ["cfg", "parts", "FleetConfig", ""],
+    ["parts", "orch", "injected", ""],
+    ["orch", "api", "one object", ""]
+  ]
+}

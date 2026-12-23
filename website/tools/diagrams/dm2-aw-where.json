@@ -1,0 +1,16 @@
+{
+  "cols": ["1 YOU TYPE", "2 SETTINGS", "3 THE MODES", "4 THE RULE", "5 RESULT"],
+  "nodes": {
+    "type": [0, 0, "Type the command", "make run\nSIM=mujoco", ""],
+    "common": [1, 0, "Read the settings", "mk/common.mk\nmk/container.mk", ""],
+    "modes": [2, 0, "Read the modes", "mk/mujoco.mk\nmk/real.mk", ""],
+    "body": [3, 0, "Build the run rule", "robot_body\nmk/robot.mk", "new"],
+    "ports": [4, 0, "Start two servers", "scene 9011\nAPI 8211", ""]
+  },
+  "edges": [
+    ["type", "common", "SIM=mujoco", ""],
+    ["common", "modes", "ports, ROBOT", ""],
+    ["modes", "body", "run hooks", ""],
+    ["body", "ports", "run", ""]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "cols": ["1 PLAN", "2 TABLE", "3 IMPORT", "4 CALL", "5 CHECK"],
+  "nodes": {
+    "plan": [0, 0, "A plan names it", "lift_state", ""],
+    "tab": [1, 0, "Look up the table", "skills_config.py", "new"],
+    "imp": [2, 0, "Import the module", "aiworker_robot\n.skills.lift", ""],
+    "run": [3, 0, "Call the function", "@skill wrapper", ""],
+    "chk": [4, 0, "Compare the code", "manifest errors:", ""],
+    "saved": [1, 1, "Saved list wins", "skills.json", "stop"]
+  },
+  "edges": [
+    ["plan", "tab", "lift_state", ""],
+    ["tab", "imp", "module, name", ""],
+    ["imp", "run", "node=None", ""],
+    ["run", "chk", "isdone, code", ""],
+    ["saved", "tab", "read first", ""]
+  ]
+}

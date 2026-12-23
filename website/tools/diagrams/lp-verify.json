@@ -1,0 +1,20 @@
+{
+  "cols": ["1 SKILL", "2 EFFECTS", "3 PICTURE", "4 SENSORS", "5 VERDICT"],
+  "nodes": {
+    "l1": [0, 1, "Skill said done?", "layer 1 isdone", ""],
+    "l2": [1, 1, "Effects hold?", "layer 2 symbolic", ""],
+    "l3": [2, 1, "Picture check", "layer 3, optional", ""],
+    "l4": [3, 1, "Sensor check", "layer 4 sensors", ""],
+    "v": [4, 1, "Add up layers", "verdict", "new"],
+    "bel": [4, 0, "Update belief", "holding = apple", ""],
+    "rp": [4, 2, "Go to Replan", "first failure", "stop"]
+  },
+  "edges": [
+    ["l1", "l2", "isdone true", ""],
+    ["l2", "l3", "effects ok", ""],
+    ["l3", "l4", "picture ok", ""],
+    ["l4", "v", "results", ""],
+    ["v", "bel", "all passed", ""],
+    ["v", "rp", "a layer failed", ""]
+  ]
+}

@@ -1,0 +1,8 @@
+ia-create-app 30-robot_agent/img/ia-create-app.svg
+ia-ws-agent 30-robot_agent/img/ia-ws-agent.svg
+ia-run-life 30-robot_agent/img/ia-run-life.svg
+ia-rest-control 30-robot_agent/img/ia-rest-control.svg
+ac-two-clients 50-robotapp/img/ac-two-clients.svg
+ac-which-robot 50-robotapp/img/ac-which-robot.svg
+ac-hand-types 50-robotapp/img/ac-hand-types.svg
+app-gen-types 50-robotapp/img/app-gen-types.svg

@@ -1,0 +1,16 @@
+{
+  "cols": ["START", "STATE", "PERSON", "MOVE"],
+  "nodes": {
+    "run": [0, 0, "make run, no SIM", "real SG2", ""],
+    "dis": [1, 0, "Start DISARMED", "service on 9010", "new"],
+    "arm": [2, 0, "Press Arm", "POST /arm", ""],
+    "move": [3, 0, "Move one step", "clipped, 0.1 rad", ""],
+    "no": [1, 1, "Refuse the move", "disarmed", "stop"]
+  },
+  "edges": [
+    ["run", "dis", "no SIM", ""],
+    ["dis", "arm", "waits", ""],
+    ["arm", "move", "armed", ""],
+    ["dis", "no", "a move now", ""]
+  ]
+}
