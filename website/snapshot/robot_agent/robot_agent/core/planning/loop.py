@@ -217,7 +217,7 @@
 
 
 
-
+        self.logger = RunLogger(self.run, loop.cfg["log_dir"] / f"{self.run_id}.jsonl")
 
 
 
@@ -326,6 +326,7 @@
 
 
 
+            "planner": loop_backend(o.get("planner") or env("ROBOT_AGENT_PLANNER", _SAGE)),
 
 
 
@@ -346,8 +347,7 @@
 
 
 
-
-
+            "log_dir": Path(o.get("log_dir") or data_dir("task_runs", common, host_id())),
 
 
 

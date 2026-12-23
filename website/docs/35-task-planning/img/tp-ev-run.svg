@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/tp-ev-run.json" width="853" height="110" viewBox="0 0 853 110" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">DATA</text><text class="hd" x="198" y="20">SCRIPT</text><text class="hd" x="398" y="20">EMBODIPLAN</text><text class="hd" x="547" y="20">METRICS</text><text class="hd" x="729" y="20">OUTPUT</text><path class="edge" d="M136,68.0 C167.0,68.0 167.0,68.0 198,68.0" marker-end="url(#arr)"/><rect class="lbg" x="142.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="167.0" y="71.0" text-anchor="middle">samples</text><path class="edge" d="M324,68.0 C361.0,68.0 361.0,68.0 398,68.0" marker-end="url(#arr)"/><rect class="lbg" x="330.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="361.0" y="71.0" text-anchor="middle">task, obs</text><path class="edge" d="M498,68.0 C522.5,68.0 522.5,68.0 547,68.0" marker-end="url(#arr)"/><rect class="lbg" x="504.0" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="522.5" y="71.0" text-anchor="middle">steps</text><path class="edge" d="M667,68.0 C698.0,68.0 698.0,68.0 729,68.0" marker-end="url(#arr)"/><rect class="lbg" x="673.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="698.0" y="71.0" text-anchor="middle">one row</text><rect class="nb " x="10" y="46.0" width="126" height="44" rx="6"/><text class="t" x="73.0" y="65.0" text-anchor="middle">Dataset</text><text class="s" x="73.0" y="80.0" text-anchor="middle">eval_dataset*.json</text><rect class="nb new" x="198" y="46.0" width="126" height="44" rx="6"/><text class="t" x="261.0" y="65.0" text-anchor="middle">evaluate.py</text><text class="s" x="261.0" y="80.0" text-anchor="middle">one run per method</text><rect class="nb " x="398" y="46.0" width="100" height="44" rx="6"/><text class="t" x="448.0" y="65.0" text-anchor="middle">Planner</text><text class="s" x="448.0" y="80.0" text-anchor="middle">generate_plan</text><rect class="nb " x="547" y="46.0" width="120" height="44" rx="6"/><text class="t" x="607.0" y="65.0" text-anchor="middle">PlanMetrics</text><text class="s" x="607.0" y="80.0" text-anchor="middle">scores per sample</text><rect class="nb " x="729" y="46.0" width="114" height="44" rx="6"/><text class="t" x="786.0" y="65.0" text-anchor="middle">CSV</text><text class="s" x="786.0" y="80.0" text-anchor="middle">eval_results.csv</text></svg>

@@ -1,0 +1,16 @@
+{
+  "cols": ["LLM", "GATE", "OUTCOME", "REPAIR"],
+  "nodes": {
+    "plan": [0, 0, "LLM plan", "steps as JSON", ""],
+    "chk": [1, 0, "Symbolic check", "simulate()", "new"],
+    "ok": [2, 0, "Pass", "plan is used", ""],
+    "bad": [2, 1, "Step fails", "at the robot", "stop"],
+    "sfx": [3, 1, "Repair suffix", "one refine pass", "new"]
+  },
+  "edges": [
+    ["plan", "chk", "every step", ""],
+    ["chk", "ok", "no error", ""],
+    ["chk", "bad", "error", "dash"],
+    ["bad", "sfx", "suffix only", ""]
+  ]
+}

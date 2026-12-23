@@ -1,0 +1,2 @@
+tp-ra-pick 35-task-planning/img/tp-ra-pick.svg
+tp-ra-path 35-task-planning/img/tp-ra-path.svg

@@ -1,0 +1,16 @@
+{
+  "cols": ["ROBOT_AGENT", "EMBODIPLAN", "EMBODIPLAN", "ROBOT_AGENT", "ROBOT"],
+  "nodes": {
+    "req": [0, 0, "Request", "task + visible objects", ""],
+    "pl": [1, 0, "Planner", "SAGE by default", "new"],
+    "plan": [2, 0, "Plan", "list of steps", ""],
+    "chk": [3, 0, "Check", "screen, map, verify", ""],
+    "rob": [4, 0, "Robot skills", "one skill per step", ""]
+  },
+  "edges": [
+    ["req", "pl", "generate_plan", ""],
+    ["pl", "plan", "steps", ""],
+    ["plan", "chk", "each step", ""],
+    ["chk", "rob", "to_skill", ""]
+  ]
+}

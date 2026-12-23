@@ -1,16 +1,17 @@
 {
- "made": "2026-12-23",
+ "made": "2026-12-24",
  "commits": {
   "aiworker_robot": "9da7046",
+  "embodiplan": "f6c8e29",
   "fleet_pangyo7f": "75d019e",
   "kcare_robot": "0f314e0",
   "makekit": "75493b1",
-  "robot_agent": "349643f",
-  "robot_body": "1de77ed",
+  "robot_agent": "1e57351",
+  "robot_body": "e790b72",
   "robot_fleet": "e49f2cd",
   "robotapp": "697b430",
   "visionserve": "0840727",
   "vlaserve": "daa9610"
  },
- "files": 234
+ "files": 261
 }

@@ -1,0 +1,15 @@
+{
+  "cols": ["1 ONE CALL", "2 CRITIQUE", "3 STEP BY STEP", "4 DECOMPOSE", "5 EXTERNAL"],
+  "nodes": {
+    "a": [0, 0, "Direct, CoT", "Few-Shot CoT", ""],
+    "a2": [0, 1, "1 call", "per plan", ""],
+    "b": [1, 0, "Self-Refine", "plan, critique, fix", ""],
+    "b2": [1, 1, "1 to 5 calls", "2 rounds max", ""],
+    "c": [2, 0, "ReAct, SayCan", "one action a call", ""],
+    "c2": [2, 1, "1 per step", "15 or 18 steps max", ""],
+    "d": [3, 0, "Hierarchical, HFS", "SAGE", "new"],
+    "d2": [3, 1, "1 + N sub-goals", "SAGE adds refines", ""],
+    "e": [4, 0, "LLM Router", "LLM+P", ""]
+  },
+  "edges": []
+}

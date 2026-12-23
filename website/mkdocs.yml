@@ -75,6 +75,12 @@ nav:
       - MuJoCo: 25-sim-models/mujoco.md
       - Isaac: 25-sim-models/isaac.md
       - "Add a model and a scene": 25-sim-models/add-model-and-scene.md
+  - Task planning:
+      - Overview: 35-task-planning/overview.md
+      - "The 11 planners": 35-task-planning/algorithms.md
+      - "Plan format and checks": 35-task-planning/plan-format.md
+      - "Inside robot_agent": 35-task-planning/in-robot-agent.md
+      - "Evaluate and add a planner": 35-task-planning/evaluate-add.md
   - robot_agent:
       - Overview: 30-robot_agent/overview.md
       - Concepts: 30-robot_agent/concepts.md

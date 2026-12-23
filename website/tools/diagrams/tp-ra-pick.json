@@ -1,0 +1,18 @@
+{
+  "cols": ["1 NAME", "2 RESOLVE", "3 CLASS", "4 LIBRARY"],
+  "nodes": {
+    "name": [0, 0, "planner name", "env or option", ""],
+    "reg": [1, 0, "registry.py", "resolve_planner", "new"],
+    "sage": [2, 0, "SageBackend", "default: sage", ""],
+    "llm": [2, 1, "LlmDirect", "llm_direct", ""],
+    "plug": [2, 2, "your class", "module:Class", ""],
+    "emb": [3, 0, "embodiplan", "get SAGE", ""]
+  },
+  "edges": [
+    ["name", "reg", "name", ""],
+    ["reg", "sage", "built-in", ""],
+    ["reg", "llm", "built-in", ""],
+    ["reg", "plug", "module:Class", ""],
+    ["sage", "emb", "lazy import", ""]
+  ]
+}

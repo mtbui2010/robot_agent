@@ -1,0 +1,68 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+{"steps": [
+  {"action": "MoveTo", "object": "Kitchen"},
+  {"action": "Find",   "object": "Apple"},
+  {"action": "Pick",   "object": "Apple"},
+  {"action": "MoveTo", "object": "DiningTable"},
+  {"action": "Place",  "object": "DiningTable"}
+]}

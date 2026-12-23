@@ -1,0 +1,16 @@
+{
+  "cols": ["1", "2", "3", "4", "5"],
+  "nodes": {
+    "s1": [0, 0, "1 Subclass", "BasePlanner", "new"],
+    "s2": [1, 0, "2 Register", "REGISTRY, __all__", ""],
+    "s3": [2, 0, "3 Factory", "shorthand function", ""],
+    "s4": [3, 0, "4 CHANGELOG", "SemVer entry", ""],
+    "s5": [4, 0, "5 Test", "offline, fake _chat", ""]
+  },
+  "edges": [
+    ["s1", "s2", "then", ""],
+    ["s2", "s3", "then", ""],
+    ["s3", "s4", "then", ""],
+    ["s4", "s5", "then", ""]
+  ]
+}

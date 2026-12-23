@@ -1,0 +1,27 @@
+
+
+
+    {
+      "task_id": "K01",
+      "task_desc": "Make a cup of coffee using the coffee machine",
+      "room": "kitchen",
+      "scene": "FloorPlan1",
+      "obs": "Kitchen. Counter top visible. Coffee machine on counter. Mug on shelf.",
+      "visible_objects": [
+        "coffee_machine",
+        "mug",
+        "counter_top",
+        "shelf",
+        "fridge"
+      ],
+      "reference_steps": [
+        {
+          "action": "Navigate",
+          "object": "mug",
+          "target": "",
+          "reason": "Move to the mug"
+        },
+        {
+          "action": "Grab",
+          "object": "mug",
+          "target": "",

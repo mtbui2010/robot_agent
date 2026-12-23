@@ -74,6 +74,10 @@ Every term below is used in the code or docs of the repositories. The list grows
 | MJCF | The XML model file MuJoCo loads: bodies, joints, meshes, and a scene around the robot. | [MuJoCo](../25-sim-models/mujoco.md) |
 | USD | The scene format of Isaac Sim. Here it is built from the MJCF at start, not written by hand. | [Isaac](../25-sim-models/isaac.md) |
 | mesh | A 3D surface file (STL here) that gives a robot link its shape in the simulator. | [Robot model](../25-sim-models/robot-model.md) |
+| planner | Code that turns a task and the visible objects into a list of steps, by asking an LLM. `embodiplan` has 11. | [The 11 planners](../35-task-planning/algorithms.md) |
+| SAGE | The planner `robot_agent` uses by default: sub-goals, a symbolic check of each step, repair of the rest of the plan. | [Inside robot_agent](../35-task-planning/in-robot-agent.md) |
+| plan step | One `action` and one `object` (for example `Pick Apple`), from a fixed list of 14 actions. | [Plan format](../35-task-planning/plan-format.md) |
+| replan | Making a new plan for the rest of the task after a step failed. | [Inside robot_agent](../35-task-planning/in-robot-agent.md) |
 | scene | The MJCF file that puts the robot in a room with a table and objects. | [Add a model and a scene](../25-sim-models/add-model-and-scene.md) |
 
 ## 5. The fleet

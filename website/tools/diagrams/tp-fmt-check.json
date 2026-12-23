@@ -1,0 +1,19 @@
+{
+  "cols": ["INPUT", "RULES", "RESULT", "LEGACY SHAPE"],
+  "nodes": {
+    "step": [0, 0, "One step", "action, object", ""],
+    "chk": [1, 0, "check()", "action_model.py", "new"],
+    "viol": [2, 0, "Violations", "code, reason,\nseverity", ""],
+    "vs": [3, 0, "verify_step()", "ok, code, reason", ""],
+    "plan": [0, 1, "A whole plan", "list of steps", ""],
+    "sim": [1, 1, "simulate()", "check, then apply", "new"],
+    "rep": [2, 1, "VerifierReport", "ok or not", ""]
+  },
+  "edges": [
+    ["step", "chk", "world state", ""],
+    ["chk", "viol", "list", ""],
+    ["viol", "vs", "first error", ""],
+    ["plan", "sim", "each step", ""],
+    ["sim", "rep", "report", ""]
+  ]
+}

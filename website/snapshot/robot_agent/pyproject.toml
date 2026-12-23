@@ -1,0 +1,61 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    "embodiplan>=0.2.1,<0.3",
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    "sounddevice",
+]
+# The SAGE closed-loop planner. Kept out of the core deps so the generic
+# runtime never hard-depends on a planner.
+#   pip install -e ../embodiplan && pip install -e ".[sage]"
+sage = ["embodiplan>=0.2.1,<0.3"]

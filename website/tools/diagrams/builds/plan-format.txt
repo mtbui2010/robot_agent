@@ -1,0 +1,2 @@
+tp-fmt-check 35-task-planning/img/tp-fmt-check.svg
+tp-fmt-gate 35-task-planning/img/tp-fmt-gate.svg

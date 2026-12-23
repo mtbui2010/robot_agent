@@ -1,0 +1,16 @@
+{
+  "cols": ["DATA", "SCRIPT", "EMBODIPLAN", "METRICS", "OUTPUT"],
+  "nodes": {
+    "ds": [0, 0, "Dataset", "eval_dataset*.json", ""],
+    "ev": [1, 0, "evaluate.py", "one run per method", "new"],
+    "pl": [2, 0, "Planner", "generate_plan", ""],
+    "me": [3, 0, "PlanMetrics", "scores per sample", ""],
+    "csv": [4, 0, "CSV", "eval_results.csv", ""]
+  },
+  "edges": [
+    ["ds", "ev", "samples", ""],
+    ["ev", "pl", "task, obs", ""],
+    ["pl", "me", "steps", ""],
+    ["me", "csv", "one row", ""]
+  ]
+}

@@ -1,0 +1,18 @@
+{
+  "cols": ["1 ASK", "2 PLAN", "3 CHECK", "4 MAP", "5 ACT"],
+  "nodes": {
+    "req": [0, 0, "request", "loop.py", ""],
+    "plan": [1, 0, "generate_plan", "planner", "new"],
+    "screen": [2, 0, "mapper.screen", "mapper.py", ""],
+    "skill": [3, 0, "to_skill", "mapper.py", ""],
+    "act": [4, 0, "act + verify", "verify.py", ""],
+    "rep": [4, 1, "replan", "max_replans", ""]
+  },
+  "edges": [
+    ["req", "plan", "task", ""],
+    ["plan", "screen", "steps", ""],
+    ["screen", "skill", "warnings", ""],
+    ["skill", "act", "skill", ""],
+    ["act", "rep", "step failed", ""]
+  ]
+}
