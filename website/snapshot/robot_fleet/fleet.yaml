@@ -1,0 +1,32 @@
+assumed: true
+robots:
+- id: kcare_mujoco_humble
+  url: http://localhost:8201
+  real: false
+  start_hint: null
+  travel: null
+- id: aiworker_mujoco_humble
+  url: http://localhost:8211
+  real: false
+  start_hint: null
+  travel: null
+places: {}
+exclusive: []
+per_robot_objects: []
+policy:
+  on_fail: continue_independent
+  approval: required
+  understand_with: first_idle
+  liveness_s: 10.0
+  order_words: []
+  sticky_chains: true
+  fleet_voice: true
+  robot_voice: 'off'
+  assign: first_idle
+  est_window: 5
+  wait_margin_s: 0.0
+  max_wait_s: 120.0
+  avoid_failing: false
+  health_k: 2
+  history_path: null
+  relay_run_questions: false

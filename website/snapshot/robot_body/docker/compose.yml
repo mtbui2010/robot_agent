@@ -1,0 +1,39 @@
+# The ONE compose of every robot with a container sim (docs/container_contract.md). mk/sh/container.sh
+# exports the values and adds, on stdin, what only some robots have: more volumes, devices, env.
+# Host network, so the dashboard reaches the loopback ports. The GPU is compose.gpu.yml.
+services:
+  sim:
+    image: ${IMAGE:?}
+    container_name: ${SIM_CONTAINER:?}
+    network_mode: host
+    ipc: host
+    restart: unless-stopped
+    labels:
+      # what this container was made from: another value is refused, never recreated by itself
+      robot_body.config: "${BOX_CONFIG:-}"
+    environment:
+      - ROS_DISTRO=${ROS_DISTRO:?}
+      - ROS_DOMAIN_ID=${RUN_DOMAIN_ID:-0}
+      # the main checkouts, so that a plain `docker exec` works; make passes its own per exec
+      - PYTHONPATH=${BOX_DEFAULT_PYTHONPATH:-}
+      - SIM_OUT=/workdir/${BOX_ROBOT_NAME:?}/sim/out
+      - VENV_ROOT=/venv
+    volumes:
+      - /etc/localtime:/etc/localtime:ro
+      # every sibling folder, read only; the robot's main checkout writable
+      - ${BOX_WORKDIR:?}:/workdir:ro
+      - ${BOX_ROBOT_DIR:?}:/workdir/${BOX_ROBOT_NAME:?}
+      - venv:/venv
+      - pip-cache:/home/admin/.cache/pip
+    working_dir: /workdir/${BOX_ROBOT_NAME:?}
+    stdin_open: true
+    tty: true
+    command: bash
+# made by mk/sh/volumes.sh; compose never creates or removes them
+volumes:
+  venv:
+    external: true
+    name: ${BOX_VOLUME_VENV:?}
+  pip-cache:
+    external: true
+    name: ${BOX_VOLUME_PIP:?}

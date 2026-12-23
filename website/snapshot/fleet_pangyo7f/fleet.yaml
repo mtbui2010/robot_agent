@@ -1,0 +1,55 @@
+source: make fleet, answers of the operator
+robots:
+- id: gocart1000
+  url: http://127.0.0.1:8362
+  real: false
+- id: gocart1500
+  url: http://127.0.0.1:8372
+  real: false
+- id: gocart180
+  url: http://127.0.0.1:8342
+  real: false
+- id: gocart250
+  url: http://127.0.0.1:8352
+  real: false
+- id: omni300
+  url: http://127.0.0.1:8332
+  real: false
+places:
+  door_front_02:
+    gocart1000: door_front_02
+    gocart1500: door_front_02
+    gocart180: door_front_02
+    gocart250: door_front_02
+    omni300: door_front_02
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  door_front_06:
+    gocart1000: door_front_06
+    gocart1500: door_front_06
+    gocart180: door_front_06
+    gocart250: door_front_06
+    omni300: door_front_06
+exclusive:
+- door_front_02
+- door_front_01
+- door_front_06
+policy:
+  approval: auto
+world_camera_url: http://127.0.0.1:8199

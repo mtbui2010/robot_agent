@@ -1,0 +1,4 @@
+# world.yaml on the Isaac engine: the same five robots, poses, walls and top-down camera in ONE Isaac process (GPU).
+#   make run SIM=isaac OMNI_KIT_ACCEPT_EULA=YES
+# Each robot takes its repo's `issac` scene; driver_class names the MuJoCo class (the engine replaces the physics).
+# The same ports as world.yaml, where the fleet looks for them: run one of the two. A test compares the files.

@@ -12,7 +12,7 @@ import re
 import sys
 from pathlib import Path
 
-REPOS = Path(os.environ.get("REPOS_DIR", "../.."))  # the folder that holds every repository (same as base_path in mkdocs.yml)
+REPOS = Path(os.environ.get("SNAPSHOT_DIR", "snapshot"))  # the copied lines (same as base_path in mkdocs.yml)
 EMBED = re.compile(r'(?P<fence>^[ \t]*```[^\n]*\n)?[ \t]*--8<-- "(?P<path>[^":]+):(?P<a>\d+):(?P<b>\d+)"', re.M)
 TITLE_RANGE = re.compile(r"lines (\d+)-(\d+)")
 

@@ -1,0 +1,72 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    def _layered_get(self, switch: dict, name: str):
+        """Switch on: common base + the site's keys (see config_layers.resolve)."""
+        self._common.refresh()
+        tasks = self._tasks()
+        return layers.resolve(name, switch, self._common.groups, self._overrides,
+                              getattr(tasks, name, None))

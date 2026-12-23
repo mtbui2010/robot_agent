@@ -1,13 +1,17 @@
 # Docs: build website/ (the Robot Framework Guide) with Zensical and publish it to GitHub Pages.
 # One-time setup: repository Settings -> Pages -> Source: "GitHub Actions".
 #
-# MANUAL ONLY on purpose. The guide embeds real source lines from six repositories and is public once
-# deployed, so the owner starts it by hand (Actions tab -> Docs -> Run workflow) after checking that
-# every repository it reads may be published. A repository that is private needs a token: add the secret
-# DOCS_REPOS_TOKEN (read access to the other repositories); without it the clone below works only for public ones.
+# Self-contained: the code shown in the pages is copied into website/snapshot/ by `make snapshot` (run on the
+# owner's computer, which holds every repository). Only those embedded lines are published, and no other
+# repository is cloned here. To update the site: edit, `make snapshot`, commit, push robot_agent.
 name: Docs
 
 on:
+  push:
+    branches: [main]
+    paths:
+      - "website/**"
+      - ".github/workflows/docs.yml"
   workflow_dispatch:
 
 permissions:
@@ -18,11 +22,6 @@ permissions:
 concurrency:
   group: pages
   cancel-in-progress: true
-
-env:
-  OWNER: mtbui2010
-  # the repositories the pages embed code from (besides robot_agent itself)
-  SIBLINGS: robot_body robot_fleet robotapp aiworker_robot fleet_pangyo7f visionserve vlaserve
 
 jobs:
   build:
@@ -37,31 +36,14 @@ jobs:
           cache: pip
           cache-dependency-path: website/requirements.txt
       - run: pip install -r website/requirements.txt
-      # The pages read ../../<repo>/<file>: lay the repositories out side by side, as on the owner's computer.
-      - name: Put the repositories side by side
-        env:
-          TOKEN: ${{ secrets.DOCS_REPOS_TOKEN }}
-        run: |
-          set -e
-          WS="$RUNNER_TEMP/ws"
-          mkdir -p "$WS"
-          cp -r "$GITHUB_WORKSPACE" "$WS/robot_agent"
-          for repo in $SIBLINGS; do
-            if [ -n "$TOKEN" ]; then
-              git clone --depth 1 "https://x-access-token:${TOKEN}@github.com/${OWNER}/${repo}.git" "$WS/$repo"
-            else
-              git clone --depth 1 "https://github.com/${OWNER}/${repo}.git" "$WS/$repo"
-            fi
-          done
-          echo "WS=$WS" >> "$GITHUB_ENV"
       - name: Build (strict) and check every embedded code range
         run: |
-          cd "$WS/robot_agent/website"
+          cd website
           zensical build --strict --clean
           python3 -B tools/check_refs.py docs
       - uses: actions/upload-pages-artifact@v3
         with:
-          path: ${{ env.WS }}/robot_agent/website/site
+          path: website/site
 
   deploy:
     needs: build

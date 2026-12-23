@@ -82,5 +82,11 @@ _site_check:
 build: ## build the static site into site/
 	$(ZENSICAL) build --strict
 
+snapshot: ## copy the embedded code lines of the pages into snapshot/ (run after the code of any repository changes)
+	$(PYTHON) -B tools/snapshot.py
+
+snapshot-check: ## list embedded ranges that differ from the repositories on this computer
+	$(PYTHON) -B tools/snapshot.py --check
+
 diagrams: ## rebuild every SVG from tools/diagrams/*.json
 	bash tools/diagrams/build.sh

@@ -1,0 +1,20 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  home:
+    value: 0.0
+    source: assumed
+    ref: no keyframe in the MJCF; zero is inside every limit, our neutral guess

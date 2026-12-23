@@ -1,0 +1,38 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+  - name: omni300
+    declaration: omni/robot.yaml
+    variant: omni300
+    slot: 3
+    port: 8232
+    prefix: omni_
+    pose: [6.15, 17.45, 0, 0]  # planar base: yaw 0 (its slide axes are the frame's)
+    # the robot's own overview camera, moved almost above it, well over the 2.7 m walls
+    camera_views: &overview {overview: {pos: [-1.0, -1.0, 6.5], lookat: [0.0, 0.0, 0.0], fovy: 32, width: 640, height: 480}}
+  - name: gocart180
+    declaration: ../../../gocart_robot/robot.yaml
+    variant: gocart180
+    slot: 4
+    port: 8242
+    prefix: g180_
+    pose: [18.27, 4.60, 0, 0]
+    camera_views: *overview

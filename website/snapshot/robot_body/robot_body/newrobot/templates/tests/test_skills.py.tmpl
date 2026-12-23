@@ -1,0 +1,39 @@
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+def test_move_and_say_where(service):
+    moved = base.goto(dx=0.2)
+    assert moved["isdone"], moved["msg"]
+    here = base.where_am_i()
+    assert here["isdone"] and here["pose"][0] == pytest.approx(0.2, abs=0.05)
+
+
+def test_a_too_large_move_fails_with_the_reason(service):
+    result = base.goto(dx=5)
+    assert not result["isdone"] and result["status"] == "rejected"

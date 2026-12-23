@@ -49,7 +49,7 @@ markdown_extensions:
   - pymdownx.tabbed:            # the Idea / Real code tabs
       alternate_style: true
   - pymdownx.snippets:          # embeds real source lines at build time
-      base_path: ["../.."]  # the folder that holds all repositories (build from the website/ folder of robot_agent)
+      base_path: ["snapshot"]  # embedded lines copied by tools/snapshot.py (make snapshot); build from the website/ folder
       check_paths: true
 
 nav:

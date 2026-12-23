@@ -1,0 +1,11 @@
+{
+ "source": "written by hand for fleet_pangyo7f (README.md: goal set and why each goal)",
+ "presets": [
+  {
+   "name": "default",
+   "text": "[\nrobot: gocart180\ngoto::door_front_02\n---\nrobot: gocart250\ngoto::door_front_01\n---\nrobot: gocart1000\ngoto::hall_02\n---\nrobot: gocart1500\ngoto::hall_01\n---\nrobot: omni300\ngoto::door_front_06\n]\n",
+   "check": "not_checked",
+   "saved_epoch": 0
+  }
+ ]
+}

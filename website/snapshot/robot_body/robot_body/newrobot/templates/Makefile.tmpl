@@ -1,0 +1,20 @@
+# @@PKG@@: a thin robot repo. `make help` lists the targets; the wiring is robot_body's.
+.DEFAULT_GOAL := help
+-include env.local.mk
+ROBOT_BODY_DIR ?= $(abspath $(CURDIR)/../robot_body)
+RUN_ROBOT = @@NAME@@
+-include $(ROBOT_BODY_DIR)/mk/run_verdict.mk
+ifndef RUN_VERDICT_WRAP
+ifeq ($(wildcard $(ROBOT_BODY_DIR)/mk/thin_robot.mk),)
+  $(error no mk/thin_robot.mk in ROBOT_BODY_DIR=$(ROBOT_BODY_DIR): set it to a robot_body checkout)
+endif
+# help / test / ci come from makekit (the repo next to this one, or MAKEKIT_DIR in env.local.mk); without it robot_body's fallback does them
+MAKEKIT_MIN = 0.2.0
+PACKAGE = @@PKG@@
+# port slot of this robot (robot_body docs/ports.md); chosen free when the repo was made
+SLOT ?= @@SLOT@@
+# the container is declared here, built by robot_body (its docs/container_contract.md)
+BOX_APT = sim/docker/apt.txt
+BOX_PIP = sim/requirements/robot.txt
+include $(ROBOT_BODY_DIR)/mk/thin_robot.mk
+endif

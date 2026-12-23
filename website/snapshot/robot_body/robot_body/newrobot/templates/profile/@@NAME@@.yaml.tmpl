@@ -1,0 +1,54 @@
+# @@NAME@@ as one RobotProfile (robot_body docs/profile.md): the joints of sim/scenes/room.xml, a ready pose, the port slot.
+# EVERY value is a guess made by the template (source: assumed): replace it with the real value and its origin.
+# Check it with: python -m robot_body.profile check profile/@@NAME@@.yaml
+name: @@NAME@@
+extends: null
+joints:  # ORDER = /joint_states order; the two wheels of the placeholder model
+  - name: wheel_left
+    kind: revolute
+    unit: rad
+    lower: {value: -1000.0, source: assumed, ref: a wheel turns without end; the number is a large stand-in}
+    upper: {value: 1000.0, source: assumed, ref: a wheel turns without end; the number is a large stand-in}
+    home: {value: 0.0, source: assumed, ref: template model starts with the wheels at zero}
+    max_velocity: {value: 20.0, source: assumed, ref: template placeholder}
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+ports:
+  slot: {value: @@SLOT@@, source: assumed, ref: the lowest free slot when this robot was generated (docs/ports.md)}
+capabilities: [camera]
+allow_assumed_limits: true  # the limits above are guesses; set false once they are read from the robot
+tool:  # kinematics; a wheeled base has no tool, so both are unknown
+  base_frame: {value: base_link, source: assumed, ref: the body of sim/scenes/room.xml}
+  tool_link: {value: null, source: assumed, ref: no arm in the template model}
+hardware_facts:  # free tree of facts: every leaf is {value, source, ref}
+  variant: {value: v1, source: assumed, ref: variants/v1.yaml}
+  arms:
+    count: {value: 0, source: assumed, ref: no arm in the template model}
+  poses:
+    ready: {value: wheels at zero, source: assumed, ref: template placeholder}

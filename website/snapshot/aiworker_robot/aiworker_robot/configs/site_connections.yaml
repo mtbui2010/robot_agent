@@ -1,0 +1,48 @@
+
+
+
+
+
+
+
+
+
+
+
+
+  locations:
+    real:
+      value:
+        name: sg2_yujin
+        backend: ros2 over rmw_zenoh to the real robot (python -m aiworker_robot.real --link ros2; AIWORKER_REAL_ROBOT=1)
+      source: assumed
+      ref: owner decision (2026-12-08) - a new location for the real robot only; the site name sg2_jazzy stays
+    sim:
+      value:
+        name: sg2_sim
+        backend: MuJoCo scene of the SG2 (python -m aiworker_robot.real --link mujoco); publishes the topics below (job C2)
+        robots: [ffw_sg2, ffw_sg2_pi05]
+      source: assumed
+      ref: owner decision (2026-12-08, docs/MAP.md) - the SG2 sim is its own location, with the same connection list as the real one
+    bg2_sim:
+      value:
+        name: aiworker_sim
+        backend: MuJoCo scene of the BG2 (sim/scripts/scene_server.py with robot_body's simros bridge); publishes the topics of profile/ffw_bg2.yaml (job AB)
+        robots: [ffw_bg2]
+        leaves_out: [odom, scan, map]  # connections of the list below that a BG2 does not have: its sim has no base and no lidar (profile base.type none)
+      source: assumed
+      ref: owner decision (2026-12-08, robot_body docs/MAP_all_robots.md) - the BG2 has no measured topic list, so its sim uses the SG2's names (same ROBOTIS stack); not measured on a BG2
+  # COMMON part: the connections both locations have. Order = the order of the dashboard list.
+  connections:
+    head_cam:
+      value: {topic: /zed/zed_node/rgb/image_rect_color/compressed, interface: sensor_msgs/msg/CompressedImage, camera: true,
+              decode: 'robot_agent.connect.ros.codecs:decode_imgmsg'}
+      backend: ros_topic
+      source: sourced
+      ref: topic list of the robot (ZED head camera); the raw Image topic is the same name without /compressed. decode_imgmsg reads Image and CompressedImage
+    wrist_l_cam:
+      value: {topic: /camera_left/camera_left/color/image_rect_raw/compressed, interface: sensor_msgs/msg/CompressedImage, camera: true,
+              decode: 'robot_agent.connect.ros.codecs:decode_imgmsg'}
+      backend: ros_topic
+      source: sourced
+      ref: topic list of the robot (left RealSense); the raw Image topic is the same name without /compressed
