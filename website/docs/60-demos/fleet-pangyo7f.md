@@ -1,6 +1,6 @@
 # Demo: a fleet of five robots (`fleet_pangyo7f`)
 
-**Level: Use + Understand.** New here? Read [Home](../index.md). The tool that runs a fleet: [Fleet manager overview](../40-robot_fleet/overview.md). The dashboard: [robotapp overview](../50-robotapp/overview.md). Each section has two tabs: **Idea** (short) and **Real code** (lines embedded from the repositories).
+**Level: Use + Understand.** New here? Read [Home](../index.md). The tool that runs a fleet: [Fleet manager overview](../40-robot_fleet/overview.md). The dashboard: [robotapp overview](../50-robotapp/overview.md). Each section has two tabs: **Idea** (short) and **Real code** (lines embedded from the repositories); a third tab, **Config**, shows the real `.yaml` or `.json` file when the section has one.
 
 **In one sentence:** `fleet_pangyo7f` is a small repo of **data and port numbers** that puts five simulated robots on one map (7th floor, Pangyo), so the fleet manager can send them goals.
 
@@ -37,16 +37,20 @@
     --8<-- "fleet_pangyo7f/help.mk:1:11"
     ```
 
-    ```yaml linenums="1" title="fleet_pangyo7f/site/site.yaml, lines 1-9 (the site: manager, camera, doors)"
-    --8<-- "fleet_pangyo7f/site/site.yaml:1:9"
-    ```
-
     ```markdown linenums="12" title="fleet_pangyo7f/README.md, lines 12-14 (the dashboard)"
     --8<-- "fleet_pangyo7f/README.md:12:14"
     ```
 
     ```markdown linenums="18" title="fleet_pangyo7f/README.md, lines 18-20 (the ports, brain = service + 100)"
     --8<-- "fleet_pangyo7f/README.md:18:20"
+    ```
+
+=== "Config"
+
+    The site file of the fleet: manager URL, camera and doors. It is read, not run.
+
+    ```yaml linenums="1" title="fleet_pangyo7f/site/site.yaml, lines 1-9 (the site: manager, camera, doors)"
+    --8<-- "fleet_pangyo7f/site/site.yaml:1:9"
     ```
 
 ## 2. The five robots
@@ -74,6 +78,10 @@
     ```markdown linenums="39" title="fleet_pangyo7f/README.md, lines 39-45 (robots, slots, ports, poses, goals)"
     --8<-- "fleet_pangyo7f/README.md:39:45"
     ```
+
+=== "Config"
+
+    The manager reads `fleet.yaml` (id, url, real) and the world file holds the robots and their poses. Both are read, not run.
 
     ```yaml linenums="1" title="fleet_pangyo7f/fleet.yaml, lines 1-16 (what the manager loads: id, url, real)"
     --8<-- "fleet_pangyo7f/fleet.yaml:1:16"
@@ -110,10 +118,6 @@
 
 === "Real code"
 
-    ```json linenums="1" title="fleet_pangyo7f/presets.json, lines 1-11 (the Quick task default)"
-    --8<-- "fleet_pangyo7f/presets.json:1:11"
-    ```
-
     ```python linenums="380" title="robot_fleet/robot_fleet/preset_exec.py, lines 380-387 (the manager sends the text)"
     --8<-- "robot_fleet/robot_fleet/preset_exec.py:380:387"
     ```
@@ -132,6 +136,14 @@
 
     ```markdown linenums="30" title="fleet_pangyo7f/README.md, lines 30-30 (the fleet never moves a robot itself)"
     --8<-- "fleet_pangyo7f/README.md:30:30"
+    ```
+
+=== "Config"
+
+    `presets.json` is the saved Quick task; `fleet.yaml` marks the exclusive doors. Both are read, not run.
+
+    ```json linenums="1" title="fleet_pangyo7f/presets.json, lines 1-11 (the Quick task default)"
+    --8<-- "fleet_pangyo7f/presets.json:1:11"
     ```
 
     ```yaml linenums="49" title="fleet_pangyo7f/fleet.yaml, lines 49-54 (exclusive doors, approval auto)"
@@ -332,14 +344,6 @@
 
 === "Real code"
 
-    ```yaml linenums="1" title="fleet_pangyo7f/site/robots/omni300.yaml, lines 1-17 (one robot's facts)"
-    --8<-- "fleet_pangyo7f/site/robots/omni300.yaml:1:17"
-    ```
-
-    ```yaml linenums="15" title="fleet_pangyo7f/fleet.yaml, lines 15-17 (the same robot for the manager)"
-    --8<-- "fleet_pangyo7f/fleet.yaml:15:17"
-    ```
-
     ```make linenums="1" title="fleet_pangyo7f/site/robots.mk, lines 1-3 (generated: do not edit)"
     --8<-- "fleet_pangyo7f/site/robots.mk:1:3"
     ```
@@ -348,16 +352,28 @@
     --8<-- "robot_fleet/mk/fleet.mk:72:78"
     ```
 
-    ```yaml linenums="14" title="fleet_pangyo7f/site/site.yaml, lines 14-17 (box.python)"
-    --8<-- "fleet_pangyo7f/site/site.yaml:14:17"
-    ```
-
     ```markdown linenums="69" title="fleet_pangyo7f/README.md, lines 69-70 (the omni_venv claim)"
     --8<-- "fleet_pangyo7f/README.md:69:70"
     ```
 
     ```markdown linenums="10" title="fleet_pangyo7f/CHANGELOG.md, lines 10-13 (the Isaac ports claims)"
     --8<-- "fleet_pangyo7f/CHANGELOG.md:10:13"
+    ```
+
+=== "Config"
+
+    The per-robot file, the file the manager loads, the box python and the Isaac world file. All are read, not run.
+
+    ```yaml linenums="1" title="fleet_pangyo7f/site/robots/omni300.yaml, lines 1-17 (one robot's facts)"
+    --8<-- "fleet_pangyo7f/site/robots/omni300.yaml:1:17"
+    ```
+
+    ```yaml linenums="15" title="fleet_pangyo7f/fleet.yaml, lines 15-17 (the same robot for the manager)"
+    --8<-- "fleet_pangyo7f/fleet.yaml:15:17"
+    ```
+
+    ```yaml linenums="14" title="fleet_pangyo7f/site/site.yaml, lines 14-17 (box.python)"
+    --8<-- "fleet_pangyo7f/site/site.yaml:14:17"
     ```
 
     ```yaml linenums="1" title="fleet_pangyo7f/worlds/five_robots_7f/world_isaac.yaml, lines 1-4 (same ports as world.yaml)"

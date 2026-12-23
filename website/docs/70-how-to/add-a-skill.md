@@ -172,11 +172,7 @@ A **skill** is one thing the robot can do or read, such as `lift` or `where_am_i
     --8<-- "robot_agent/robot_agent/new_skill.py:331:349"
     ```
 
-    **Step 4. The manifest entry.** For a read-only skill:
-
-    ```yaml linenums="264" title="aiworker_robot/aiworker_robot/configs/manifest.yaml, lines 264-274 (lift_state)"
-    --8<-- "aiworker_robot/aiworker_robot/configs/manifest.yaml:264:274"
-    ```
+    **Step 4. The manifest entry.** For a read-only skill, see the **Config** tab.
 
     The check of a returned code against `errors:`:
 
@@ -220,6 +216,14 @@ A **skill** is one thing the robot can do or read, such as `lift` or `where_am_i
 
     ```python linenums="82" title="robot_agent/robot_agent/api/skills.py, lines 82-103 (skills_status)"
     --8<-- "robot_agent/robot_agent/api/skills.py:82:103"
+    ```
+
+=== "Config"
+
+    The real manifest entry of the read-only skill `lift_state` (read, not run).
+
+    ```yaml linenums="264" title="aiworker_robot/aiworker_robot/configs/manifest.yaml, lines 264-274 (lift_state)"
+    --8<-- "aiworker_robot/aiworker_robot/configs/manifest.yaml:264:274"
     ```
 
 ## If it did not work

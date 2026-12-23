@@ -56,11 +56,8 @@ The fixture has 59 lines `source: sourced` and 24 lines `source: assumed` (`grep
 - The real robot trusts only sourced limits: an assumed one is refused unless `allow_assumed_limits: true` (`backend/safety.py:24`).
 
 ??? note "Details: the assumed home"
-    ```yaml
-    home:
-      value: 0.0
-      source: assumed
-      ref: no keyframe in the MJCF; zero is inside every limit, our neutral guess
+    ```yaml linenums="17" title="robot_body/tests/fixtures/profiles/aiworker.yaml, lines 17-20"
+    --8<-- "robot_body/tests/fixtures/profiles/aiworker.yaml:17:20"
     ```
     The flag must be a real YAML boolean (test `tests/hardware/test_safety.py::test_assumed_limit_refused_unless_allowed`). Raising a limit needs the owner's confirmation (`CLAUDE.md`, Permissions). Fact fields: `profile/schema.py:7,17`.
 

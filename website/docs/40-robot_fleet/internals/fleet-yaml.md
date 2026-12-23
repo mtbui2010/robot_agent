@@ -1,6 +1,6 @@
 # Internals: fleet.yaml
 
-**Level: Internals.** Read the [overview](../overview.md) and [Concepts](../concepts.md) first. Blocks 3 to 5 have two tabs: **Idea** (what it is and why) and **Real code** (the lines that run today, embedded from the repository).
+**Level: Internals.** Read the [overview](../overview.md) and [Concepts](../concepts.md) first. Blocks 3 to 5 have two tabs: **Idea** (what it is and why) and **Real code** (the lines that run today, embedded from the repository); a third tab, **Config**, shows the real `.yaml` or `.json` file when the block has one.
 
 **In one sentence:** `fleet.yaml` is the only place where robots, places and rules are declared; `config.load` turns it into a checked `FleetConfig`, refuses a file with no label, and every other module reads that object, never a robot name in code.
 
@@ -109,6 +109,14 @@ The second file, `robot_fleet/fleet.yaml`, is shown in the [overview](../overvie
     --8<-- "robot_fleet/robot_fleet/config.py:147:171"
     ```
 
+=== "Config"
+
+    The file that `load` reads (read, not run): the first line is the `source` label that step 3 asks for.
+
+    ```yaml linenums="1" title="fleet_pangyo7f/fleet.yaml, lines 1-5 (label and robots)"
+    --8<-- "fleet_pangyo7f/fleet.yaml:1:5"
+    ```
+
 ## 4. Rules that refuse a file
 
 === "Idea"
@@ -144,6 +152,14 @@ The second file, `robot_fleet/fleet.yaml`, is shown in the [overview](../overvie
     --8<-- "robot_fleet/robot_fleet/config.py:108:133"
     ```
 
+=== "Config"
+
+    The real keys these rules check (read, not run): `exclusive` names are keys of `places`, and `approval: auto` is allowed because every robot has `real: false`.
+
+    ```yaml linenums="49" title="fleet_pangyo7f/fleet.yaml, lines 49-55"
+    --8<-- "fleet_pangyo7f/fleet.yaml:49:55"
+    ```
+
 ## 5. Writing it back: `save` (`config.py:174`)
 
 === "Idea"
@@ -170,6 +186,14 @@ The second file, `robot_fleet/fleet.yaml`, is shown in the [overview](../overvie
 
     ```python linenums="174" title="robot_fleet/robot_fleet/config.py, lines 174-187 (save)"
     --8<-- "robot_fleet/robot_fleet/config.py:174:187"
+    ```
+
+=== "Config"
+
+    The shape `save` writes back (read, not run): the label first, then every key in schema order, defaults spelled out.
+
+    ```yaml linenums="1" title="robot_fleet/fleet.yaml, lines 1-32"
+    --8<-- "robot_fleet/fleet.yaml:1:32"
     ```
 
 ## 6. Real refusals

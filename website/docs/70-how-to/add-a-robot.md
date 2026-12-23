@@ -137,7 +137,7 @@
     --8<-- "robot_body/robot_body/newrobot/templates/Makefile.tmpl:1:20"
     ```
 
-    **Step 6. The profile.** The template of `profile/<name>.yaml` (every value `assumed`), a real filled-in `ports.slot` of `aiworker_robot`, and the check that prints `ok ...`.
+    **Step 6. The profile.** The template of `profile/<name>.yaml` (every value `assumed`), a real filled-in `ports.slot` of `aiworker_robot` (**Config** tab), and the check that prints `ok ...`.
 
     ```yaml linenums="1" title="robot_body/robot_body/newrobot/templates/profile/@@NAME@@.yaml.tmpl, lines 1-13 (header, first joint)"
     --8<-- "robot_body/robot_body/newrobot/templates/profile/@@NAME@@.yaml.tmpl:1:13"
@@ -145,10 +145,6 @@
 
     ```yaml linenums="42" title="robot_body/robot_body/newrobot/templates/profile/@@NAME@@.yaml.tmpl, lines 42-54 (ports, limits flag, facts)"
     --8<-- "robot_body/robot_body/newrobot/templates/profile/@@NAME@@.yaml.tmpl:42:54"
-    ```
-
-    ```yaml linenums="615" title="aiworker_robot/profile/ffw_sg2.yaml, lines 615-621 (a real ports.slot)"
-    --8<-- "aiworker_robot/profile/ffw_sg2.yaml:615:621"
     ```
 
     ```python linenums="22" title="robot_body/robot_body/profile/__main__.py, lines 22-32 (the check)"
@@ -181,6 +177,14 @@
 
     ```python linenums="105" title="robot_body/robot_body/backend/hardware.py, lines 105-117 (set_joint_targets)"
     --8<-- "robot_body/robot_body/backend/hardware.py:105:117"
+    ```
+
+=== "Config"
+
+    A real, filled-in `ports.slot` of `aiworker_robot` (read, not run). Compare it with the template values in step 6.
+
+    ```yaml linenums="615" title="aiworker_robot/profile/ffw_sg2.yaml, lines 615-621 (a real ports.slot)"
+    --8<-- "aiworker_robot/profile/ffw_sg2.yaml:615:621"
     ```
 
 ## If it did not work
