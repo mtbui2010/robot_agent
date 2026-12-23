@@ -1,5 +1,8 @@
 # Changelog
 
+## example-remote-control (2026-12-23)
+- `examples/remote_control.py`: command a running robot from Python (list and run skills, check and run a plan, cancel).
+
 ## make-admin (2026-12-22)
 - `trusted_dashboards.py admin`: sets the single `admin=` line of api.local.
 

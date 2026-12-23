@@ -65,8 +65,9 @@ def bootstrap(robot_pkg: str, *, node_name: str | None = None) -> AgentState:
 | **HTTP** | `uvicorn <pkg>.main:app` | dashboard, multi-user, REST clients |
 | **CLI** | `<pkg> find::apple inputs=apple camera=arm` | scripting, CI, demos |
 | **Python** | `from <pkg>.skills.find import find; find('apple')` | notebooks, tests |
+| **Python, remote** | [`examples/remote_control.py`](examples/remote_control.py) `--robot <host>:<port>` | a running robot, from any PC on its network |
 
-All three call the same `bootstrap()`. CLI auto-suffixes the rclpy node name
+The first three call the same `bootstrap()`; the remote script only talks to a running HTTP server. CLI auto-suffixes the rclpy node name
 with `_<pid>` to avoid clashing with a running UI on the same host.
 
 ### Skill registry — internal + external in one table
