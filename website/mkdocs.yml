@@ -78,6 +78,7 @@ nav:
           - Options and engine: 30-robot_agent/internals/options-and-engine.md
           - Recovery policy: 30-robot_agent/internals/recovery.md
           - Interact and API: 30-robot_agent/internals/interact-api.md
+          - "Common and site config": 30-robot_agent/internals/config-layers.md
   - robot_fleet:
       - Overview: 40-robot_fleet/overview.md
       - Concepts: 40-robot_fleet/concepts.md

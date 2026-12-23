@@ -1,0 +1,16 @@
+{
+  "cols": ["DEFAULTS", "COMMON FILE", "SITE FILE", "RESULT"],
+  "nodes": {
+    "tasks": [0, 0, "tasks.py", "default values", ""],
+    "common": [1, 0, "Common file", "shared by sites", "new"],
+    "site": [2, 0, "Site file", "this site's keys", ""],
+    "get": [3, 0, "ConfigManager", "get(name)", "new"],
+    "req": [2, 1, "Required groups", "site only", "stop"]
+  },
+  "edges": [
+    ["tasks", "common", "base", ""],
+    ["common", "site", "per key", ""],
+    ["site", "get", "merged", ""],
+    ["common", "req", "never merged", "dash"]
+  ]
+}

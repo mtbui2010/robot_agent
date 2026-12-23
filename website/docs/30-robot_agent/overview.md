@@ -40,6 +40,7 @@ Three ways to use it, one start-up code (`runtime.py`): the HTTP API (`app_facto
 | `robot_agent/core/` | planning, safety, run control, skill registry | [The closed loop](internals/loop.md) |
 | `robot_agent/options/` | switchable behaviours, one file each | [Options and engine](internals/options-and-engine.md) |
 | `robot_agent/interact/`, `api/` | dialog, run manager, HTTP and WebSocket | [Interact and API](internals/interact-api.md) |
+| `core/config_layers.py`, `config_manager.py` | skill settings: common file plus site file | [Common and site config](internals/config-layers.md) |
 | `robot_agent/connect/` | transport to ROS and other devices | not covered yet |
 | `tools/lint_arch.py` | the layer and size check | [Concepts](concepts.md) |
 

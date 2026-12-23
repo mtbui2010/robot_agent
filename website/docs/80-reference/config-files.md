@@ -141,7 +141,7 @@ Loaded without importing the robot package (`contract/manifest.py:366-372`). Loa
 | pack `index.yaml` | `{root, packs: {name: {dir}}, schema_1_base, schema_1_lift, schema_1_keep}`; the chain is core, then base, then robot, merged | `core/pack/loader.py:74-80`, docstring `loader.py:1-9` |
 | pack section files | one `<section>.yaml` per section, or one file with a `pack:` header | `contract/pack_files.py:28-30` |
 | `skill_configs_override.json` | the site's overrides of skill config groups, saved by the dashboard; shared by machines (`SharedJson`) | `core/config_manager.py:32`, `core/config_layers.py:12` |
-| `skill_configs.json` | the common config file, only when the robot's `CONFIG_LAYERS` has `merge: true` | `core/config_layers.py:15-22` |
+| `skill_configs.json` | the common config file, only when the robot's `CONFIG_LAYERS` has `merge: true` (a real example: [Common and site config](../30-robot_agent/internals/config-layers.md)) | `core/config_layers.py:15-22` |
 | known config groups | `GRIP_CONFIGS`, `LIFT_CONFIGS`, `HEAD_CONFIGS`, `ARM_CONFIGS`, `MOBILE_CONFIGS`, `FIND_CONFIGS`, `ENV`, `QA_CONFIGS`, `HRI_CONFIGS` | `core/config_manager.py:13-16` |
 
 ## 10. Who may command: `api.local`

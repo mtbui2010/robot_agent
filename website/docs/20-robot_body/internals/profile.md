@@ -34,11 +34,13 @@
 
 === "Config"
 
-    An `upper` limit that was read from a file (`sourced`) and a `home` that is a guess (`assumed`).
+    The **real** profile of the AI Worker FFW-SG2, from the robot's own repository (read, not run). The first joint, `lift_joint`: its limits and `home` are `sourced` (from the robot's URDF), its speed and step caps are `assumed` (our conservative choice).
 
-    ```yaml linenums="13" title="robot_body/tests/fixtures/profiles/aiworker.yaml, lines 13-20"
-    --8<-- "robot_body/tests/fixtures/profiles/aiworker.yaml:13:20"
+    ```yaml linenums="10" title="aiworker_robot/profile/ffw_sg2.yaml, lines 10-35 (the joint lift_joint)"
+    --8<-- "aiworker_robot/profile/ffw_sg2.yaml:10:35"
     ```
+
+    The file has 19 joints in this form, then the tool and `hardware_facts`. It lives in the robot repository, not in `robot_body`: `robot_body` holds no robot names in its code (`robot_body/CLAUDE.md`), and its own test files under `tests/fixtures/profiles/` (for example `aiworker.yaml`, `broken_*.yaml`) are copies for testing the loader and the checker.
 
 ## 2. The shape of the data
 
