@@ -12,7 +12,7 @@
 
 
 
-
+MERGE_BY_NAME = ("joints", "cameras")  # lists of dicts merged by their `name`, not replaced
 
 
 def load_profile(source, base_dir=None, check: bool = True) -> RobotProfile:

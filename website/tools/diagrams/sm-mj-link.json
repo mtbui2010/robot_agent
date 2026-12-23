@@ -1,0 +1,18 @@
+{
+  "cols": ["1 ROS", "2 BRIDGE", "3 BACKEND", "4 LINK", "5 ENGINE"],
+  "nodes": {
+    "topic": [0, 0, "ROS topic", "/<ctrl>/joint_traj", ""],
+    "bridge": [1, 0, "simros bridge", "checks, e-stop", ""],
+    "back": [2, 0, "SimBackend", "apply_joint_traj", "new"],
+    "link": [3, 0, "MujocoLink", "send_trajectory", ""],
+    "mj": [4, 0, "MuJoCo", "100 Hz ticks", ""],
+    "stop": [1, 1, "Rejected", "e-stop, bad joint", "stop"]
+  },
+  "edges": [
+    ["topic", "bridge", "trajectory", ""],
+    ["bridge", "back", "accepted", ""],
+    ["back", "link", "goal", ""],
+    ["link", "mj", "servo targets", ""],
+    ["bridge", "stop", "refused", ""]
+  ]
+}

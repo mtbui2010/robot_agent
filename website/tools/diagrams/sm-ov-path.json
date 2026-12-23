@@ -1,0 +1,16 @@
+{
+  "cols": ["FACTS", "ROBOT MODEL", "SCENE", "ENGINE", "FRAMEWORK"],
+  "nodes": {
+    "urdf": [0, 0, "URDF + profile", "limits, joint names", ""],
+    "mjcf": [1, 0, "MJCF + meshes", "fetched, not made", "new"],
+    "scene": [2, 0, "Scene XML", "bench, items, floor", ""],
+    "eng": [3, 0, "Sim engine", "MuJoCo or Isaac", "new"],
+    "fw": [4, 0, "robot_body", "link, API, skills", ""]
+  },
+  "edges": [
+    ["urdf", "mjcf", "only compared", "dash"],
+    ["mjcf", "scene", "include", ""],
+    ["scene", "eng", "compile", ""],
+    ["eng", "fw", "state, images", ""]
+  ]
+}

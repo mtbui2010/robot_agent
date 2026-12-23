@@ -1,0 +1,1 @@
+sm-add-steps 25-sim-models/img/sm-add-steps.svg

@@ -56,3 +56,69 @@
     def apply_joint_trajectory(self, controller: str, joint_names: Sequence[str],
                                points: Sequence[TrajectoryPoint]) -> None:
         """Move the named joints along the points (already checked against the profile limits)."""
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+            self.transport.create_publisher(stream.topic, stream.msg_type, qos)
+            self._created[stream.topic] = stream.msg_type
+        for command in self.commands:  # one subscription per controller, bound to its name
+            self.transport.create_subscription(
+                command.topic, command.msg_type,
+                lambda msg, name=command.controller: self.on_trajectory(name, msg))
+        if self.velocity_topic:  # the optional base command
+            self.transport.create_subscription(self.velocity_topic, contract.TWIST, self.on_cmd_vel)

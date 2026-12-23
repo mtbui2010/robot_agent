@@ -1,0 +1,34 @@
+
+
+
+
+
+
+
+
+
+
+extends: ../robot.yaml
+status: supported
+
+
+
+
+
+
+
+
+
+
+
+
+
+  joints:
+    profile: ../profile/ffw_sg2.yaml  # relative to this file
+    tools:  # the tool point of each arm: the URDF end_effector_*_joint, tool +z out of the gripper
+      left:
+        link: arm_l_link7
+        position: {value: [0.0, 0.0, -0.215], source: sourced, ref: "profile/ffw_sg2/ffw_sg2_follower.urdf end_effector_l_joint (profile/ffw_sg2.yaml tool.tool_link)"}
+      right:
+        link: arm_r_link7
+        position: {value: [0.0, 0.0, -0.215], source: sourced, ref: "profile/ffw_sg2/ffw_sg2_follower.urdf end_effector_r_joint (profile/ffw_sg2.yaml tool.tool_link)"}

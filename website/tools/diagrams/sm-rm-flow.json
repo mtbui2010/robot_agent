@@ -1,0 +1,18 @@
+{
+  "cols": ["URDF", "PROFILE", "ROBOT_BODY", "BACKEND"],
+  "nodes": {
+    "urdf": [0, 0, "URDF", "joint tree, limits", ""],
+    "kin": [1, 1, "urdf_kinematics", "FK and IK", ""],
+    "prof": [1, 0, "ffw_sg2.yaml", "same limits + caps", "new"],
+    "body": [2, 0, "robot_body", "clips targets", "new"],
+    "real": [3, 0, "Real backend", "sends to robot", ""],
+    "sim": [3, 1, "MuJoCo sim", "meshes from menagerie", ""]
+  },
+  "edges": [
+    ["urdf", "prof", "copied", ""],
+    ["urdf", "kin", "read", ""],
+    ["prof", "body", "load_profile", ""],
+    ["body", "real", "clipped", ""],
+    ["body", "sim", "clipped", ""]
+  ]
+}

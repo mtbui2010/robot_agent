@@ -79,7 +79,7 @@ help: ## show this list
 	@echo "defaults: SIM=mujoco only with make sim*/SIM=; ROS_DISTRO=humble (the real robot: jazzy); ROBOT=ffw_sg2 (the SG2; ROBOT=ffw_bg2 selects the BG2; SIM=issac keeps the BG2); SG2 and BG2 share ports 8210/9010/8211/9012 and two ROS domains (the sim's rclpy nodes 40+slot = 41 for slot 1; the container/scene domain comes from the ports reader, 51 humble / 52 jazzy for slot 1), never run both"
 	@echo "API port (PORT): real 8210, SIM=mujoco 8211, SIM=issac 8212 (same for humble and jazzy); scene port 9011 humble / 9012 jazzy"
 	@echo "quickest sim: make sim (MuJoCo; stop: make terminate-mujoco). No SIM = the REAL robot (starts DISARMED)."
-
+	@echo ""
 	@echo "shared by every robot (robot_body; docs/makefile.md, docs/shadow.md):"
 	@echo "  SIM=<mode>       run|status|logs in that simulator; no SIM = the REAL robot (its REAL_* commands)"
 	@echo "  VIEW=1           with SIM=<mode>: open the sim window (needs DISPLAY; a real robot ignores it)"
@@ -88,3 +88,20 @@ help: ## show this list
 	@echo "  RECON=1          the shadow also checks the surroundings (spheres, point cloud); needs SHADOW"
 	@echo "  RECON_MODE=warn  warn = log only | block = refuse the command"
 	@echo "  make terminate <port>...   stop whatever listens on those ports (with SHADOW=mujoco: the shadow too)"
+
+
+
+
+
+
+
+
+
+
+
+
+
+test: ## unit tests (no docker, no ROS)
+ifeq ($(BOX_WIRING),)
+	$(TEST_CMD)
+endif

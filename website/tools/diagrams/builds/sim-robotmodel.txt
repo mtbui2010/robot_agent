@@ -1,0 +1,3 @@
+sm-rm-flow 25-sim-models/img/sm-rm-flow.svg
+sm-rm-limits 25-sim-models/img/sm-rm-limits.svg
+sm-rm-mesh 25-sim-models/img/sm-rm-mesh.svg

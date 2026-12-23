@@ -1,0 +1,5 @@
+# The ROS 2 controllers of the real AI Worker, as declared data (CONTRACT_real.md "Robot facts").
+# Source: ffw_bringup/config/ffw_sg2_rev1_follower/ffw_sg2_follower_ai_hardware_controller.yaml, read from the robot's
+# files (joint_trajectory_controller, position command, allow_partial_joints_goal true on the arm and head ones).
+# Each controller takes its goals at /<controller>/follow_joint_trajectory (control_msgs/action/FollowJointTrajectory).
+# The swerve base controllers are left out on purpose: this service does not move the base.

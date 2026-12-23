@@ -1,0 +1,16 @@
+{
+  "cols": ["COMMAND", "REFUSALS", "GPU GATE", "SERVICE"],
+  "nodes": {
+    "cmd": [0, 0, "make run", "SIM=issac", ""],
+    "jazzy": [1, 0, "Forces jazzy", "distro.mk", ""],
+    "eula": [1, 1, "EULA, pins", "isaac.mk", "stop"],
+    "gpu": [2, 0, "gpu_free.sh", "one Isaac", "new"],
+    "svc": [3, 0, "Isaac service", "API 8212", "new"]
+  },
+  "edges": [
+    ["cmd", "jazzy", "SIM=issac", ""],
+    ["jazzy", "gpu", "checks pass", ""],
+    ["cmd", "eula", "no spec/EULA", "dash"],
+    ["gpu", "svc", "GPU free", ""]
+  ]
+}

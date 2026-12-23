@@ -1,0 +1,3 @@
+sm-mj-files 25-sim-models/img/sm-mj-files.svg
+sm-mj-start 25-sim-models/img/sm-mj-start.svg
+sm-mj-link 25-sim-models/img/sm-mj-link.svg

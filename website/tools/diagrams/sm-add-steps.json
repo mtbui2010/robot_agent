@@ -1,0 +1,22 @@
+{
+  "cols": ["A", "B", "C", "D"],
+  "nodes": {
+    "s1": [0, 0, "1 Make the repo", "make new-robot", "new"],
+    "s2": [1, 0, "2 Declare", "robot.yaml +\nvariants/", ""],
+    "s3": [2, 0, "3 Profile", "numbers with\nsource, ref", ""],
+    "s4": [3, 0, "4 Model", "sim/models.yaml\nfetch_models.sh", ""],
+    "s5": [0, 1, "5 Scene XML", "sim/scenes/\n*.xml", ""],
+    "s6": [1, 1, "6 Wire it", "scene: or\nSCENE=", ""],
+    "s7": [2, 1, "7 Exceptions", "behaviours:\nin robot.yaml", ""],
+    "s8": [3, 1, "8 Test, run", "make test,\nmake run", "new"]
+  },
+  "edges": [
+    ["s1", "s2", "then", ""],
+    ["s2", "s3", "then", ""],
+    ["s3", "s4", "then", ""],
+    ["s5", "s6", "then", ""],
+    ["s6", "s7", "then", ""],
+    ["s7", "s8", "then", ""],
+    ["s4", "s8", "ROW 2 after", "dash"]
+  ]
+}

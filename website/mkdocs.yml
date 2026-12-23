@@ -69,6 +69,12 @@ nav:
           - The RobotProfile: 20-robot_body/internals/profile.md
           - The backends: 20-robot_body/internals/backends.md
           - Ports and container: 20-robot_body/internals/ports-and-container.md
+  - Sim and models:
+      - Overview: 25-sim-models/overview.md
+      - "Robot model (URDF)": 25-sim-models/robot-model.md
+      - MuJoCo: 25-sim-models/mujoco.md
+      - Isaac: 25-sim-models/isaac.md
+      - "Add a model and a scene": 25-sim-models/add-model-and-scene.md
   - robot_agent:
       - Overview: 30-robot_agent/overview.md
       - Concepts: 30-robot_agent/concepts.md

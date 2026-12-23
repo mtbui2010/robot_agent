@@ -98,7 +98,7 @@ endif
 
 
 
-
+sim: run
 
 
 

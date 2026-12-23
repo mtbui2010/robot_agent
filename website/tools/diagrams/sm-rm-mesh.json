@@ -1,0 +1,16 @@
+{
+  "cols": ["URDF", "REPO", "MENAGERIE", "SIM"],
+  "nodes": {
+    "u": [0, 0, "URDF", "74 mesh tags", ""],
+    "r": [1, 0, "Repo copy", "no mesh files", "stop"],
+    "m": [2, 0, "ROBOTIS menagerie", "STL, about 240 MB", "new"],
+    "f": [1, 1, "fetch_models.sh", "pinned commit", ""],
+    "s": [3, 0, "MuJoCo scene", "meshdir assets", ""]
+  },
+  "edges": [
+    ["u", "r", "package://", "dash"],
+    ["u", "f", "not used", "dash"],
+    ["f", "m", "downloads", ""],
+    ["m", "s", "STL files", ""]
+  ]
+}

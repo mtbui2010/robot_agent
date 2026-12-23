@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/sm-is-select.json" width="684" height="198" viewBox="0 0 684 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">COMMAND</text><text class="hd" x="203" y="20">REFUSALS</text><text class="hd" x="394" y="20">GPU GATE</text><text class="hd" x="562" y="20">SERVICE</text><path class="edge" d="M110,68.0 C156.5,68.0 156.5,68.0 203,68.0" marker-end="url(#arr)"/><rect class="lbg" x="125.6" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="156.5" y="71.0" text-anchor="middle">SIM=issac</text><path class="edge" d="M307,68.0 C350.5,68.0 350.5,68.0 394,68.0" marker-end="url(#arr)"/><rect class="lbg" x="313.4" y="59.0" width="74.2" height="16" rx="3"/><text class="lab" x="350.5" y="71.0" text-anchor="middle">checks pass</text><path class="edge dash" d="M110,68.0 C156.5,68.0 156.5,156.0 203,156.0" marker-end="url(#arr)"/><rect class="lbg" x="116.3" y="103.0" width="80.4" height="16" rx="3"/><text class="lab" x="156.5" y="115.0" text-anchor="middle">no spec/EULA</text><path class="edge" d="M494,68.0 C528.0,68.0 528.0,68.0 562,68.0" marker-end="url(#arr)"/><rect class="lbg" x="500.2" y="59.0" width="55.6" height="16" rx="3"/><text class="lab" x="528.0" y="71.0" text-anchor="middle">GPU free</text><rect class="nb " x="10" y="46.0" width="100" height="44" rx="6"/><text class="t" x="60.0" y="65.0" text-anchor="middle">make run</text><text class="s" x="60.0" y="80.0" text-anchor="middle">SIM=issac</text><rect class="nb " x="203" y="46.0" width="104" height="44" rx="6"/><text class="t" x="255.0" y="65.0" text-anchor="middle">Forces jazzy</text><text class="s" x="255.0" y="80.0" text-anchor="middle">distro.mk</text><rect class="nb stop" x="203" y="134.0" width="104" height="44" rx="6"/><text class="t" x="255.0" y="153.0" text-anchor="middle">EULA, pins</text><text class="s" x="255.0" y="168.0" text-anchor="middle">isaac.mk</text><rect class="nb new" x="394" y="46.0" width="100" height="44" rx="6"/><text class="t" x="444.0" y="65.0" text-anchor="middle">gpu_free.sh</text><text class="s" x="444.0" y="80.0" text-anchor="middle">one Isaac</text><rect class="nb new" x="562" y="46.0" width="112" height="44" rx="6"/><text class="t" x="618.0" y="65.0" text-anchor="middle">Isaac service</text><text class="s" x="618.0" y="80.0" text-anchor="middle">API 8212</text></svg>

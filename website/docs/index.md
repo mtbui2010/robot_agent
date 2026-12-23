@@ -27,6 +27,8 @@ One robot needs only `robot_agent` and `robot_body`. Add `robot_fleet` for sever
 | Know which repository is which | [Repository map](00-start-here/repo-map.md) |
 | Look up a word | [Glossary](00-start-here/glossary.md) |
 | Add a robot or a skill | [Add a robot](70-how-to/add-a-robot.md), [Add a skill](70-how-to/add-a-skill.md) |
+| Understand the simulator, the URDF and the 3D models | [Sim and models](25-sim-models/overview.md), [Robot model (URDF)](25-sim-models/robot-model.md) |
+| Add a robot model or a simulation scene | [Add a model and a scene](25-sim-models/add-model-and-scene.md) |
 | Command a robot from Python | [Control from Python](70-how-to/control-from-python.md) |
 | Fix something that broke | [Debug a run](70-how-to/debug.md), [Failure codes](80-reference/error-codes.md) |
 | Know the AI services (language, vision, policy, speech) | [AI serve](55-ai-serve/overview.md) |

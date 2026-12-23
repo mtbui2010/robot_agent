@@ -552,30 +552,30 @@ joints:
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
+  joint_states_topic:
+    value: /joint_states
+    source: sourced
+    ref: the follower's joint_state_broadcaster, 100 Hz (read from the robot, 2026-12-08)
+  joint_states_hz:
+    value: 100
+    source: sourced
+    ref: the follower's joint_state_broadcaster, 100 Hz (read from the robot, 2026-12-08)
+  # What the SIM publishes (robot_body simros, docs/simros.md): the same topic names as the robot, so that the dashboard's connection
+  # list (configs/site_connections.yaml) is one for the real and the sim site. tests/test_sim_ros_contract.py keeps them equal.
+  odom_topic:
+    value: /odom
+    source: sourced
+    ref: topic list read from the robot on 2026-12-08 (swerve base odometry)
+  odom_hz:
+    value: 100
+    source: assumed
+    ref: owner decision (2026-12-08) for the sim; the robot's own odometry rate was not measured
+  scan_topic:
+    value: /scan
+    source: sourced
+    ref: topic list read from the robot on 2026-12-08 (lidar)
+  scan_hz:
+    value: 30
 
 
 

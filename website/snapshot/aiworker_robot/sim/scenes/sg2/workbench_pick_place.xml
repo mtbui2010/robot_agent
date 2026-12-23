@@ -1,0 +1,40 @@
+<!-- Workbench for the SG2 (swerve base, welded by scene_loader.py): the same bench, target mat and items as
+     ../workbench_pick_place.xml (tests/test_sg2_scene.py keeps the two equal). Robot at the origin, facing +x.
+     It lives in sim/scenes/sg2/ so that the scene list of the BG2 (sim/scenes/*.xml, checked with the BG2 declaration) is unchanged.
+     Convention: a body named pick_* is a graspable item (free joint, mass well under the 3 kg per-hand rating). -->
+<mujoco model="sg2_workbench_pick_place">
+  <include file="../../third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.xml"/>
+  <compiler meshdir="../../third_party/robotis_mujoco_menagerie/robotis_ffw/assets"/>  <!-- meshes of the robot model -->
+  <include file="../_common.xml"/>
+
+  <worldbody>
+    <!-- Bench: top surface at z = 0.72, front edge 0.48 m ahead of the robot origin -->
+    <body name="workbench" pos="0.83 0 0.70">
+      <geom name="bench_top" type="box" size="0.35 0.65 0.02" material="wood"/>
+      <geom name="bench_leg_a" type="box" size="0.03 0.03 0.34" pos="0.30 0.60 -0.36" material="steel"/>
+      <geom name="bench_leg_b" type="box" size="0.03 0.03 0.34" pos="0.30 -0.60 -0.36" material="steel"/>
+      <geom name="bench_leg_c" type="box" size="0.03 0.03 0.34" pos="-0.30 0.60 -0.36" material="steel"/>
+      <geom name="bench_leg_d" type="box" size="0.03 0.03 0.34" pos="-0.30 -0.60 -0.36" material="steel"/>
+    </body>
+
+    <!-- Target mat (flat, visual only, no collision) the part is placed on -->
+    <geom name="target_mat" type="box" size="0.09 0.09 0.001" pos="0.8 -0.25 0.721" material="mat_target"
+          contype="0" conaffinity="0"/>
+
+    <!-- Graspable items on the bench (top at 0.72) -->
+    <body name="pick_cube" pos="0.68 0.22 0.76">
+      <freejoint/>
+      <geom type="box" size="0.02 0.02 0.02" mass="0.08" material="red_item"/>
+    </body>
+    <body name="pick_cylinder" pos="0.75 0.08 0.76">
+      <freejoint/>
+      <geom type="cylinder" size="0.03 0.04" mass="0.25" material="blue_item"/>
+    </body>
+    <body name="pick_block" pos="0.82 0.30 0.77">
+      <freejoint/>
+      <geom type="box" size="0.03 0.03 0.05" mass="0.6" material="yellow_item"/>
+    </body>
+
+    <camera name="overview" pos="2.1 -1.6 1.6" xyaxes="0.6 0.8 0 -0.25 0.2 0.95"/>
+  </worldbody>
+</mujoco>

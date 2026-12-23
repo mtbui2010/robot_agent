@@ -3,7 +3,7 @@
 .DEFAULT_GOAL := help
 SHELL := /bin/bash
 .ONESHELL:
-.PHONY: diagrams build _site_run _site_terminate _site_status _site_check
+.PHONY: snapshot snapshot-check diagrams build _site_run _site_terminate _site_status _site_check
 
 MAKEKIT_MIN = 0.1.0
 PYTHON ?= python3

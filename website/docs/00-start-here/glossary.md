@@ -70,6 +70,11 @@ Every term below is used in the code or docs of the repositories. The list grows
 | VLA | Vision-language-action policy: a model that turns camera images and a task into chunks of robot actions. Served by `vlaserve`. | [vlaserve](../55-ai-serve/vlaserve.md) |
 | STT | Speech to text. The framework calls a Whisper server (`speaches`, port 8000). | [AI serve](../55-ai-serve/overview.md) |
 | ONNX | A model file format; `visionserve` runs every model through ONNX Runtime. | [visionserve](../55-ai-serve/visionserve.md) |
+| URDF | An XML file that describes a robot as links and joints, with joint limits. The profile copies its limits. | [Robot model](../25-sim-models/robot-model.md) |
+| MJCF | The XML model file MuJoCo loads: bodies, joints, meshes, and a scene around the robot. | [MuJoCo](../25-sim-models/mujoco.md) |
+| USD | The scene format of Isaac Sim. Here it is built from the MJCF at start, not written by hand. | [Isaac](../25-sim-models/isaac.md) |
+| mesh | A 3D surface file (STL here) that gives a robot link its shape in the simulator. | [Robot model](../25-sim-models/robot-model.md) |
+| scene | The MJCF file that puts the robot in a room with a table and objects. | [Add a model and a scene](../25-sim-models/add-model-and-scene.md) |
 
 ## 5. The fleet
 

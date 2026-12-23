@@ -1,0 +1,25 @@
+# Robot variant name -> MJCF model of that variant (paths relative to the sim/ folder).
+# The model files are downloaded by sim/scripts/fetch_models.sh into sim/third_party (git-ignored);
+# sim/assets.lock holds the commit that was used. Each model folder has its own LICENSE.
+source:
+  repo: https://github.com/ROBOTIS-GIT/robotis_mujoco_menagerie
+  license: Apache-2.0                 # robotis_ffw/LICENSE (Apache License 2.0), same for all three variants
+  folder: third_party/robotis_mujoco_menagerie/robotis_ffw
+
+models:
+  ffw_bg2:                            # the first target; arms hang straight down in the zero pose
+    mjcf: third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_bg2.xml
+    mesh_dir: third_party/robotis_mujoco_menagerie/robotis_ffw/assets
+    status: available                 # model file exists in the downloaded repo
+    base: fixed                       # no wheel joints: the base is welded to the world
+    cameras: none_in_model            # no <camera>/<site> in the MJCF; scene_loader.py adds head and wrist cameras
+  ffw_sg2:                            # the real robot's sim: sim/scenes/sg2/workbench_pick_place.xml, run by the motion service
+    mjcf: third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sg2.xml        # (python -m aiworker_robot.real --link mujoco)
+    mesh_dir: third_party/robotis_mujoco_menagerie/robotis_ffw/assets
+    status: available                 # the scene loads, steps, renders and the service moves it (tests/test_real_sim_service.py)
+    base: fixed                       # the swerve base keeps its wheel joints but scene_loader.py welds it to the world
+    cameras: none_in_model            # no <camera>/<site> in the MJCF; scene_loader.py adds head and wrist cameras
+  ffw_sh5:                            # skeleton entry only: five-finger hand variant
+    mjcf: third_party/robotis_mujoco_menagerie/robotis_ffw/ffw_sh5.xml
+    mesh_dir: third_party/robotis_mujoco_menagerie/robotis_ffw/assets
+    status: skeleton                  # not used by any scene yet

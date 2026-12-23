@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/sm-mj-start.json" width="776" height="198" viewBox="0 0 776 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">1 HOST</text><text class="hd" x="168" y="20">2 CONTAINER</text><text class="hd" x="339" y="20">3 SCRIPT</text><text class="hd" x="517" y="20">4 SCENE</text><text class="hd" x="665" y="20">5 LINK</text><path class="edge" d="M124,68.0 C146.0,68.0 146.0,68.0 168,68.0" marker-end="url(#arr)"/><rect class="lbg" x="130.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="146.0" y="71.0" text-anchor="middle">exec</text><path class="edge" d="M295,68.0 C317.0,68.0 317.0,68.0 339,68.0" marker-end="url(#arr)"/><rect class="lbg" x="301.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="317.0" y="71.0" text-anchor="middle">bash</text><path class="edge" d="M443,68.0 C480.0,68.0 480.0,68.0 517,68.0" marker-end="url(#arr)"/><rect class="lbg" x="449.1" y="59.0" width="61.800000000000004" height="16" rx="3"/><text class="lab" x="480.0" y="71.0" text-anchor="middle">port 9011</text><path class="edge" d="M621,68.0 C643.0,68.0 643.0,68.0 665,68.0" marker-end="url(#arr)"/><rect class="lbg" x="627.6" y="59.0" width="30.8" height="16" rx="3"/><text class="lab" x="643.0" y="71.0" text-anchor="middle">open</text><path class="edge" d="M443,68.0 C480.0,68.0 480.0,156.0 517,156.0" marker-end="url(#arr)"/><rect class="lbg" x="458.4" y="103.0" width="43.2" height="16" rx="3"/><text class="lab" x="480.0" y="115.0" text-anchor="middle">starts</text><rect class="nb " x="10" y="46.0" width="114" height="44" rx="6"/><text class="t" x="67.0" y="65.0" text-anchor="middle">make sim</text><text class="s" x="67.0" y="80.0" text-anchor="middle">same as make run</text><rect class="nb " x="168" y="46.0" width="127" height="44" rx="6"/><text class="t" x="231.5" y="65.0" text-anchor="middle">aiworker_humble</text><text class="s" x="231.5" y="80.0" text-anchor="middle">docker exec</text><rect class="nb " x="339" y="46.0" width="104" height="44" rx="6"/><text class="t" x="391.0" y="65.0" text-anchor="middle">run_scene.sh</text><text class="s" x="391.0" y="80.0" text-anchor="middle">SG2 branch</text><rect class="nb new" x="517" y="46.0" width="104" height="44" rx="6"/><text class="t" x="569.0" y="65.0" text-anchor="middle">real service</text><text class="s" x="569.0" y="80.0" text-anchor="middle">--link mujoco</text><rect class="nb " x="665" y="46.0" width="101" height="44" rx="6"/><text class="t" x="715.5" y="65.0" text-anchor="middle">MujocoLink</text><text class="s" x="715.5" y="80.0" text-anchor="middle">physics 100 Hz</text><rect class="nb " x="517" y="134.0" width="104" height="44" rx="6"/><text class="t" x="569.0" y="153.0" text-anchor="middle">serve (API)</text><text class="s" x="569.0" y="168.0" text-anchor="middle">port 8211</text></svg>

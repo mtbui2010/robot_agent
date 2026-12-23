@@ -1,0 +1,16 @@
+{
+  "cols": ["URDF", "PROFILE", "BODY CLIP", "SENT"],
+  "nodes": {
+    "u": [0, 0, "URDF limit", "lower, upper, 4.8", ""],
+    "p": [1, 0, "Profile limit", "equal (test)", "new"],
+    "caps": [1, 1, "Speed caps", "profile only", "new"],
+    "clip": [2, 0, "Clip", "position, then step", ""],
+    "out": [3, 0, "Target", "inside both", ""]
+  },
+  "edges": [
+    ["u", "p", "must equal", ""],
+    ["p", "clip", "lower, upper", ""],
+    ["caps", "clip", "max_step", ""],
+    ["clip", "out", "result", ""]
+  ]
+}

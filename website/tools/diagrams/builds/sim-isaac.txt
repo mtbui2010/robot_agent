@@ -1,0 +1,2 @@
+sm-is-select 25-sim-models/img/sm-is-select.svg
+sm-is-model 25-sim-models/img/sm-is-model.svg

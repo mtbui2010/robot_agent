@@ -1,0 +1,21 @@
+<svg class="fd" role="img" aria-label="tools/diagrams/sm-is-model.json" width="684" height="198" viewBox="0 0 684 198" xmlns="http://www.w3.org/2000/svg"><style>svg.fd{background:#ffffff}
+svg.fd{display:block;max-width:none;font-family:Inter,system-ui,sans-serif}
+svg.fd .nb{fill:#eef2f7;stroke:#5d6b82;stroke-width:1.2}
+svg.fd .nb.new{stroke:#0f7b8a;stroke-width:2}
+svg.fd .nb.stop{stroke:#c8601a;stroke-width:2}
+svg.fd .t{font-size:13px;font-weight:600;fill:#14213d}
+svg.fd .s{font-size:12px;fill:#5d6b82}
+svg.fd .hd{font-size:11px;letter-spacing:.06em;fill:#5d6b82}
+svg.fd .edge{fill:none;stroke:#5d6b82;stroke-width:1.3}
+svg.fd .edge.dash{stroke-dasharray:5 4}
+svg.fd .ah{fill:#5d6b82}
+svg.fd .lbg{fill:#ffffff}
+svg.fd .lab{font-size:11px;fill:#14213d}
+svg.fd .blk{cursor:pointer}
+svg.fd .blk:hover .nb,svg.fd .blk:focus .nb{stroke:#0f7b8a;stroke-width:2.4}
+svg.fd .cb{fill:#ffffff;stroke:#5d6b82;stroke-width:1}
+svg.fd .cb:hover{stroke:#0f7b8a}
+svg.fd .ct{font-size:11px;font-weight:700;fill:#5d6b82}
+/* tokens to define in the page: --node --mute --fg --accent --warn --card */
+
+</style><defs><marker id="arr" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0,0 L10,5 L0,10 z" class="ah"/></marker></defs><text class="hd" x="10" y="20">ONE MODEL</text><text class="hd" x="186" y="20">COMPILED</text><text class="hd" x="367" y="20">USD STAGE</text><text class="hd" x="560" y="20">SERVICE</text><path class="edge" d="M124,68.0 C155.0,68.0 155.0,68.0 186,68.0" marker-end="url(#arr)"/><rect class="lbg" x="130.3" y="59.0" width="49.4" height="16" rx="3"/><text class="lab" x="155.0" y="71.0" text-anchor="middle">compile</text><path class="edge" d="M305,68.0 C336.0,68.0 336.0,68.0 367,68.0" marker-end="url(#arr)"/><rect class="lbg" x="317.5" y="59.0" width="37.0" height="16" rx="3"/><text class="lab" x="336.0" y="71.0" text-anchor="middle">build</text><path class="edge" d="M467,68.0 C513.5,68.0 513.5,68.0 560,68.0" marker-end="url(#arr)"/><rect class="lbg" x="473.3" y="59.0" width="80.4" height="16" rx="3"/><text class="lab" x="513.5" y="71.0" text-anchor="middle">if parity ok</text><path class="edge dash" d="M305,68.0 C336.0,68.0 336.0,156.0 367,156.0" marker-end="url(#arr)"/><rect class="lbg" x="311.3" y="103.0" width="49.4" height="16" rx="3"/><text class="lab" x="336.0" y="115.0" text-anchor="middle">compare</text><rect class="nb " x="10" y="46.0" width="114" height="44" rx="6"/><text class="t" x="67.0" y="65.0" text-anchor="middle">One MJCF</text><text class="s" x="67.0" y="80.0" text-anchor="middle">robot.yaml scene</text><rect class="nb " x="186" y="46.0" width="119" height="44" rx="6"/><text class="t" x="245.5" y="65.0" text-anchor="middle">Compiled model</text><text class="s" x="245.5" y="80.0" text-anchor="middle">MuJoCo data</text><rect class="nb new" x="367" y="46.0" width="100" height="44" rx="6"/><text class="t" x="417.0" y="65.0" text-anchor="middle">USD stage</text><text class="s" x="417.0" y="80.0" text-anchor="middle">author.py</text><rect class="nb stop" x="367" y="134.0" width="100" height="44" rx="6"/><text class="t" x="417.0" y="153.0" text-anchor="middle">Read back</text><text class="s" x="417.0" y="168.0" text-anchor="middle">parity check</text><rect class="nb new" x="560" y="46.0" width="114" height="44" rx="6"/><text class="t" x="617.0" y="65.0" text-anchor="middle">PhysX and RTX</text><text class="s" x="617.0" y="80.0" text-anchor="middle">same HTTP routes</text></svg>

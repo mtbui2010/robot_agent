@@ -32,7 +32,7 @@ BOX_PIP_mujoco  = sim/requirements/mujoco.txt
 
 
 
-
+BOX_ENV  = MUJOCO_GL=egl RMW_IMPLEMENTATION=$(or $(ROSENV_RMW_IMPLEMENTATION),rmw_fastrtps_cpp) \
 
 
 # sizes said before a build or an install (on disk; Isaac's: robot_body's pins)

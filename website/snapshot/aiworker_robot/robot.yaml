@@ -8,6 +8,8 @@
 
 
 
+robot: aiworker
+default_variant: ffw_sg2
 
 
 
@@ -58,24 +60,22 @@
 
 
 
+behaviours:  # exceptions to robot_body's common behaviours (robot_body docs/design_rules.md); the service is aiworker's own (RealService over RealApi)
+  command_guard:
+    mode: partial
+    reason: "joint commands (joints/move, joints/move_linear) ask the shadow through guard_from_env when ROBOT_BODY_SHADOW_URL is set; gripper commands are not asked; the surroundings check of the SG2 shadow only warns (RECON_MODE=block not proven here)"
+    source: assumed
+    ref: aiworker_robot/real/api.py
 
 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
+  sim_rate:
+    mode: override
+    reason: "the SG2 sim is its own MujocoLink under RealService, not robot_body's MujocoDriver: the link gives set_rate/rate/achieved, the service adds sim_rate and sim_rate_achieved to /health; tests/test_sim_rate.py measures sim time against the wall"
+    source: assumed  # our design decision, like the shadow entry
+    ref: tests/test_sim_rate.py
 
 backends:  # environment only; SCENE=<name> picks another file of sim/scenes
   mujoco:
@@ -83,3 +83,8 @@ backends:  # environment only; SCENE=<name> picks another file of sim/scenes
     transport: inproc
     scene: sim/scenes/workbench_pick_place.xml
     physics: {realtime: true}
+  issac:  # a live Isaac stage derived from the compiled scene above (robot_body docs/isaac_service.md); needs the GPU
+    driver: "aiworker_robot.isaac_driver:build"
+    transport: inproc
+    scene: sim/scenes/workbench_pick_place.xml
+    physics: {timestep: 0.01, camera_hz: 3}

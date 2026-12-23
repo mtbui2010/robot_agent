@@ -1,0 +1,20 @@
+{
+  "cols": ["1 LOCK", "2 FETCH", "3 ROBOT", "4 SCENE", "5 LOAD"],
+  "nodes": {
+    "lock": [0, 0, "assets.lock", "commit of models", ""],
+    "fetch": [1, 0, "fetch_models.sh", "git fetch, 240 MB", ""],
+    "robot": [2, 0, "ffw_sg2.xml", "robot, git-ignored", ""],
+    "scene": [3, 0, "scene XML", "sg2/workbench...", ""],
+    "load": [4, 0, "scene_loader.py", "welds, cameras", "new"],
+    "yaml": [1, 1, "models.yaml", "variant to MJCF", ""],
+    "common": [2, 1, "_common.xml", "floor, light", ""]
+  },
+  "edges": [
+    ["lock", "fetch", "commit", ""],
+    ["fetch", "robot", "clone", ""],
+    ["robot", "scene", "include", ""],
+    ["scene", "load", "compile", ""],
+    ["yaml", "robot", "names", "dash"],
+    ["common", "scene", "include", ""]
+  ]
+}

@@ -1,0 +1,16 @@
+{
+  "cols": ["ONE MODEL", "COMPILED", "USD STAGE", "SERVICE"],
+  "nodes": {
+    "mjcf": [0, 0, "One MJCF", "robot.yaml scene", ""],
+    "comp": [1, 0, "Compiled model", "MuJoCo data", ""],
+    "usd": [2, 0, "USD stage", "author.py", "new"],
+    "read": [2, 1, "Read back", "parity check", "stop"],
+    "svc": [3, 0, "PhysX and RTX", "same HTTP routes", "new"]
+  },
+  "edges": [
+    ["mjcf", "comp", "compile", ""],
+    ["comp", "usd", "build", ""],
+    ["usd", "svc", "if parity ok", ""],
+    ["comp", "read", "compare", "dash"]
+  ]
+}

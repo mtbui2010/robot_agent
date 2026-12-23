@@ -1,0 +1,18 @@
+{
+  "cols": ["1 HOST", "2 CONTAINER", "3 SCRIPT", "4 SCENE", "5 LINK"],
+  "nodes": {
+    "make": [0, 0, "make sim", "same as make run", ""],
+    "box": [1, 0, "aiworker_humble", "docker exec", ""],
+    "script": [2, 0, "run_scene.sh", "SG2 branch", ""],
+    "real": [3, 0, "real service", "--link mujoco", "new"],
+    "link": [4, 0, "MujocoLink", "physics 100 Hz", ""],
+    "api": [3, 1, "serve (API)", "port 8211", ""]
+  },
+  "edges": [
+    ["make", "box", "exec", ""],
+    ["box", "script", "bash", ""],
+    ["script", "real", "port 9011", ""],
+    ["real", "link", "open", ""],
+    ["script", "api", "starts", ""]
+  ]
+}

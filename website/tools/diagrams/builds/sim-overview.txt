@@ -1,0 +1,1 @@
+sm-ov-path 25-sim-models/img/sm-ov-path.svg
