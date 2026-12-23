@@ -22,7 +22,7 @@ concurrency:
 env:
   OWNER: mtbui2010
   # the repositories the pages embed code from (besides robot_agent itself)
-  SIBLINGS: robot_body robot_fleet robotapp aiworker_robot fleet_pangyo7f
+  SIBLINGS: robot_body robot_fleet robotapp aiworker_robot fleet_pangyo7f visionserve vlaserve
 
 jobs:
   build:
