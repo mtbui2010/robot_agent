@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
 """Command a running robot_agent from Python, from the robot computer or any computer on its local network.
 
-    python examples/remote_control.py --robot 192.168.6.2:8210                          # read only: the skills
-    python examples/remote_control.py --robot ... --check 'movel::arm="left", dz=0.05'  # would this plan work? moves nothing
-    python examples/remote_control.py --robot ... --skill arm_pose arm=left             # run ONE skill
-    python examples/remote_control.py --robot ... --plan  'skill_a::x\\nskill_b::y'       # run a plan: THE ROBOT MOVES
-    python examples/remote_control.py --robot ... --cancel                              # stop what is running
+    python examples/robot_control.py --robot 192.168.6.2:8210                          # read only: the skills
+    python examples/robot_control.py --robot ... --check 'movel::arm="left", dz=0.05'  # would this plan work? moves nothing
+    python examples/robot_control.py --robot ... --skill arm_pose arm=left             # run ONE skill
+    python examples/robot_control.py --robot ... --plan  'skill_a::x\\nskill_b::y'       # run a plan: THE ROBOT MOVES
+    python examples/robot_control.py --robot ... --cancel                              # stop what is running
 
 A plan is written as in the dashboard: one step per line, `&&` between steps that run at the same time (in a shell, use
 $'...' for a new line). There is no login: anyone on the robot's network can send these. Keep a hand on the physical

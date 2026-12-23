@@ -1,4 +1,4 @@
-"""examples/remote_control.py with a stand-in for the network: what it sends, and how it reads the end of a run."""
+"""examples/robot_control.py with a stand-in for the network: what it sends, and how it reads the end of a run."""
 import importlib.util
 import io
 import json
@@ -8,7 +8,7 @@ from pathlib import Path
 
 import pytest
 
-spec = importlib.util.spec_from_file_location('remote_control', Path(__file__).parents[1] / 'examples' / 'remote_control.py')
+spec = importlib.util.spec_from_file_location('robot_control', Path(__file__).parents[1] / 'examples' / 'robot_control.py')
 demo = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(demo)
 
