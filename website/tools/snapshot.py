@@ -100,8 +100,19 @@ def check_snapshot(ranges: dict[str, list[tuple[int, int]]]) -> int:
         elif not have.is_file() or have.read_text(encoding="utf-8").splitlines() != wanted:
             print(f"STALE  {path}")
             stale += 1
-    print(f"snapshot check: {stale} stale of {len(ranges)} files")
+    stale += report_ignored()
+    print(f"snapshot check: {stale} problems in {len(ranges)} files")
     return stale
+
+
+def report_ignored() -> int:
+    """Print snapshot files that .gitignore would keep out of a commit (CI would then lack them); returns how many."""
+    files = [str(p.relative_to(SITE)) for p in SNAPSHOT.rglob("*") if p.is_file()]
+    done = subprocess.run(["git", "-C", str(SITE), "check-ignore", "--no-index", *files], capture_output=True, text=True)
+    ignored = done.stdout.split()
+    for name in ignored:
+        print(f"IGNORED by git (would be missing on GitHub): {name}")
+    return len(ignored)
 
 
 def main() -> int:

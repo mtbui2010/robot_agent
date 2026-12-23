@@ -1,0 +1,17 @@
+name: pangyo7f
+distro: humble
+approval: auto
+manager_url: http://127.0.0.1:8100
+world_camera_url: http://127.0.0.1:8199
+exclusive:
+- door_front_02
+- door_front_01
+- door_front_06
+
+
+
+
+  python:
+    mir_robot: /envs/mir_venv/bin/python
+    gocart_robot: /envs/gocart_venv/bin/python
+    omni_robot: /envs/gocart_venv/bin/python   # assumed: /envs/omni_venv does not exist in sim_humble; the world runs omni in gocart_venv

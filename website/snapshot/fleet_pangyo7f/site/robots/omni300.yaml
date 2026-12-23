@@ -1,0 +1,17 @@
+id: omni300
+repo: omni_robot
+variant: omni300
+real: false
+pose:
+- 6.15
+- 17.45
+- 0
+slot: 3
+ports:
+  api: 8332
+  proof: 8131
+  proof_domain: 101
+  real: 8230
+  ros_domain: 91
+  scene: 9031
+  service: 8232
