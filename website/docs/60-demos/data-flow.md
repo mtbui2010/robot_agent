@@ -262,6 +262,12 @@ Both lanes then share section 5. Section 6 compares them.
 
 === "Idea"
 
+    **The same path on the AI Worker, with every link.** Skills (top), the links they use (middle), what is on the other side (bottom), and how the vision path finds a 3D point. The figure keeps its text size: on a narrow page, scroll it sideways.
+
+    <div class="big-figure"><img src="img/skill-to-hardware.svg" alt="AI Worker skills, their links to VisionServe, vlaserve, the motion service and ROS, and the vision path"></div>
+
+    *Read from code, not run. The old name `pyconnect` is gone: the bus is `get_bus()` in `connect/` (`ROBOT_AGENT_BUS`: `ros2` or `fake`). The VLA skill sends joint topics itself and does not go through the motion service. Not traced: the inside of the `pick` and `grip` skills, and which `robot_body` backend serves the real robot.*
+
     **In one line:** the registry runs the skill's code; the skill's targets are checked against the joint limits in `robot_body`; the driver sends them to ROS. The middle of this path was **not traced**.
 
     ![The shared tail, from skill call to ROS action](img/df-tail.svg)
